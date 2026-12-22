@@ -2,44 +2,25 @@ import { useState, useMemo } from 'react';
 
 import type { Asset, Person } from '../../types';
 import { useSettings } from '../../contexts/SettingsContext';
-import {
-    buildReport,
-    currentPeriod,
-    periodLabel,
-    shiftPeriod,
-    units,
-    type Unit,
-} from '../../utils/insights';
+import { buildReport, currentPeriod, periodLabel, shiftPeriod, units } from '../../utils/insights';
 import { useReportFormat } from './useReportFormat';
-import Trends, { type HistoryView, type Metric } from './Trends';
+import ReportSettings from './ReportSettings';
+import { loadPreferences, type Preferences } from './preferences';
+import Trends from './Trends';
 import KeyInsights from './KeyInsights';
 import Waterfall from './Waterfall';
-import Ranking, { type RankingUnit } from './Ranking';
+import Ranking from './Ranking';
 import Compare from './Compare';
 import styles from './Insights.module.css';
 
 export default function Insights({ assets, persons }: { assets: Asset[]; persons: Person[] }) {
     const { defaultFilter } = useSettings();
     const { money, percent, currency, isHidden } = useReportFormat();
-    const [personId, setPersonId] = useState(defaultFilter || 'all');
-    const [display, setDisplay] = useState<'Summary' | 'Waterfall'>('Summary');
-    const [compare, setCompare] = useState(false);
-    const [unit, setUnit] = useState<Unit>('Month');
+    const [settingsOpen, setSettingsOpen] = useState(false);
+    const [preferences, setPreferences] = useState(() => loadPreferences(persons, defaultFilter));
+    const { personId, display, compare, unit, view, metric, ranking, pair, range, limit } =
+        preferences;
     const current = currentPeriod(unit);
-    const [period, setPeriod] = useState(() => shiftPeriod(current, -1, unit));
-    const [view, setView] = useState<HistoryView>('Chart');
-    const [metric, setMetric] = useState<Metric>('result');
-    const [ranking, setRanking] = useState<RankingUnit>('currency');
-    const [pair, setPair] = useState(false);
-    const [range, setRange] = useState(12);
-    const scopedAssets = useMemo(
-        () => assets.filter(a => personId === 'all' || a.ownerId === personId),
-        [assets, personId]
-    );
-    const report = useMemo(
-        () => buildReport(scopedAssets, period, unit),
-        [scopedAssets, period, unit]
-    );
     const periods = useMemo(() => {
         let earliest = shiftPeriod(current, -12, unit);
         for (const asset of assets)
@@ -52,6 +33,21 @@ export default function Insights({ assets, persons }: { assets: Asset[]; persons
         return list;
     }, [assets, current, unit]);
 
+    const period = periods[preferences.offset] ?? periods[1];
+    function update(changes: Partial<Preferences>) {
+        setPreferences(previous => ({ ...previous, ...changes }));
+    }
+    function setPeriod(value: string) {
+        update({ offset: periods.indexOf(value) });
+    }
+    const scopedAssets = useMemo(
+        () => assets.filter(a => personId === 'all' || a.ownerId === personId),
+        [assets, personId]
+    );
+    const report = useMemo(
+        () => buildReport(scopedAssets, period, unit),
+        [scopedAssets, period, unit]
+    );
     const tone = (n: number | null) => (!n ? undefined : n > 0 ? styles.positive : styles.negative);
 
     return (
@@ -62,7 +58,7 @@ export default function Insights({ assets, persons }: { assets: Asset[]; persons
                     aria-label="Portfolio owner"
                     className={styles.push}
                     value={personId}
-                    onChange={event => setPersonId(event.target.value)}
+                    onChange={event => update({ personId: event.target.value })}
                 >
                     <option value="all">Everyone</option>
                     {persons.map(person => (
@@ -71,7 +67,15 @@ export default function Insights({ assets, persons }: { assets: Asset[]; persons
                         </option>
                     ))}
                 </select>
+                <button
+                    className={styles.action + ' btn-secondary'}
+                    aria-expanded={settingsOpen}
+                    onClick={() => setSettingsOpen(!settingsOpen)}
+                >
+                    Report settings
+                </button>
             </div>
+            {settingsOpen && <ReportSettings preferences={preferences} update={setPreferences} />}
 
             <div className={styles.row}>
                 <div role="group" aria-label="Period type" className={styles.segmented}>
@@ -81,8 +85,7 @@ export default function Insights({ assets, persons }: { assets: Asset[]; persons
                             aria-pressed={option === unit}
                             onClick={() => {
                                 if (option === unit) return;
-                                setUnit(option);
-                                setPeriod(shiftPeriod(currentPeriod(option), -1, option));
+                                update({ unit: option, offset: 1 });
                             }}
                         >
                             {option}
@@ -117,7 +120,7 @@ export default function Insights({ assets, persons }: { assets: Asset[]; persons
                     </button>
                 </div>
                 <div className={styles.segmented}>
-                    <button aria-pressed={compare} onClick={() => setCompare(!compare)}>
+                    <button aria-pressed={compare} onClick={() => update({ compare: !compare })}>
                         Compare
                     </button>
                 </div>
@@ -134,7 +137,7 @@ export default function Insights({ assets, persons }: { assets: Asset[]; persons
                             <button
                                 key={mode}
                                 aria-pressed={display === mode}
-                                onClick={() => setDisplay(mode)}
+                                onClick={() => update({ display: mode })}
                             >
                                 {mode}
                             </button>
@@ -194,28 +197,28 @@ export default function Insights({ assets, persons }: { assets: Asset[]; persons
                         periods={periods}
                     />
                 )}
-                <KeyInsights report={report} assets={scopedAssets} limit={3} />
+                <KeyInsights report={report} assets={scopedAssets} limit={limit} />
             </section>
             <div className={styles.explore}>
                 <Trends
                     view={view}
-                    setView={setView}
+                    setView={value => update({ view: value })}
                     metric={metric}
-                    setMetric={setMetric}
+                    setMetric={value => update({ metric: value })}
                     pair={pair}
-                    setPair={setPair}
+                    setPair={value => update({ pair: value })}
                     assets={scopedAssets}
                     period={period}
                     periods={periods}
                     unit={unit}
                     select={setPeriod}
                     range={range}
-                    setRange={setRange}
+                    setRange={value => update({ range: value })}
                 />
                 <Ranking
                     report={report}
                     ranking={ranking}
-                    setRanking={setRanking}
+                    setRanking={value => update({ ranking: value })}
                     persons={persons}
                 />
             </div>

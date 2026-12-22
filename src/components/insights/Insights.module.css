@@ -130,3 +130,12 @@
         grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
     }
 }
+
+.report .action {
+    flex: 0 0 auto;
+    font-size: 0.875rem;
+    padding: 6px 12px;
+    min-height: 36px;
+    width: auto;
+    border-radius: var(--radius-sm);
+}
