@@ -21,6 +21,7 @@ import EditSnapshotModal from './components/EditSnapshotModal';
 import ImportCSVModal from './components/ImportCSVModal';
 import AssetDetail from './components/AssetDetail';
 import Settings from './components/Settings';
+import Insights from './components/insights/Insights';
 import PortfolioHeatmap from './components/PortfolioHeatmap';
 import { ApiClient } from './lib/apiClient';
 import MigrationTool from './components/MigrationTool';
@@ -390,6 +391,17 @@ function AppContent() {
                     }
                 />
 
+                <Route
+                    path="/insights"
+                    element={
+                        <div className="app">
+                            <Header {...headerProps} />
+                            <main className="main-content">
+                                <Insights assets={allAssets} persons={persons} />
+                            </main>
+                        </div>
+                    }
+                />
                 <Route
                     path="/heatmap"
                     element={
