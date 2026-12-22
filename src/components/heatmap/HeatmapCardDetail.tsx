@@ -49,7 +49,7 @@ function DetailCell({ cell, viewMode, isHidden, onCellTap }: CellProps) {
 
     const pct = cell.changePercent;
     let label: string;
-    if (viewMode === 'percent') {
+    if (!isHidden && viewMode === 'percent') {
         label = `${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%`;
     } else if (isHidden) {
         label = '*';
@@ -99,7 +99,7 @@ export default function HeatmapCardDetail({
                         </div>
                     </div>
                     <div className={`heatmap-detail-total ${isPositive ? 'positive' : 'negative'}`}>
-                        {viewMode === 'percent'
+                        {!isHidden && viewMode === 'percent'
                             ? `${isPositive ? '+' : ''}${row.totalChangePercent.toFixed(1)}%`
                             : isHidden
                               ? `***** ${currencySymbol}`

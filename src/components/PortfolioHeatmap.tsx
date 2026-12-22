@@ -210,7 +210,7 @@ export default function PortfolioHeatmap({ assets, persons }: PortfolioHeatmapPr
         if (cell.isInception) return <span className="cell-inception-label">START</span>;
 
         let changeDisplay: string;
-        if (viewMode === 'percent') {
+        if (!isHidden && viewMode === 'percent') {
             changeDisplay =
                 cell.changePercent > 0
                     ? `+${cell.changePercent.toFixed(1)}%`
@@ -306,6 +306,7 @@ export default function PortfolioHeatmap({ assets, persons }: PortfolioHeatmapPr
                 <div className="chart-header">
                     <div className="chart-header-left">
                         <h3 className="chart-title">Portfolio Heatmap</h3>
+                        <small>Sub-period Return</small>
                         <div className="heatmap-period-label">
                             {formatMonthLabel(rangeStart)} → {formatMonthLabel(rangeEnd)}
                         </div>
@@ -468,7 +469,7 @@ export default function PortfolioHeatmap({ assets, persons }: PortfolioHeatmapPr
                                 <div
                                     className={`heatmap-cell-total ${portfolioRow.totalChangePercent >= 0 ? 'positive' : 'negative'}`}
                                 >
-                                    {viewMode === 'percent'
+                                    {!isHidden && viewMode === 'percent'
                                         ? `${portfolioRow.totalChangePercent >= 0 ? '+' : ''}${portfolioRow.totalChangePercent.toFixed(1)}%`
                                         : isHidden
                                           ? `***** ${currency === 'PLN' ? 'zł' : currency === 'USD' ? '$' : currency}`
@@ -527,7 +528,7 @@ export default function PortfolioHeatmap({ assets, persons }: PortfolioHeatmapPr
                                     <div
                                         className={`heatmap-cell-total ${row.totalChangePercent >= 0 ? 'positive' : 'negative'}`}
                                     >
-                                        {viewMode === 'percent'
+                                        {!isHidden && viewMode === 'percent'
                                             ? `${row.totalChangePercent >= 0 ? '+' : ''}${row.totalChangePercent.toFixed(1)}%`
                                             : isHidden
                                               ? `***** ${currency === 'PLN' ? 'zł' : currency === 'USD' ? '$' : currency}`
@@ -568,7 +569,7 @@ export default function PortfolioHeatmap({ assets, persons }: PortfolioHeatmapPr
             </div>
 
             {/* Summary Stats */}
-            <HeatmapStats portfolioRow={portfolioRow} />
+            {!isHidden && <HeatmapStats portfolioRow={portfolioRow} />}
 
             {/* Card-tap full row detail drawer */}
             {selectedCardRow && (

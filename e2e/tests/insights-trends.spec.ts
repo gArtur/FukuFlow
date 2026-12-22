@@ -35,6 +35,16 @@ test('Trends keeps its range when selecting an earlier result on mobile', async 
         await expect(period).toHaveValue('2025-01');
         await expect(month).toHaveAttribute('aria-pressed', 'true');
         await expect(trends.getByLabel('History')).toHaveValue('0');
+        await trends.getByRole('button', { name: 'Table' }).click();
+        await trends.getByRole('button', { name: /December 2024/ }).click();
+        await expect(period).toHaveValue('2024-12');
+        await trends.getByRole('button', { name: 'Heatmap' }).click();
+        await trends.getByRole('button', { name: /January 2025.*-4\.55%/ }).click();
+        await expect(period).toHaveValue('2025-01');
+        await expect(trends.getByLabel('History')).toHaveValue('0');
+        await expect(page.getByLabel('Portfolio owner', { exact: true })).toHaveValue(ownerId);
+        await trends.getByRole('link', { name: 'Portfolio Heatmap' }).click();
+        await expect(page).toHaveURL(/\/heatmap$/);
     } finally {
         await deleteAsset(request, token, id);
         await deletePerson(request, token, ownerId);
