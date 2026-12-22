@@ -125,12 +125,17 @@ export function buildReport(
         }
         // Until the first Snapshot, purchaseDate is the only evidence of eligibility.
         if (!closingSnapshot) {
+            if (asset.valueHistory.length) continue;
             if (asset.purchaseDate.slice(0, 10) < start) openingStatus.expected++;
             if (asset.purchaseDate.slice(0, 10) <= through) closingStatus.expected++;
             continue;
         }
-        const openingFresh =
-            !openingSnapshot || countValuation(openingStatus, openingMonth, asset, openingSnapshot);
+        // A non-zero initial valuation without a contribution has no known cost basis.
+        const unknownOpening = !openingSnapshot && flow <= 0 && closingSnapshot.value > 0;
+        if (unknownOpening) openingStatus.expected++;
+        const openingFresh = openingSnapshot
+            ? countValuation(openingStatus, openingMonth, asset, openingSnapshot)
+            : !unknownOpening;
         const closingFresh = countValuation(closingStatus, closingMonth, asset, closingSnapshot);
         const initial = openingSnapshot?.value ?? 0;
         rows.push({

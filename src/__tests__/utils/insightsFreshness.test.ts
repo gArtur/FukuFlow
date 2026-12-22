@@ -74,3 +74,13 @@ it('counts missing history only for assets already held, and rechecks edits', ()
         closingStatus: { updated: 1, expected: 1 },
     });
 });
+
+it('ignores future holdings but flags an unexplained initial balance', () => {
+    const imported = {
+        ...fund,
+        purchaseDate: '2020-01-01',
+        valueHistory: [{ date: '2025-02-01', value: 100 }],
+    };
+    expect(buildReport([imported], '2025-01').closingStatus.expected).toBe(0);
+    expect(buildReport([imported], '2025-02').provisional).toBe(true);
+});
