@@ -28,6 +28,8 @@ export class DashboardPage {
     }
 
     async openAddAsset() {
+        const dismiss = this.page.getByTestId('get-started-dismiss');
+        if (await dismiss.isVisible()) await dismiss.click();
         await this.addAssetBtn.click();
         await expect(this.page.getByTestId('add-asset-modal')).toBeVisible();
         return this.addAssetModal;

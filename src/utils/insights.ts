@@ -1,4 +1,4 @@
-import type { Asset, ValueEntry } from '../types';
+import type { Asset, ValueEntry, ValuationFrequency } from '../types';
 import { formatFullMonthYear, getCurrentMonth, getTodayString } from './dateUtils';
 import { toPeriodReturnSeries } from './performance';
 
@@ -37,11 +37,41 @@ export interface AssetResult extends Metrics {
     asset: Asset;
     openingSnapshot?: ValueEntry;
     closingSnapshot: ValueEntry;
+    estimated: boolean;
 }
 export interface Report extends Metrics {
     period: string;
     unit: Unit;
     assets: AssetResult[];
+    ongoing: boolean;
+    provisional: boolean;
+    openingStatus: ValuationStatus;
+    closingStatus: ValuationStatus;
+}
+
+interface ValuationStatus {
+    updated: number;
+    expected: number;
+}
+
+const intervalMonths: Record<ValuationFrequency, number> = {
+    monthly: 1,
+    quarterly: 3,
+    semiannual: 6,
+    annual: 12,
+};
+
+function countValuation(
+    status: ValuationStatus,
+    month: string,
+    asset: Asset,
+    snapshot: ValueEntry
+) {
+    status.expected++;
+    const interval = intervalMonths[asset.valuationFrequency ?? 'monthly'];
+    const current = snapshot.date.slice(0, 7) >= shiftPeriod(month, 1 - interval);
+    if (current) status.updated++;
+    return current;
 }
 
 function metrics(
@@ -74,6 +104,11 @@ export function buildReport(
     const end = new Date(Date.parse(next) - 86400000).toISOString().slice(0, 10);
     const through = today < end ? today : end;
     const rows: AssetResult[] = [];
+    const ongoing = today >= start && today <= end;
+    const openingStatus = { updated: 0, expected: 0 };
+    const closingStatus = { updated: 0, expected: 0 };
+    const openingMonth = shiftPeriod(period, -1);
+    const closingMonth = through.slice(0, 7);
     let opening = 0,
         closing = 0,
         net = 0;
@@ -88,10 +123,24 @@ export function buildReport(
             else if (isLatest(snapshot, openingSnapshot)) openingSnapshot = snapshot;
             if (isLatest(snapshot, closingSnapshot)) closingSnapshot = snapshot;
         }
-        if (!closingSnapshot) continue;
+        // Until the first Snapshot, purchaseDate is the only evidence of eligibility.
+        if (!closingSnapshot) {
+            if (asset.valueHistory.length) continue;
+            if (asset.purchaseDate.slice(0, 10) < start) openingStatus.expected++;
+            if (asset.purchaseDate.slice(0, 10) <= through) closingStatus.expected++;
+            continue;
+        }
+        // A non-zero initial valuation without a contribution has no known cost basis.
+        const unknownOpening = !openingSnapshot && flow <= 0 && closingSnapshot.value > 0;
+        if (unknownOpening) openingStatus.expected++;
+        const openingFresh = openingSnapshot
+            ? countValuation(openingStatus, openingMonth, asset, openingSnapshot)
+            : !unknownOpening;
+        const closingFresh = countValuation(closingStatus, closingMonth, asset, closingSnapshot);
         const initial = openingSnapshot?.value ?? 0;
         rows.push({
             asset,
+            estimated: !openingFresh || !closingFresh,
             openingSnapshot,
             closingSnapshot,
             ...metrics(initial, closingSnapshot.value, flow, start, through),
@@ -100,7 +149,21 @@ export function buildReport(
         closing += closingSnapshot.value;
         net += flow;
     }
-    return { period, unit, assets: rows, ...metrics(opening, closing, net, start, through) };
+    const provisional =
+        ongoing ||
+        !rows.length ||
+        openingStatus.updated < openingStatus.expected ||
+        closingStatus.updated < closingStatus.expected;
+    return {
+        period,
+        unit,
+        assets: rows,
+        ongoing,
+        provisional,
+        openingStatus,
+        closingStatus,
+        ...metrics(opening, closing, net, start, through),
+    };
 }
 
 function isLatest(candidate: ValueEntry, current?: ValueEntry) {
