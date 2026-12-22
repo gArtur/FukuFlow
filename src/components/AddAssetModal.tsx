@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Asset, AssetCategory, Person } from '../types';
+import type { Asset, AssetCategory, Person, ValuationFrequency } from '../types';
 import { useSettings } from '../contexts/SettingsContext';
 
 interface AddAssetModalProps {
@@ -46,8 +46,11 @@ export default function AddAssetModal({
         }
     }
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
+        const valuationFrequency = new FormData(e.currentTarget).get(
+            'valuationFrequency'
+        ) as ValuationFrequency;
 
         if (editAsset && onUpdate) {
             // When editing, only send fields that are actually editable in this view
@@ -55,6 +58,7 @@ export default function AddAssetModal({
                 name,
                 category,
                 ownerId,
+                valuationFrequency,
             };
             onUpdate(editAsset.id, updates);
         } else {
@@ -62,6 +66,7 @@ export default function AddAssetModal({
                 name,
                 category,
                 ownerId,
+                valuationFrequency,
                 purchaseDate: new Date().toISOString().split('T')[0],
                 purchaseAmount: 0,
                 currentValue: 0,
@@ -154,6 +159,24 @@ export default function AddAssetModal({
                                     ))}
                                 </select>
                             </div>
+                        </div>
+
+                        <div className="form-group">
+                            <label className="form-label" htmlFor="valuation-frequency">
+                                Valuation frequency
+                            </label>
+                            <select
+                                key={editAsset?.id}
+                                id="valuation-frequency"
+                                name="valuationFrequency"
+                                className="form-select"
+                                defaultValue={editAsset?.valuationFrequency ?? 'monthly'}
+                            >
+                                <option value="monthly">Monthly</option>
+                                <option value="quarterly">Quarterly</option>
+                                <option value="semiannual">Semiannual</option>
+                                <option value="annual">Annual</option>
+                            </select>
                         </div>
 
                         <button

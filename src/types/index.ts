@@ -15,7 +15,10 @@ export interface ValueEntry {
     notes?: string;
 }
 
+export type ValuationFrequency = 'monthly' | 'quarterly' | 'semiannual' | 'annual';
+
 export interface Asset {
+    valuationFrequency?: ValuationFrequency;
     id: string;
     name: string;
     category: AssetCategory;

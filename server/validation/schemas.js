@@ -3,6 +3,7 @@
  * Provides validation middleware for all API endpoints
  */
 const Joi = require('joi');
+const valuationFrequency = Joi.string().valid('monthly', 'quarterly', 'semiannual', 'annual');
 
 // ============================================
 // SCHEMA DEFINITIONS
@@ -20,6 +21,7 @@ const schemas = {
             .isoDate()
             .default(() => new Date().toISOString()),
         currentValue: Joi.number().min(0).default(0),
+        valuationFrequency: valuationFrequency.default('monthly'),
         symbol: Joi.string().max(20).allow('', null).optional(),
     }),
 
@@ -27,6 +29,7 @@ const schemas = {
         name: Joi.string().min(1).max(200).optional(),
         category: Joi.string().min(1).max(50).optional(),
         ownerId: Joi.string().uuid().optional(),
+        valuationFrequency,
         symbol: Joi.string().max(20).allow('', null).optional(),
     }),
 
@@ -169,6 +172,7 @@ const schemas = {
                     purchaseAmount: Joi.number().required(),
                     purchaseDate: Joi.string().required(),
                     currentValue: Joi.number().required(),
+                    valuationFrequency: valuationFrequency.default('monthly'),
                     symbol: Joi.string().max(20).allow(null, '').optional(),
                 })
             )
