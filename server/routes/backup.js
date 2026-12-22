@@ -70,8 +70,8 @@ router.post('/restore', validateBackupRestore, async (req, res) => {
 
             for (const a of backup.assets) {
                 await adb.run(
-                    `INSERT INTO assets (id, name, category, ownerId, purchaseAmount, purchaseDate, currentValue, symbol) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-                    [a.id, a.name, a.category, a.ownerId, a.purchaseAmount, a.purchaseDate, a.currentValue, a.symbol]
+                    `INSERT INTO assets (id, name, category, ownerId, purchaseAmount, purchaseDate, currentValue, symbol, valuationFrequency) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                    [a.id, a.name, a.category, a.ownerId, a.purchaseAmount, a.purchaseDate, a.currentValue, a.symbol, a.valuationFrequency]
                 );
             }
 
