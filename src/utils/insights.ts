@@ -1,0 +1,105 @@
+import type { Asset, ValueEntry } from '../types';
+import { formatFullMonthYear, getCurrentMonth, getTodayString } from './dateUtils';
+import { toPeriodReturnSeries } from './performance';
+
+export type Unit = 'Month';
+const monthsPerUnit: Record<Unit, number> = { Month: 1 };
+
+export function shiftPeriod(period: string, delta: number, unit: Unit = 'Month') {
+    const [year, month] = period.split('-').map(Number);
+    return new Date(Date.UTC(year, month - 1 + delta * monthsPerUnit[unit], 1))
+        .toISOString()
+        .slice(0, 7);
+}
+
+export function currentPeriod(unit: Unit = 'Month') {
+    return shiftPeriod(getCurrentMonth(), 0, unit);
+}
+
+export function periodLabel(period: string, unit: Unit = 'Month') {
+    return formatFullMonthYear(shiftPeriod(period, 0, unit));
+}
+
+interface Metrics {
+    opening: number;
+    closing: number;
+    net: number;
+    result: number;
+    change: number;
+    periodReturn: number | null;
+}
+export interface AssetResult extends Metrics {
+    asset: Asset;
+    openingSnapshot?: ValueEntry;
+    closingSnapshot: ValueEntry;
+}
+export interface Report extends Metrics {
+    period: string;
+    unit: Unit;
+    assets: AssetResult[];
+}
+
+function metrics(
+    opening: number,
+    closing: number,
+    net: number,
+    start: string,
+    end: string
+): Metrics {
+    const change = closing - opening;
+    // Use the Dashboard calculation with invested capital rebased to the opening date.
+    const periodReturn =
+        opening + net > 0
+            ? toPeriodReturnSeries([
+                  { date: start, value: opening, invested: 0 },
+                  { date: end, value: closing, invested: net },
+              ])[1]
+            : null;
+    return { opening, closing, net, change, result: change - net, periodReturn };
+}
+
+export function buildReport(
+    assets: Asset[],
+    period: string,
+    unit: Unit = 'Month',
+    today = getTodayString()
+): Report {
+    const start = period + '-01';
+    const next = shiftPeriod(period, 1, unit) + '-01';
+    const end = new Date(Date.parse(next) - 86400000).toISOString().slice(0, 10);
+    const through = today < end ? today : end;
+    const rows: AssetResult[] = [];
+    let opening = 0,
+        closing = 0,
+        net = 0;
+    for (const asset of assets) {
+        let openingSnapshot: ValueEntry | undefined;
+        let closingSnapshot: ValueEntry | undefined;
+        let flow = 0;
+        for (const snapshot of asset.valueHistory) {
+            const date = snapshot.date.slice(0, 10);
+            if (date > through) continue;
+            if (date >= start) flow += snapshot.investmentChange ?? 0;
+            else if (isLatest(snapshot, openingSnapshot)) openingSnapshot = snapshot;
+            if (isLatest(snapshot, closingSnapshot)) closingSnapshot = snapshot;
+        }
+        if (!closingSnapshot) continue;
+        const initial = openingSnapshot?.value ?? 0;
+        rows.push({
+            asset,
+            openingSnapshot,
+            closingSnapshot,
+            ...metrics(initial, closingSnapshot.value, flow, start, through),
+        });
+        opening += initial;
+        closing += closingSnapshot.value;
+        net += flow;
+    }
+    return { period, unit, assets: rows, ...metrics(opening, closing, net, start, through) };
+}
+
+function isLatest(candidate: ValueEntry, current?: ValueEntry) {
+    if (!current) return true;
+    const order = candidate.date.slice(0, 10).localeCompare(current.date.slice(0, 10));
+    return order > 0 || (order === 0 && (candidate.id ?? 0) >= (current.id ?? 0));
+}

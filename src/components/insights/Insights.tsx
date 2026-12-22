@@ -1,0 +1,132 @@
+import { useState, useMemo } from 'react';
+import { Link } from 'react-router-dom';
+
+import type { Asset, Person } from '../../types';
+import { useSettings } from '../../contexts/SettingsContext';
+import {
+    buildReport,
+    currentPeriod,
+    periodLabel,
+    shiftPeriod,
+    type Unit,
+} from '../../utils/insights';
+import { useReportFormat } from './useReportFormat';
+import styles from './Insights.module.css';
+
+export default function Insights({ assets, persons }: { assets: Asset[]; persons: Person[] }) {
+    const { defaultFilter } = useSettings();
+    const { money, percent, currency } = useReportFormat();
+    const [personId, setPersonId] = useState(defaultFilter || 'all');
+    const unit: Unit = 'Month';
+    const current = currentPeriod(unit);
+    const [period, setPeriod] = useState(() => shiftPeriod(current, -1, unit));
+    const scopedAssets = useMemo(
+        () => assets.filter(a => personId === 'all' || a.ownerId === personId),
+        [assets, personId]
+    );
+    const report = useMemo(
+        () => buildReport(scopedAssets, period, unit),
+        [scopedAssets, period, unit]
+    );
+    const periods = useMemo(() => {
+        let earliest = shiftPeriod(current, -12, unit);
+        for (const asset of assets)
+            for (const entry of asset.valueHistory) {
+                const month = entry.date.slice(0, 7);
+                if (month < earliest) earliest = month;
+            }
+        const list = [];
+        for (let p = current; p >= earliest; p = shiftPeriod(p, -1, unit)) list.push(p);
+        return list;
+    }, [assets, current, unit]);
+
+    const tone = (n: number | null) => (!n ? undefined : n > 0 ? styles.positive : styles.negative);
+
+    return (
+        <div className={styles.report}>
+            <div className={styles.row}>
+                <h1>Insights</h1>
+                <select
+                    aria-label="Portfolio owner"
+                    className={styles.push}
+                    value={personId}
+                    onChange={event => setPersonId(event.target.value)}
+                >
+                    <option value="all">Everyone</option>
+                    {persons.map(person => (
+                        <option key={person.id} value={person.id}>
+                            {person.name}
+                        </option>
+                    ))}
+                </select>
+            </div>
+
+            <div className={styles.row}>
+                <div className={styles.controls}>
+                    <button
+                        aria-label="Previous period"
+                        disabled={period === periods.at(-1)}
+                        onClick={() => setPeriod(shiftPeriod(period, -1, unit))}
+                    >
+                        ‹
+                    </button>
+                    <select
+                        aria-label="Period"
+                        value={period}
+                        onChange={event => setPeriod(event.target.value)}
+                    >
+                        {periods.map(p => (
+                            <option key={p} value={p}>
+                                {periodLabel(p, unit)}
+                            </option>
+                        ))}
+                    </select>
+                    <button
+                        aria-label="Next period"
+                        disabled={period === current}
+                        onClick={() => setPeriod(shiftPeriod(period, 1, unit))}
+                    >
+                        ›
+                    </button>
+                </div>
+                <Link className={styles.push} to="/heatmap">
+                    Portfolio Heatmap
+                </Link>
+            </div>
+
+            <section className={styles.panel} aria-label="Summary">
+                <div className={styles.row}>
+                    <h2>{periodLabel(period, unit)} · Summary</h2>
+                    <small className={styles.push}>{currency}</small>
+                </div>
+                {!report.assets.length ? (
+                    <p>No Snapshot history for this period.</p>
+                ) : (
+                    <dl className={styles.stats}>
+                        <div>
+                            <dt>Change in Total Worth</dt>
+                            <dd className={tone(report.change)}>{money(report.change, true)}</dd>
+                            <small>
+                                Opening {money(report.opening)} → Closing {money(report.closing)}
+                            </small>
+                        </div>
+                        <div>
+                            <dt>Net Investment Changes</dt>
+                            <dd>{money(report.net, true)}</dd>
+                        </div>
+                        <div>
+                            <dt>Gain/Loss</dt>
+                            <dd className={tone(report.result)}>{money(report.result, true)}</dd>
+                        </div>
+                        <div>
+                            <dt>Period Return</dt>
+                            <dd className={tone(report.periodReturn)}>
+                                {percent(report.periodReturn)}
+                            </dd>
+                        </div>
+                    </dl>
+                )}
+            </section>
+        </div>
+    );
+}

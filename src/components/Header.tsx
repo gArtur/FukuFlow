@@ -44,8 +44,8 @@ export default function Header({ onAddSnapshot }: HeaderProps) {
 
                     <button
                         className="icon-btn"
-                        onClick={() => navigate('/heatmap')}
-                        title="Portfolio Heatmap"
+                        onClick={() => navigate('/insights')}
+                        title="Insights"
                     >
                         <svg
                             width="20"
@@ -57,15 +57,7 @@ export default function Header({ onAddSnapshot }: HeaderProps) {
                             strokeLinecap="round"
                             strokeLinejoin="round"
                         >
-                            <rect x="3" y="3" width="5" height="5" rx="1"></rect>
-                            <rect x="10" y="3" width="5" height="5" rx="1"></rect>
-                            <rect x="17" y="3" width="4" height="5" rx="1"></rect>
-                            <rect x="3" y="10" width="5" height="5" rx="1"></rect>
-                            <rect x="10" y="10" width="5" height="5" rx="1"></rect>
-                            <rect x="17" y="10" width="4" height="5" rx="1"></rect>
-                            <rect x="3" y="17" width="5" height="4" rx="1"></rect>
-                            <rect x="10" y="17" width="5" height="4" rx="1"></rect>
-                            <rect x="17" y="17" width="4" height="4" rx="1"></rect>
+                            <path d="M3 3v18h18M8 16v-5m5 5V5m5 11V8" />
                         </svg>
                     </button>
 
