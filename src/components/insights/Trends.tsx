@@ -149,10 +149,14 @@ function TrendChart({
             : [];
         return {
             key: r.period,
-            label,
+            provisional: r.provisional,
             short: r.unit === 'Month' ? label.slice(0, 3) + ' ' + label.slice(-2) : label,
             bars,
-            description: label + ' · ' + (bars.map(b => b.text).join(' · ') || 'No history'),
+            description:
+                label +
+                (r.provisional ? ' · Estimate' : '') +
+                ' · ' +
+                (bars.map(b => b.text).join(' · ') || 'No history'),
         };
     });
     const max =
@@ -195,10 +199,12 @@ function TrendChart({
                                     ))}
                         </span>
                         {c.short}
+                        {c.provisional ? '*' : ''}
                     </button>
                 ))}
             </div>
             <small>{columns.find(c => c.key === period)?.description}</small>
+            {columns.some(c => c.provisional) && <small> · * Estimate</small>}
         </>
     );
 }
