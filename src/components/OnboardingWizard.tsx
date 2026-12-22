@@ -1,6 +1,7 @@
+import ValuationFrequencyField from './ValuationFrequencyField';
 import { useState, useEffect } from 'react';
 import { toast } from 'react-hot-toast';
-import type { Asset, AssetCategory, Person } from '../types';
+import type { Asset, AssetCategory, ValuationFrequency, Person } from '../types';
 import { useSettings } from '../contexts/SettingsContext';
 import { ApiClient } from '../lib/apiClient';
 import { parseValue, handleNumberInput, formatCurrency } from '../utils';
@@ -53,6 +54,7 @@ interface OnboardingProgress {
     ownerId: string;
     assetName: string;
     category: AssetCategory;
+    valuationFrequency?: ValuationFrequency;
     value: string;
     invested: string;
     date: string;
@@ -102,6 +104,9 @@ export default function OnboardingWizard({
     const [category, setCategory] = useState<AssetCategory>(
         saved?.category ?? categories[0]?.key ?? 'stocks'
     );
+    const [valuationFrequency, setValuationFrequency] = useState<ValuationFrequency>(
+        saved?.valuationFrequency ?? 'monthly'
+    );
     const [value, setValue] = useState(saved?.value ?? '');
     const [invested, setInvested] = useState(saved?.invested ?? '');
     const [date, setDate] = useState(saved?.date ?? new Date().toISOString().split('T')[0]);
@@ -116,6 +121,7 @@ export default function OnboardingWizard({
             ownerId,
             assetName,
             category,
+            valuationFrequency,
             value,
             invested,
             date,
@@ -133,6 +139,7 @@ export default function OnboardingWizard({
         ownerId,
         assetName,
         category,
+        valuationFrequency,
         value,
         invested,
         date,
@@ -205,6 +212,7 @@ export default function OnboardingWizard({
                 const created = await addAsset({
                     name: assetName.trim(),
                     category,
+                    valuationFrequency,
                     ownerId: finalOwnerId,
                     purchaseDate: new Date().toISOString().split('T')[0],
                     purchaseAmount: 0,
@@ -222,6 +230,7 @@ export default function OnboardingWizard({
                 await updateAsset(asset.id, {
                     name: assetName.trim(),
                     category,
+                    valuationFrequency,
                     ownerId: finalOwnerId,
                 });
             }
@@ -456,6 +465,10 @@ export default function OnboardingWizard({
                                 ))}
                             </select>
                         </div>
+                        <ValuationFrequencyField
+                            initial={valuationFrequency}
+                            onChange={setValuationFrequency}
+                        />
                         {persons.length > 1 && (
                             <div className="form-group">
                                 <label className="form-label">Owner</label>
