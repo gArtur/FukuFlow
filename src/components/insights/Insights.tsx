@@ -12,6 +12,7 @@ import {
     type Unit,
 } from '../../utils/insights';
 import { useReportFormat } from './useReportFormat';
+import KeyInsights from './KeyInsights';
 import styles from './Insights.module.css';
 
 export default function Insights({ assets, persons }: { assets: Asset[]; persons: Person[] }) {
@@ -158,6 +159,7 @@ export default function Insights({ assets, persons }: { assets: Asset[]; persons
                         </div>
                     </dl>
                 )}
+                <KeyInsights report={report} assets={scopedAssets} limit={3} />
             </section>
         </div>
     );
