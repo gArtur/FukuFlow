@@ -15,9 +15,8 @@ test.describe('03 - Person management', () => {
         await settings.expectPersonInList('Alice E2E');
     });
 
-    test('3.2 - person appears as filter button on dashboard', async ({ authedPage }) => {
-        await authedPage.goto('/');
-        await authedPage.waitForLoadState('networkidle');
+    test('3.2 - person appears as filter button on dashboard', async ({ authedPage, dashboard }) => {
+        await dashboard.goto();
         const filter = new FamilyFilter(authedPage);
         await filter.expectFilterButton('Alice E2E');
     });

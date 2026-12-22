@@ -195,6 +195,12 @@ function TrendChart({
         columns.reduce((m, c) => Math.max(m, ...c.bars.map(b => Math.abs(b.value ?? 0))), 0) || 1;
     return (
         <>
+            {pair && !isHidden && (
+                <small className={chart.legend}>
+                    <span>Net Investment Changes</span>
+                    <span>Investment result</span>
+                </small>
+            )}
             <div className={chart.plot}>
                 {columns.map(c => (
                     <button
