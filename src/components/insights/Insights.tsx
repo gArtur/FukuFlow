@@ -12,12 +12,16 @@ import {
 } from '../../utils/insights';
 import { useReportFormat } from './useReportFormat';
 import Trends, { type HistoryView, type Metric } from './Trends';
+import Waterfall from './Waterfall';
+import Compare from './Compare';
 import styles from './Insights.module.css';
 
 export default function Insights({ assets, persons }: { assets: Asset[]; persons: Person[] }) {
     const { defaultFilter } = useSettings();
     const { money, percent, currency, isHidden } = useReportFormat();
     const [personId, setPersonId] = useState(defaultFilter || 'all');
+    const [display, setDisplay] = useState<'Summary' | 'Waterfall'>('Summary');
+    const [compare, setCompare] = useState(false);
     const [unit, setUnit] = useState<Unit>('Month');
     const current = currentPeriod(unit);
     const [period, setPeriod] = useState(() => shiftPeriod(current, -1, unit));
@@ -109,12 +113,30 @@ export default function Insights({ assets, persons }: { assets: Asset[]; persons
                         ›
                     </button>
                 </div>
+                <div className={styles.segmented}>
+                    <button aria-pressed={compare} onClick={() => setCompare(!compare)}>
+                        Compare
+                    </button>
+                </div>
             </div>
 
             <section className={styles.panel} aria-label="Summary">
                 <div className={styles.row}>
-                    <h2>{periodLabel(period, unit)} · Summary</h2>
+                    <h2>
+                        {periodLabel(period, unit)} · {display}
+                    </h2>
                     <small className={styles.push}>{currency}</small>
+                    <div className={styles.segmented}>
+                        {(['Summary', 'Waterfall'] as const).map(mode => (
+                            <button
+                                key={mode}
+                                aria-pressed={display === mode}
+                                onClick={() => setDisplay(mode)}
+                            >
+                                {mode}
+                            </button>
+                        ))}
+                    </div>
                 </div>
                 <small className={styles.row} role="status" aria-label="Valuation status">
                     {report.ongoing && <strong>Period in progress</strong>}
@@ -134,6 +156,8 @@ export default function Insights({ assets, persons }: { assets: Asset[]; persons
                 </small>
                 {!report.assets.length ? (
                     <p>No Snapshot history for this period.</p>
+                ) : display === 'Waterfall' ? (
+                    <Waterfall report={report} />
                 ) : (
                     <dl className={styles.stats}>
                         <div>
@@ -158,6 +182,14 @@ export default function Insights({ assets, persons }: { assets: Asset[]; persons
                             </dd>
                         </div>
                     </dl>
+                )}
+                {compare && (
+                    <Compare
+                        key={unit + period}
+                        assets={scopedAssets}
+                        report={report}
+                        periods={periods}
+                    />
                 )}
             </section>
             <Trends
