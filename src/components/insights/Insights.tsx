@@ -15,7 +15,7 @@ import styles from './Insights.module.css';
 
 export default function Insights({ assets, persons }: { assets: Asset[]; persons: Person[] }) {
     const { defaultFilter } = useSettings();
-    const { money, percent, currency } = useReportFormat();
+    const { money, percent, currency, isHidden } = useReportFormat();
     const [personId, setPersonId] = useState(defaultFilter || 'all');
     const unit: Unit = 'Month';
     const current = currentPeriod(unit);
@@ -99,6 +99,22 @@ export default function Insights({ assets, persons }: { assets: Asset[]; persons
                     <h2>{periodLabel(period, unit)} · Summary</h2>
                     <small className={styles.push}>{currency}</small>
                 </div>
+                <small className={styles.row} role="status" aria-label="Valuation status">
+                    {report.ongoing && <strong>Period in progress</strong>}
+                    {report.assets.some(row => row.estimated) && (
+                        <strong>Estimated from latest Snapshots</strong>
+                    )}
+                    {report.closingStatus.expected > report.assets.length && (
+                        <strong>Missing valuations</strong>
+                    )}
+                    {report.closingStatus.expected > 0 && !isHidden && (
+                        <span>
+                            Updated valuations · Opening {report.openingStatus.updated}/
+                            {report.openingStatus.expected} · Closing {report.closingStatus.updated}
+                            /{report.closingStatus.expected}
+                        </span>
+                    )}
+                </small>
                 {!report.assets.length ? (
                     <p>No Snapshot history for this period.</p>
                 ) : (
