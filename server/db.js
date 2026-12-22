@@ -38,8 +38,8 @@ const db = new sqlite3.Database(dbPath, (err) => {
     }
 });
 
-function initSchema(database) {
-    return new Promise((resolve, reject) => {
+async function initSchema(database) {
+    await new Promise((resolve, reject) => {
         database.serialize(() => {
             database.run(`CREATE TABLE IF NOT EXISTS persons (
                 id TEXT PRIMARY KEY,
@@ -55,6 +55,7 @@ function initSchema(database) {
                 purchaseDate TEXT NOT NULL,
                 currentValue REAL NOT NULL,
                 symbol TEXT,
+                valuationFrequency TEXT NOT NULL DEFAULT 'monthly',
                 FOREIGN KEY (ownerId) REFERENCES persons(id)
             )`);
             database.run(`CREATE TABLE IF NOT EXISTS asset_history (
@@ -89,6 +90,12 @@ function initSchema(database) {
             });
         });
     });
+
+    const adb = promisifyDb(database);
+    const columns = await adb.all('PRAGMA table_info(assets)');
+    if (!columns.some(column => column.name === 'valuationFrequency')) {
+        await adb.run("ALTER TABLE assets ADD COLUMN valuationFrequency TEXT NOT NULL DEFAULT 'monthly'");
+    }
 }
 
 /**

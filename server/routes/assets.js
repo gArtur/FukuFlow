@@ -11,7 +11,7 @@ const {
 const { promisifyDb, withTransaction, reconcileAsset } = require('../db-helpers');
 
 const ALLOWED_ASSET_UPDATE_FIELDS = Object.freeze(
-    new Set(['name', 'category', 'ownerId', 'symbol'])
+    new Set(['name', 'category', 'ownerId', 'symbol', 'valuationFrequency'])
 );
 
 // GET all assets with history
@@ -20,7 +20,7 @@ router.get('/', (req, res) => {
     db.all(
         `
         SELECT a.id, a.name, a.category, a.ownerId, a.purchaseAmount,
-               a.purchaseDate, a.currentValue, a.symbol,
+               a.purchaseDate, a.currentValue, a.symbol, a.valuationFrequency,
                h.id as historyId, h.date as historyDate, h.value as historyValue,
                h.investmentChange, h.notes
         FROM assets a
@@ -43,6 +43,7 @@ router.get('/', (req, res) => {
                         purchaseDate: row.purchaseDate,
                         currentValue: row.currentValue,
                         symbol: row.symbol,
+                        valuationFrequency: row.valuationFrequency,
                         valueHistory: [],
                     });
                 }
@@ -67,11 +68,11 @@ router.post('/', validateAsset, (req, res) => {
     const db = req.app.locals.db;
     const asset = req.body;
     const id = asset.id || uuidv4();
-    const { name, category, ownerId, purchaseAmount, purchaseDate, currentValue, symbol } = asset;
+    const { name, category, ownerId, purchaseAmount, purchaseDate, currentValue, symbol, valuationFrequency } = asset;
 
     db.run(
-        `INSERT INTO assets (id, name, category, ownerId, purchaseAmount, purchaseDate, currentValue, symbol) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-        [id, name, category, ownerId, purchaseAmount, purchaseDate, currentValue, symbol],
+        `INSERT INTO assets (id, name, category, ownerId, purchaseAmount, purchaseDate, currentValue, symbol, valuationFrequency) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [id, name, category, ownerId, purchaseAmount, purchaseDate, currentValue, symbol, valuationFrequency],
         function (err) {
             if (err) return res.status(500).json({ error: 'Failed to create asset' });
             res.status(201).json({ ...asset, id, valueHistory: [] });
