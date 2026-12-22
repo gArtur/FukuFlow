@@ -12,6 +12,8 @@ export class DashboardPage {
         await this.page.goto('/');
         await this.page.waitForURL('/');
         await this.page.waitForLoadState('networkidle');
+        const dismiss = this.page.getByTestId('get-started-dismiss');
+        if (await dismiss.isVisible()) await dismiss.click();
         return this;
     }
 
@@ -28,8 +30,6 @@ export class DashboardPage {
     }
 
     async openAddAsset() {
-        const dismiss = this.page.getByTestId('get-started-dismiss');
-        if (await dismiss.isVisible()) await dismiss.click();
         await this.addAssetBtn.click();
         await expect(this.page.getByTestId('add-asset-modal')).toBeVisible();
         return this.addAssetModal;

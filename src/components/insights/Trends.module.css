@@ -91,9 +91,17 @@
 }
 .tableWrap th:first-child {
     text-align: left;
+    position: sticky;
+    left: 0;
+    background: var(--bg-card);
+    border-right: 1px solid var(--border-color);
+}
+.tableWrap thead th:first-child {
+    z-index: 2;
 }
 .tableWrap thead th {
     position: sticky;
+    z-index: 1;
     top: 0;
     background: var(--bg-card);
     color: var(--text-secondary);
@@ -111,6 +119,24 @@
 }
 .tableWrap button[aria-pressed='true'] {
     color: var(--accent-primary);
+}
+.legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+    margin-top: var(--space-sm);
+}
+.legend span::before {
+    content: '';
+    display: inline-block;
+    width: 0.65rem;
+    height: 0.65rem;
+    margin-right: var(--space-xs);
+    border-radius: 2px;
+    background: var(--accent-primary);
+}
+.legend span + span::before {
+    background: linear-gradient(90deg, var(--accent-green) 50%, var(--accent-red) 50%);
 }
 .heat {
     display: grid;

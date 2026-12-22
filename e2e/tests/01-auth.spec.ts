@@ -54,9 +54,10 @@ test.describe('01 - Authentication flow', () => {
         const loginPage = new LoginPage(page);
         await loginPage.login(TEST_PASSWORD);
         await page.waitForURL('/');
+        await expect(page.getByTitle('Insights', { exact: true })).toBeVisible();
         await page.reload();
         // Should still be authenticated - dashboard renders
-        await expect(page.getByTestId('total-worth-chart')).toBeVisible({ timeout: 10_000 });
+        await expect(page.getByTitle('Insights', { exact: true })).toBeVisible();
     });
 
     test('1.5 - logout redirects to login', async ({ browser }) => {
@@ -97,9 +98,10 @@ test.describe('01 - Authentication flow', () => {
         // Login with new password (still at /settings URL)
         await page.getByTestId('login-password').fill(newPassword);
         await page.getByTestId('login-submit').click();
+        await expect(page.getByTestId('login-form')).toBeHidden();
         // Navigate to dashboard to confirm authentication
         await page.goto('/');
-        await expect(page.getByTestId('total-worth-chart')).toBeVisible({ timeout: 10_000 });
+        await expect(page.getByTitle('Insights', { exact: true })).toBeVisible();
 
         // Restore original password
         await page.goto('/settings');

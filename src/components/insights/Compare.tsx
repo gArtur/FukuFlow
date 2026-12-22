@@ -54,7 +54,19 @@ export default function Compare({ assets, report, periods }: CompareProps) {
                         <th scope="col">Metric</th>
                         {columns.map(r => (
                             <th key={r.period} scope="col">
-                                {periodLabel(r.period, unit)}
+                                {unit === 'Month' ? (
+                                    <>
+                                        <span className={styles.full}>
+                                            {periodLabel(r.period, unit)}
+                                        </span>
+                                        <span className={styles.compact}>
+                                            {periodLabel(r.period, unit).slice(0, 3)}{' '}
+                                            {r.period.slice(0, 4)}
+                                        </span>
+                                    </>
+                                ) : (
+                                    periodLabel(r.period, unit)
+                                )}
                                 {!r.assets.length ? (
                                     <small>No history</small>
                                 ) : r.provisional ? (

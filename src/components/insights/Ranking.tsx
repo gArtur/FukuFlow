@@ -38,7 +38,7 @@ export default function Ranking({ report, persons, ranking, setRanking }: Rankin
         <>
             <section aria-label="Performance by Asset" className={shared.panel}>
                 <div className={shared.row}>
-                    <h2>Performance by Asset</h2>
+                    <h2 className={styles.heading}>Performance by Asset</h2>
                     <div className={shared.segmented}>
                         <button onClick={() => setRanking('currency')} aria-pressed={monetary}>
                             {currency}
