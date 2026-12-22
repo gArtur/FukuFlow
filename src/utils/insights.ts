@@ -2,12 +2,14 @@ import type { Asset, ValueEntry, ValuationFrequency } from '../types';
 import { formatFullMonthYear, getCurrentMonth, getTodayString } from './dateUtils';
 import { toPeriodReturnSeries } from './performance';
 
-export type Unit = 'Month';
-const monthsPerUnit: Record<Unit, number> = { Month: 1 };
+export const units = ['Month', 'Quarter', 'Year'] as const;
+export type Unit = (typeof units)[number];
+const monthsPerUnit: Record<Unit, number> = { Month: 1, Quarter: 3, Year: 12 };
 
 export function shiftPeriod(period: string, delta: number, unit: Unit = 'Month') {
     const [year, month] = period.split('-').map(Number);
-    return new Date(Date.UTC(year, month - 1 + delta * monthsPerUnit[unit], 1))
+    const width = monthsPerUnit[unit];
+    return new Date(Date.UTC(year, (Math.floor((month - 1) / width) + delta) * width, 1))
         .toISOString()
         .slice(0, 7);
 }
@@ -17,7 +19,10 @@ export function currentPeriod(unit: Unit = 'Month') {
 }
 
 export function periodLabel(period: string, unit: Unit = 'Month') {
-    return formatFullMonthYear(shiftPeriod(period, 0, unit));
+    const [year, month] = period.split('-');
+    if (unit === 'Year') return year;
+    if (unit === 'Quarter') return 'Q' + Math.ceil(Number(month) / 3) + ' ' + year;
+    return formatFullMonthYear(period);
 }
 
 interface Metrics {

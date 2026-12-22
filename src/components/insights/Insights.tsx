@@ -8,6 +8,7 @@ import {
     currentPeriod,
     periodLabel,
     shiftPeriod,
+    units,
     type Unit,
 } from '../../utils/insights';
 import { useReportFormat } from './useReportFormat';
@@ -17,7 +18,7 @@ export default function Insights({ assets, persons }: { assets: Asset[]; persons
     const { defaultFilter } = useSettings();
     const { money, percent, currency, isHidden } = useReportFormat();
     const [personId, setPersonId] = useState(defaultFilter || 'all');
-    const unit: Unit = 'Month';
+    const [unit, setUnit] = useState<Unit>('Month');
     const current = currentPeriod(unit);
     const [period, setPeriod] = useState(() => shiftPeriod(current, -1, unit));
     const scopedAssets = useMemo(
@@ -33,7 +34,7 @@ export default function Insights({ assets, persons }: { assets: Asset[]; persons
         for (const asset of assets)
             for (const entry of asset.valueHistory) {
                 const month = entry.date.slice(0, 7);
-                if (month < earliest) earliest = month;
+                if (month < earliest) earliest = shiftPeriod(month, 0, unit);
             }
         const list = [];
         for (let p = current; p >= earliest; p = shiftPeriod(p, -1, unit)) list.push(p);
@@ -62,6 +63,21 @@ export default function Insights({ assets, persons }: { assets: Asset[]; persons
             </div>
 
             <div className={styles.row}>
+                <div role="group" aria-label="Period type" className={styles.segmented}>
+                    {units.map(option => (
+                        <button
+                            key={option}
+                            aria-pressed={option === unit}
+                            onClick={() => {
+                                if (option === unit) return;
+                                setUnit(option);
+                                setPeriod(shiftPeriod(currentPeriod(option), -1, option));
+                            }}
+                        >
+                            {option}
+                        </button>
+                    ))}
+                </div>
                 <div className={styles.controls}>
                     <button
                         aria-label="Previous period"
