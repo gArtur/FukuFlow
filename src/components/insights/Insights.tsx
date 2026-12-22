@@ -12,6 +12,7 @@ import {
 } from '../../utils/insights';
 import { useReportFormat } from './useReportFormat';
 import Trends, { type HistoryView, type Metric } from './Trends';
+import KeyInsights from './KeyInsights';
 import Waterfall from './Waterfall';
 import Compare from './Compare';
 import styles from './Insights.module.css';
@@ -191,6 +192,7 @@ export default function Insights({ assets, persons }: { assets: Asset[]; persons
                         periods={periods}
                     />
                 )}
+                <KeyInsights report={report} assets={scopedAssets} limit={3} />
             </section>
             <Trends
                 view={view}
