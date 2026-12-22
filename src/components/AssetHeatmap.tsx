@@ -101,7 +101,7 @@ export default function AssetHeatmap({ asset }: AssetHeatmapProps) {
         <div className="chart-card">
             <div className="chart-header">
                 <div className="chart-header-left">
-                    <h3 className="chart-title">Monthly Returns</h3>
+                    <h3 className="chart-title">Monthly Returns · Sub-period Return</h3>
                 </div>
             </div>
             <div className="asset-heatmap-table-wrapper">

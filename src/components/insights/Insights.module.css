@@ -119,3 +119,14 @@
         font-size: 0.79rem;
     }
 }
+.explore {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-md);
+    align-items: start;
+}
+@media (min-width: 1050px) {
+    .explore {
+        grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    }
+}
