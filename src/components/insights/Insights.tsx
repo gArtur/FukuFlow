@@ -14,6 +14,7 @@ import {
 import { useReportFormat } from './useReportFormat';
 import Trends, { type Metric } from './Trends';
 import Waterfall from './Waterfall';
+import Ranking, { type RankingUnit } from './Ranking';
 import Compare from './Compare';
 import styles from './Insights.module.css';
 
@@ -27,6 +28,7 @@ export default function Insights({ assets, persons }: { assets: Asset[]; persons
     const current = currentPeriod(unit);
     const [period, setPeriod] = useState(() => shiftPeriod(current, -1, unit));
     const [metric, setMetric] = useState<Metric>('result');
+    const [ranking, setRanking] = useState<RankingUnit>('currency');
     const [pair, setPair] = useState(false);
     const [range, setRange] = useState(12);
     const scopedAssets = useMemo(
@@ -195,19 +197,27 @@ export default function Insights({ assets, persons }: { assets: Asset[]; persons
                     />
                 )}
             </section>
-            <Trends
-                metric={metric}
-                setMetric={setMetric}
-                pair={pair}
-                setPair={setPair}
-                assets={scopedAssets}
-                period={period}
-                periods={periods}
-                unit={unit}
-                select={setPeriod}
-                range={range}
-                setRange={setRange}
-            />
+            <div className={styles.explore}>
+                <Trends
+                    metric={metric}
+                    setMetric={setMetric}
+                    pair={pair}
+                    setPair={setPair}
+                    assets={scopedAssets}
+                    period={period}
+                    periods={periods}
+                    unit={unit}
+                    select={setPeriod}
+                    range={range}
+                    setRange={setRange}
+                />
+                <Ranking
+                    report={report}
+                    ranking={ranking}
+                    setRanking={setRanking}
+                    persons={persons}
+                />
+            </div>
         </div>
     );
 }
