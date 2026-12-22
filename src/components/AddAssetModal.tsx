@@ -1,3 +1,4 @@
+import ValuationFrequencyField from './ValuationFrequencyField';
 import { useState } from 'react';
 import type { Asset, AssetCategory, Person, ValuationFrequency } from '../types';
 import { useSettings } from '../contexts/SettingsContext';
@@ -161,23 +162,10 @@ export default function AddAssetModal({
                             </div>
                         </div>
 
-                        <div className="form-group">
-                            <label className="form-label" htmlFor="valuation-frequency">
-                                Valuation frequency
-                            </label>
-                            <select
-                                key={editAsset?.id}
-                                id="valuation-frequency"
-                                name="valuationFrequency"
-                                className="form-select"
-                                defaultValue={editAsset?.valuationFrequency ?? 'monthly'}
-                            >
-                                <option value="monthly">Monthly</option>
-                                <option value="quarterly">Quarterly</option>
-                                <option value="semiannual">Semiannual</option>
-                                <option value="annual">Annual</option>
-                            </select>
-                        </div>
+                        <ValuationFrequencyField
+                            key={editAsset?.id}
+                            initial={editAsset?.valuationFrequency}
+                        />
 
                         <button
                             type="submit"

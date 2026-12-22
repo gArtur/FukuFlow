@@ -1,0 +1,210 @@
+import { useMemo, useState, useRef, useLayoutEffect } from 'react';
+import { buildReport, periodLabel, type Unit, type Report } from '../../utils/insights';
+import type { Asset } from '../../types';
+import { useReportFormat } from './useReportFormat';
+import styles from './Insights.module.css';
+import chart from './Trends.module.css';
+
+const metrics = {
+    result: 'Investment result',
+    net: 'Net Investment Changes',
+    change: 'Change in Total Worth',
+    periodReturn: 'Period Return',
+};
+export type Metric = keyof typeof metrics;
+
+interface Props {
+    assets: Asset[];
+    period: string;
+    periods: string[];
+    unit: Unit;
+    select: (period: string) => void;
+    range: number;
+    setRange: (range: number) => void;
+    metric: Metric;
+    setMetric: (metric: Metric) => void;
+    pair: boolean;
+    setPair: (pair: boolean) => void;
+}
+
+export default function Trends({
+    assets,
+    period,
+    periods,
+    unit,
+    select,
+    range,
+    setRange,
+    metric,
+    setMetric,
+    pair,
+    setPair,
+}: Props) {
+    // Preserve the window when the user selects an older bar within it.
+    const [end, setEnd] = useState(period);
+    const index = periods.indexOf(period);
+    const anchor = periods.indexOf(end);
+    const start = Math.min(
+        Math.max(0, periods.length - range),
+        anchor < 0 || index < anchor || index >= anchor + range ? index : anchor
+    );
+    const reports = useMemo(() => {
+        const keys = range ? periods.slice(start, start + range) : periods;
+        return keys.map(key => buildReport(assets, key, unit)).reverse();
+    }, [assets, periods, range, start, unit]);
+    function pick(key: string) {
+        setEnd(periods[start]);
+        select(key);
+    }
+    return (
+        <section className={styles.panel} aria-label="Trends">
+            <h2 style={{ marginBottom: 'var(--space-sm)' }}>
+                {{ Month: 'Monthly', Quarter: 'Quarterly', Year: 'Annual' }[unit]} Trends
+            </h2>
+            <div className={styles.row}>
+                <div className={styles.segmented}>
+                    <button aria-pressed={!pair} onClick={() => setPair(false)}>
+                        Single
+                    </button>
+                    <button aria-pressed={pair} onClick={() => setPair(true)}>
+                        Pair
+                    </button>
+                </div>
+                {!pair && (
+                    <select
+                        aria-label="Metric"
+                        value={metric}
+                        onChange={e => setMetric(e.target.value as Metric)}
+                    >
+                        {Object.entries(metrics).map(([key, label]) => (
+                            <option key={key} value={key}>
+                                {label}
+                            </option>
+                        ))}
+                    </select>
+                )}
+                <select
+                    className={styles.push}
+                    aria-label="History"
+                    value={range}
+                    onChange={e => setRange(Number(e.target.value))}
+                >
+                    {[6, 12, 24, 0].map(n => (
+                        <option key={n} value={n}>
+                            {n ? n + ' periods' : 'All history'}
+                        </option>
+                    ))}
+                </select>
+            </div>
+            <TrendChart
+                reports={reports}
+                period={period}
+                select={pick}
+                pair={pair}
+                metric={metric}
+            />
+        </section>
+    );
+}
+
+function TrendChart({
+    reports,
+    period,
+    select,
+    pair,
+    metric,
+}: Pick<Props, 'period' | 'select' | 'pair' | 'metric'> & { reports: Report[] }) {
+    const { money, percent, isHidden } = useReportFormat();
+    const selected = useRef<HTMLButtonElement>(null);
+    useLayoutEffect(() => {
+        const button = selected.current;
+        const scroller = button?.parentElement;
+        if (!button || !scroller) return;
+        if (button.offsetLeft < scroller.scrollLeft) scroller.scrollLeft = button.offsetLeft;
+        else if (
+            button.offsetLeft + button.offsetWidth >
+            scroller.scrollLeft + scroller.clientWidth
+        )
+            scroller.scrollLeft = button.offsetLeft + button.offsetWidth - scroller.clientWidth;
+    }, [period, reports]);
+    const series: Metric[] = pair ? ['net', 'result'] : [metric];
+    const columns = reports.map(r => {
+        const label = periodLabel(r.period, r.unit);
+        const bars = r.assets.length
+            ? series.map(key => {
+                  const value = r[key];
+                  return {
+                      key,
+                      value,
+                      text:
+                          metrics[key] +
+                          ' ' +
+                          (value === null
+                              ? '—'
+                              : key === 'periodReturn'
+                                ? percent(value)
+                                : money(value, true)),
+                  };
+              })
+            : [];
+        return {
+            key: r.period,
+            provisional: r.provisional,
+            short: r.unit === 'Month' ? label.slice(0, 3) + ' ' + label.slice(-2) : label,
+            bars,
+            description:
+                label +
+                (r.provisional ? ' · Estimate' : '') +
+                ' · ' +
+                (bars.map(b => b.text).join(' · ') || 'No history'),
+        };
+    });
+    const max =
+        columns.reduce((m, c) => Math.max(m, ...c.bars.map(b => Math.abs(b.value ?? 0))), 0) || 1;
+    return (
+        <>
+            <div className={chart.plot}>
+                {columns.map(c => (
+                    <button
+                        key={c.key}
+                        ref={c.key === period ? selected : null}
+                        aria-pressed={period === c.key}
+                        aria-label={c.description}
+                        title={c.description}
+                        onClick={() => select(c.key)}
+                    >
+                        <span className={chart.area}>
+                            {isHidden
+                                ? '••'
+                                : !c.bars.length || c.bars.every(b => b.value === null)
+                                  ? '—'
+                                  : c.bars.map(({ key, value }) => (
+                                        <span
+                                            key={key}
+                                            className={
+                                                key === 'net' && pair
+                                                    ? chart.flow
+                                                    : (value ?? 0) < 0
+                                                      ? chart.loss
+                                                      : chart.gain
+                                            }
+                                            style={{
+                                                height: (Math.abs(value ?? 0) / max) * 48 + '%',
+                                                transform:
+                                                    (value ?? 0) < 0
+                                                        ? 'translateY(50%)'
+                                                        : 'translateY(-50%)',
+                                            }}
+                                        />
+                                    ))}
+                        </span>
+                        {c.short}
+                        {c.provisional ? '*' : ''}
+                    </button>
+                ))}
+            </div>
+            <small>{columns.find(c => c.key === period)?.description}</small>
+            {columns.some(c => c.provisional) && <small> · * Estimate</small>}
+        </>
+    );
+}

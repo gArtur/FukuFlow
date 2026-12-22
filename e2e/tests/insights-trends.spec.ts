@@ -1,0 +1,42 @@
+import { test, expect } from '../fixtures/pages.fixture';
+import {
+    seedAsset,
+    seedSnapshot,
+    seedPerson,
+    getToken,
+    deletePerson,
+    deleteAsset,
+} from '../helpers/seed';
+
+test('Trends keeps its range when selecting an earlier result on mobile', async ({
+    authedPage: page,
+    request,
+}) => {
+    const token = await getToken(request);
+    const ownerId = await seedPerson(request, token, 'Trends owner');
+    const id = await seedAsset(request, token, { ownerId, name: 'Trends fund' });
+    try {
+        await seedSnapshot(request, token, id, { date: '2024-12-31', value: 1000 });
+        await seedSnapshot(request, token, id, {
+            date: '2025-01-31',
+            value: 1050,
+            investmentChange: 100,
+        });
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto('/insights');
+        await page.getByLabel('Portfolio owner', { exact: true }).selectOption(ownerId);
+        const period = page.getByLabel('Period', { exact: true });
+        await period.selectOption('2025-02');
+        const trends = page.getByRole('region', { name: 'Trends' });
+        await trends.getByLabel('History').selectOption('0');
+        await trends.getByRole('button', { name: 'Pair' }).click();
+        const month = trends.getByRole('button', { name: /January 2025.*100.*50/ });
+        await month.click();
+        await expect(period).toHaveValue('2025-01');
+        await expect(month).toHaveAttribute('aria-pressed', 'true');
+        await expect(trends.getByLabel('History')).toHaveValue('0');
+    } finally {
+        await deleteAsset(request, token, id);
+        await deletePerson(request, token, ownerId);
+    }
+});

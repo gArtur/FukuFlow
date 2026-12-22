@@ -1,0 +1,55 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import { it, expect, vi } from 'vitest';
+import Insights from '../../components/insights/Insights';
+import type { Asset } from '../../types';
+
+vi.mock('../../contexts/PrivacyContext', () => ({ usePrivacy: () => ({ isHidden: false }) }));
+vi.mock('../../contexts/SettingsContext', () => ({
+    useSettings: () => ({ currency: 'USD', defaultFilter: 'all', formatAmount: String }),
+}));
+
+const fund: Asset = {
+    id: 'a',
+    name: 'A',
+    ownerId: 'x',
+    category: 'cash',
+    currentValue: 0,
+    purchaseAmount: 0,
+    purchaseDate: '2024-01-01',
+    valueHistory: [
+        { date: '2024-01-31', value: 100, investmentChange: 100 },
+        { date: '2024-02-29', value: 150, investmentChange: 20 },
+        { date: '2024-03-31', value: 135 },
+    ],
+};
+
+it('compares with the previous month, excludes the selected month and handles insufficient history', async () => {
+    const user = userEvent.setup();
+    render(
+        <MemoryRouter>
+            <Insights assets={[fund]} persons={[]} />
+        </MemoryRouter>
+    );
+    const period = screen.getByLabelText('Period');
+    await user.selectOptions(period, '2024-03');
+    const toggle = screen.getByRole('button', { name: 'Compare' });
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await user.click(toggle);
+    const comparison = screen.getByLabelText('Comparison period');
+    expect(comparison).toHaveValue('2024-02');
+    expect(within(comparison).queryByRole('option', { name: 'March 2024' })).toBeNull();
+    const table = screen.getByRole('table', { name: 'Period comparison' });
+    expect(within(table).getByRole('row', { name: /Gain\/Loss/ })).toHaveTextContent('-15+30');
+    expect(within(table).getByRole('row', { name: /Period Return/ })).toHaveTextContent(
+        '-10.00%+25.00%'
+    );
+    await user.selectOptions(comparison, '2024-01');
+    expect(comparison).toHaveValue('2024-01');
+    await user.selectOptions(period, '2024-01');
+    expect(screen.getByLabelText('Comparison period')).not.toHaveValue('2024-01');
+    expect(screen.getByText('No history for the previous period.')).toBeVisible();
+    await user.click(toggle);
+    expect(screen.queryByLabelText('Comparison period')).toBeNull();
+});
