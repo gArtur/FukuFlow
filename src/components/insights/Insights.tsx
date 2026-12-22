@@ -8,6 +8,7 @@ import {
     currentPeriod,
     periodLabel,
     shiftPeriod,
+    units,
     type Unit,
 } from '../../utils/insights';
 import { useReportFormat } from './useReportFormat';
@@ -16,9 +17,9 @@ import styles from './Insights.module.css';
 
 export default function Insights({ assets, persons }: { assets: Asset[]; persons: Person[] }) {
     const { defaultFilter } = useSettings();
-    const { money, percent, currency } = useReportFormat();
+    const { money, percent, currency, isHidden } = useReportFormat();
     const [personId, setPersonId] = useState(defaultFilter || 'all');
-    const unit: Unit = 'Month';
+    const [unit, setUnit] = useState<Unit>('Month');
     const current = currentPeriod(unit);
     const [period, setPeriod] = useState(() => shiftPeriod(current, -1, unit));
     const [metric, setMetric] = useState<Metric>('result');
@@ -37,7 +38,7 @@ export default function Insights({ assets, persons }: { assets: Asset[]; persons
         for (const asset of assets)
             for (const entry of asset.valueHistory) {
                 const month = entry.date.slice(0, 7);
-                if (month < earliest) earliest = month;
+                if (month < earliest) earliest = shiftPeriod(month, 0, unit);
             }
         const list = [];
         for (let p = current; p >= earliest; p = shiftPeriod(p, -1, unit)) list.push(p);
@@ -66,6 +67,21 @@ export default function Insights({ assets, persons }: { assets: Asset[]; persons
             </div>
 
             <div className={styles.row}>
+                <div role="group" aria-label="Period type" className={styles.segmented}>
+                    {units.map(option => (
+                        <button
+                            key={option}
+                            aria-pressed={option === unit}
+                            onClick={() => {
+                                if (option === unit) return;
+                                setUnit(option);
+                                setPeriod(shiftPeriod(currentPeriod(option), -1, option));
+                            }}
+                        >
+                            {option}
+                        </button>
+                    ))}
+                </div>
                 <div className={styles.controls}>
                     <button
                         aria-label="Previous period"
@@ -103,6 +119,22 @@ export default function Insights({ assets, persons }: { assets: Asset[]; persons
                     <h2>{periodLabel(period, unit)} · Summary</h2>
                     <small className={styles.push}>{currency}</small>
                 </div>
+                <small className={styles.row} role="status" aria-label="Valuation status">
+                    {report.ongoing && <strong>Period in progress</strong>}
+                    {report.assets.some(row => row.estimated) && (
+                        <strong>Estimated from latest Snapshots</strong>
+                    )}
+                    {report.closingStatus.expected > report.assets.length && (
+                        <strong>Missing valuations</strong>
+                    )}
+                    {report.closingStatus.expected > 0 && !isHidden && (
+                        <span>
+                            Updated valuations · Opening {report.openingStatus.updated}/
+                            {report.openingStatus.expected} · Closing {report.closingStatus.updated}
+                            /{report.closingStatus.expected}
+                        </span>
+                    )}
+                </small>
                 {!report.assets.length ? (
                     <p>No Snapshot history for this period.</p>
                 ) : (
