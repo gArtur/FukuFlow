@@ -12,6 +12,7 @@ import {
     type Unit,
 } from '../../utils/insights';
 import { useReportFormat } from './useReportFormat';
+import Trends, { type Metric } from './Trends';
 import styles from './Insights.module.css';
 
 export default function Insights({ assets, persons }: { assets: Asset[]; persons: Person[] }) {
@@ -21,6 +22,9 @@ export default function Insights({ assets, persons }: { assets: Asset[]; persons
     const [unit, setUnit] = useState<Unit>('Month');
     const current = currentPeriod(unit);
     const [period, setPeriod] = useState(() => shiftPeriod(current, -1, unit));
+    const [metric, setMetric] = useState<Metric>('result');
+    const [pair, setPair] = useState(false);
+    const [range, setRange] = useState(12);
     const scopedAssets = useMemo(
         () => assets.filter(a => personId === 'all' || a.ownerId === personId),
         [assets, personId]
@@ -159,6 +163,19 @@ export default function Insights({ assets, persons }: { assets: Asset[]; persons
                     </dl>
                 )}
             </section>
+            <Trends
+                metric={metric}
+                setMetric={setMetric}
+                pair={pair}
+                setPair={setPair}
+                assets={scopedAssets}
+                period={period}
+                periods={periods}
+                unit={unit}
+                select={setPeriod}
+                range={range}
+                setRange={setRange}
+            />
         </div>
     );
 }
