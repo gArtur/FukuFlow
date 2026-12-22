@@ -1,5 +1,4 @@
 import { useState, useMemo } from 'react';
-import { Link } from 'react-router-dom';
 
 import type { Asset, Person } from '../../types';
 import { useSettings } from '../../contexts/SettingsContext';
@@ -12,7 +11,8 @@ import {
     type Unit,
 } from '../../utils/insights';
 import { useReportFormat } from './useReportFormat';
-import Trends, { type Metric } from './Trends';
+import Trends, { type HistoryView, type Metric } from './Trends';
+import KeyInsights from './KeyInsights';
 import Waterfall from './Waterfall';
 import Ranking, { type RankingUnit } from './Ranking';
 import Compare from './Compare';
@@ -27,6 +27,7 @@ export default function Insights({ assets, persons }: { assets: Asset[]; persons
     const [unit, setUnit] = useState<Unit>('Month');
     const current = currentPeriod(unit);
     const [period, setPeriod] = useState(() => shiftPeriod(current, -1, unit));
+    const [view, setView] = useState<HistoryView>('Chart');
     const [metric, setMetric] = useState<Metric>('result');
     const [ranking, setRanking] = useState<RankingUnit>('currency');
     const [pair, setPair] = useState(false);
@@ -120,9 +121,6 @@ export default function Insights({ assets, persons }: { assets: Asset[]; persons
                         Compare
                     </button>
                 </div>
-                <Link className={styles.push} to="/heatmap">
-                    Portfolio Heatmap
-                </Link>
             </div>
 
             <section className={styles.panel} aria-label="Summary">
@@ -196,9 +194,12 @@ export default function Insights({ assets, persons }: { assets: Asset[]; persons
                         periods={periods}
                     />
                 )}
+                <KeyInsights report={report} assets={scopedAssets} limit={3} />
             </section>
             <div className={styles.explore}>
                 <Trends
+                    view={view}
+                    setView={setView}
                     metric={metric}
                     setMetric={setMetric}
                     pair={pair}

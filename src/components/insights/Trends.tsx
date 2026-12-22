@@ -1,5 +1,7 @@
 import { useMemo, useState, useRef, useLayoutEffect } from 'react';
 import { buildReport, periodLabel, type Unit, type Report } from '../../utils/insights';
+import { Link } from 'react-router-dom';
+import { subPeriodReturn } from '../../utils/subPeriodReturn';
 import type { Asset } from '../../types';
 import { useReportFormat } from './useReportFormat';
 import styles from './Insights.module.css';
@@ -13,7 +15,11 @@ const metrics = {
 };
 export type Metric = keyof typeof metrics;
 
+const views = ['Chart', 'Table', 'Heatmap'] as const;
+export type HistoryView = (typeof views)[number];
 interface Props {
+    view: HistoryView;
+    setView: (view: HistoryView) => void;
     assets: Asset[];
     period: string;
     periods: string[];
@@ -28,6 +34,8 @@ interface Props {
 }
 
 export default function Trends({
+    view,
+    setView,
     assets,
     period,
     periods,
@@ -58,30 +66,47 @@ export default function Trends({
     }
     return (
         <section className={styles.panel} aria-label="Trends">
-            <h2 style={{ marginBottom: 'var(--space-sm)' }}>
-                {{ Month: 'Monthly', Quarter: 'Quarterly', Year: 'Annual' }[unit]} Trends
-            </h2>
-            <div className={styles.row}>
+            <div className={chart.header}>
+                <h2>{{ Month: 'Monthly', Quarter: 'Quarterly', Year: 'Annual' }[unit]} Trends</h2>
                 <div className={styles.segmented}>
-                    <button aria-pressed={!pair} onClick={() => setPair(false)}>
-                        Single
-                    </button>
-                    <button aria-pressed={pair} onClick={() => setPair(true)}>
-                        Pair
-                    </button>
+                    {views.map(v => (
+                        <button key={v} aria-pressed={view === v} onClick={() => setView(v)}>
+                            {v}
+                        </button>
+                    ))}
                 </div>
-                {!pair && (
-                    <select
-                        aria-label="Metric"
-                        value={metric}
-                        onChange={e => setMetric(e.target.value as Metric)}
-                    >
-                        {Object.entries(metrics).map(([key, label]) => (
-                            <option key={key} value={key}>
-                                {label}
-                            </option>
-                        ))}
-                    </select>
+            </div>
+            <div className={styles.row}>
+                {view === 'Heatmap' && (
+                    <>
+                        <small>Sub-period Return</small>
+                        <Link to="/heatmap">Portfolio Heatmap</Link>
+                    </>
+                )}
+                {view === 'Chart' && (
+                    <>
+                        <div className={styles.segmented}>
+                            <button aria-pressed={!pair} onClick={() => setPair(false)}>
+                                Single
+                            </button>
+                            <button aria-pressed={pair} onClick={() => setPair(true)}>
+                                Pair
+                            </button>
+                        </div>
+                        {!pair && (
+                            <select
+                                aria-label="Metric"
+                                value={metric}
+                                onChange={e => setMetric(e.target.value as Metric)}
+                            >
+                                {Object.entries(metrics).map(([key, label]) => (
+                                    <option key={key} value={key}>
+                                        {label}
+                                    </option>
+                                ))}
+                            </select>
+                        )}
+                    </>
                 )}
                 <select
                     className={styles.push}
@@ -96,13 +121,20 @@ export default function Trends({
                     ))}
                 </select>
             </div>
-            <TrendChart
-                reports={reports}
-                period={period}
-                select={pick}
-                pair={pair}
-                metric={metric}
-            />
+            {view === 'Heatmap' ? (
+                <HistoryHeatmap reports={reports} period={period} select={pick} />
+            ) : view === 'Table' ? (
+                <HistoryTable reports={reports} period={period} select={pick} />
+            ) : (
+                <TrendChart
+                    reports={reports}
+                    period={period}
+                    select={pick}
+                    pair={pair}
+                    metric={metric}
+                />
+            )}
+            {view !== 'Chart' && reports.some(r => r.provisional) && <small>* Estimate</small>}
         </section>
     );
 }
@@ -206,5 +238,77 @@ function TrendChart({
             <small>{columns.find(c => c.key === period)?.description}</small>
             {columns.some(c => c.provisional) && <small> · * Estimate</small>}
         </>
+    );
+}
+
+type HistoryProps = Pick<Props, 'period' | 'select'> & { reports: Report[] };
+
+function HistoryTable({ reports, period, select }: HistoryProps) {
+    const { money, percent } = useReportFormat();
+    return (
+        <div className={chart.tableWrap}>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Period</th>
+                        <th>Net Investment Changes</th>
+                        <th>Investment result</th>
+                        <th>Period Return</th>
+                        <th>Change in Total Worth</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {[...reports].reverse().map(r => (
+                        <tr key={r.period} onClick={() => select(r.period)}>
+                            <th scope="row">
+                                <button aria-pressed={r.period === period}>
+                                    {periodLabel(r.period, r.unit)}
+                                    {r.provisional ? ' *' : ''}
+                                </button>
+                            </th>
+                            {r.assets.length ? (
+                                <>
+                                    <td>{money(r.net, true)}</td>
+                                    <td>{money(r.result, true)}</td>
+                                    <td>{percent(r.periodReturn)}</td>
+                                    <td>{money(r.change, true)}</td>
+                                </>
+                            ) : (
+                                <td colSpan={4}>No history</td>
+                            )}
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </div>
+    );
+}
+
+function HistoryHeatmap({ reports, period, select }: HistoryProps) {
+    const { percent, isHidden } = useReportFormat();
+    return (
+        <div className={chart.heat}>
+            {reports.map(r => {
+                const measured = r.assets.some(a => a.closingSnapshot.date.slice(0, 7) >= r.period);
+                const value =
+                    measured && r.opening + r.net > 0
+                        ? subPeriodReturn(r.opening, r.closing, r.net).returnPercent
+                        : null;
+                return (
+                    <button
+                        key={r.period}
+                        aria-pressed={r.period === period}
+                        onClick={() => select(r.period)}
+                        className={
+                            isHidden || !value ? undefined : value > 0 ? chart.up : chart.down
+                        }
+                    >
+                        {periodLabel(r.period, r.unit)}
+                        {r.provisional ? ' *' : ''}
+                        <strong>{percent(value)}</strong>
+                    </button>
+                );
+            })}
+        </div>
     );
 }
