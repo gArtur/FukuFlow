@@ -13,12 +13,14 @@ import {
 } from '../../utils/insights';
 import { useReportFormat } from './useReportFormat';
 import Trends, { type Metric } from './Trends';
+import Compare from './Compare';
 import styles from './Insights.module.css';
 
 export default function Insights({ assets, persons }: { assets: Asset[]; persons: Person[] }) {
     const { defaultFilter } = useSettings();
     const { money, percent, currency, isHidden } = useReportFormat();
     const [personId, setPersonId] = useState(defaultFilter || 'all');
+    const [compare, setCompare] = useState(false);
     const [unit, setUnit] = useState<Unit>('Month');
     const current = currentPeriod(unit);
     const [period, setPeriod] = useState(() => shiftPeriod(current, -1, unit));
@@ -109,6 +111,11 @@ export default function Insights({ assets, persons }: { assets: Asset[]; persons
                         ›
                     </button>
                 </div>
+                <div className={styles.segmented}>
+                    <button aria-pressed={compare} onClick={() => setCompare(!compare)}>
+                        Compare
+                    </button>
+                </div>
                 <Link className={styles.push} to="/heatmap">
                     Portfolio Heatmap
                 </Link>
@@ -161,6 +168,14 @@ export default function Insights({ assets, persons }: { assets: Asset[]; persons
                             </dd>
                         </div>
                     </dl>
+                )}
+                {compare && (
+                    <Compare
+                        key={unit + period}
+                        assets={scopedAssets}
+                        report={report}
+                        periods={periods}
+                    />
                 )}
             </section>
             <Trends
