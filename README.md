@@ -11,7 +11,7 @@ Dashboard
 Private Mode
 ![Private Mode](assets/FukuFlow-PrivateMode.png)
 
-Heatmap
+Portfolio Heatmap
 ![Heatmap](assets/FukuFlow-HeatMap.png)
 
 Dark | Light | High Contrast Themes
@@ -24,13 +24,20 @@ Dark | Light | High Contrast Themes
 - 🔀 **Performance / Total Worth Views** - Toggle the main chart between absolute portfolio value and period return (rebased to 0% at the start of the selected range); your choice is remembered.
 - 📈 **Sparklines** - Performance graphs on investment cards for trend analysis.
 - 📉 **Performance Metrics** - CAGR, Max Drawdown, and Volatility displayed below each chart, calculated net of cash flows.
-- 🗺️ **Portfolio Heatmap** - Monthly performance heatmap showing percentage changes across assets.
+- 📊 **Insights** - See how net contributions and investment gains or losses changed Total Worth for a month, quarter or year. Compare periods, inspect the waterfall and rank assets by result or return.
+- 🗺️ **Heatmaps** - Open Heatmap in Trends for portfolio history or select an asset to see its monthly returns.
 - 🍰 **Asset Allocation** - View allocation by Category or Individual Investment.
 
 ### Asset Management
 - 👨‍👩‍👧‍👦 **Multi-Person Management** - Manage portfolios for multiple family members.
 - 🕒 **Snapshot System** - Track asset value history, cumulative gains/losses, and notes.
-- 🔍 **Synced Filters** - Filter settings sync across Dashboard and Heatmap views.
+- 🗓️ **Valuation frequency** - Set a monthly, quarterly, semiannual or annual schedule when adding or editing an asset. Insights flags stale valuations and carries forward the last known value.
+
+### Reading Insights
+
+Insights opens on the last completed month. Select Everyone or a person, then choose a period in the toolbar or in Trends. **Save as default** remembers the period relative to the current date. **Reset to defaults** restores the original report preferences and keeps asset valuation schedules.
+
+The opening balance uses the last available Snapshots before the period. For example, an opening balance of 250,000 PLN, net contributions of 5,000 PLN and a closing balance of 258,420 PLN give an investment result of +3,420 PLN. **Period Return** uses the Dashboard calculation for the whole interval. The monthly heatmap shows **Sub-period Return** for each month.
 
 ### Data & Privacy
 - 📁 **CSV Import** - Bulk import snapshot history with support for multiple date formats.
