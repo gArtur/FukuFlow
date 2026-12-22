@@ -1,0 +1,57 @@
+.plot {
+    position: relative;
+    display: flex;
+    overflow-x: auto;
+    margin: var(--space-md) 0;
+}
+.plot button {
+    background: none;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    flex: 1 0 46px;
+    padding: 0 0 6px;
+    font: inherit;
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+.plot button[aria-pressed='true'],
+.plot button:hover {
+    border-color: var(--accent-primary);
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+}
+.area {
+    height: 185px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    position: relative;
+}
+.area::before {
+    content: '';
+    position: absolute;
+    left: -1px;
+    right: -1px;
+    border-top: 1px solid var(--border-color);
+}
+.area span {
+    width: 34%;
+    max-width: 36px;
+    border-radius: 3px;
+}
+.gain {
+    background: var(--accent-green);
+}
+.loss {
+    background: var(--accent-red);
+}
+.flow {
+    background: var(--accent-primary);
+}
+@media (max-width: 600px) {
+    .plot button {
+        flex-basis: max(46px, 16.666%);
+    }
+}
