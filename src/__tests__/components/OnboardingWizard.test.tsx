@@ -283,6 +283,9 @@ describe('OnboardingWizard', () => {
         fireEvent.click(screen.getByTestId('onboarding-person-submit'));
         const ownerSelect = await screen.findByTestId('onboarding-asset-owner-select');
         fireEvent.change(ownerSelect, { target: { value: 'p2' } });
+        fireEvent.change(screen.getByLabelText('Valuation frequency'), {
+            target: { value: 'annual' },
+        });
 
         fireEvent.change(screen.getByTestId('onboarding-asset-name-input'), {
             target: { value: 'Condo' },
@@ -297,7 +300,11 @@ describe('OnboardingWizard', () => {
         fireEvent.click(screen.getByTestId('onboarding-value-submit'));
         await waitFor(() =>
             expect(addAssetSpy).toHaveBeenCalledWith(
-                expect.objectContaining({ name: 'Condo', ownerId: 'p2' })
+                expect.objectContaining({
+                    name: 'Condo',
+                    ownerId: 'p2',
+                    valuationFrequency: 'annual',
+                })
             )
         );
     });
