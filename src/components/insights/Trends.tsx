@@ -2,7 +2,7 @@ import { chartTooltipColors } from '../chartTooltip';
 import { useSettings } from '../../contexts/SettingsContext';
 import HistoryTable from './HistoryTable';
 import { ChartCard, ViewTabs, SegmentedControl } from '../ChartControls';
-import { useMemo, useState, useRef, useLayoutEffect } from 'react';
+import { useId, useMemo, useState, useRef, useLayoutEffect } from 'react';
 import { periodLabel, type Unit, type Report } from '../../utils/insights';
 import { Link } from 'react-router-dom';
 import { subPeriodReturn } from '../../utils/subPeriodReturn';
@@ -139,18 +139,31 @@ function TrendChart({
     pair,
     metric,
 }: Pick<Props, 'period' | 'select' | 'pair' | 'metric'> & { reports: Report[] }) {
-    const { money, percent, isHidden, currency } = useReportFormat();
+    const { money, percent, isHidden, currency, tone } = useReportFormat();
     const { theme } = useSettings();
     const { tooltipBg, tooltipBorder, tooltipText } = chartTooltipColors(theme);
-    const [hover, setHover] = useState<{ period: string; x: number } | null>(null);
+    const tooltipId = useId();
+    const [hover, setHover] = useState<{ period: string; left: number; below: boolean } | null>(
+        null
+    );
     const active = reports.find(r => r.period === hover?.period);
     const container = useRef<HTMLDivElement>(null);
     function reveal(button: HTMLButtonElement, key: string) {
         if (!container.current) return;
         const rect = button.getBoundingClientRect();
+        const bounds = container.current.getBoundingClientRect();
+        const width = Math.min(260, bounds.width);
+        const right = rect.right - bounds.left + 8;
+        const left = rect.left - bounds.left - width - 8;
+        const preferred =
+            right + width <= bounds.width ||
+            rect.left + rect.width / 2 < bounds.left + bounds.width / 2
+                ? right
+                : left;
         setHover({
             period: key,
-            x: rect.left + rect.width / 2 - container.current.getBoundingClientRect().left,
+            below: bounds.top < 285 && window.innerHeight - bounds.bottom > 210,
+            left: Math.max(0, Math.min(preferred, bounds.width - width)),
         });
     }
     const selected = useRef<HTMLButtonElement>(null);
@@ -228,13 +241,14 @@ function TrendChart({
                         </span>
                     ))}
                 </div>
-                <div className={chart.plot}>
+                <div className={chart.plot} onScroll={() => setHover(null)}>
                     {columns.map(c => (
                         <button
                             key={c.key}
                             ref={c.key === period ? selected : null}
                             aria-pressed={period === c.key}
                             aria-label={c.description}
+                            aria-describedby={hover?.period === c.key ? tooltipId : undefined}
                             onMouseEnter={e => reveal(e.currentTarget, c.key)}
                             onFocus={e => reveal(e.currentTarget, c.key)}
                             onBlur={() => setHover(null)}
@@ -278,13 +292,15 @@ function TrendChart({
                 </div>
                 {active && hover && (
                     <div
+                        id={tooltipId}
                         role="tooltip"
+                        data-below={hover.below}
                         className={chart.tooltip}
                         style={{
                             background: tooltipBg,
                             color: tooltipText,
                             borderColor: tooltipBorder,
-                            left: 'clamp(0px,' + (hover.x - 118) + 'px,max(0px,100% - 236px))',
+                            left: `min(${hover.left}px, max(0px, 100% - 260px))`,
                         }}
                     >
                         <strong>
@@ -293,17 +309,39 @@ function TrendChart({
                         </strong>
                         {active.measured ? (
                             <>
-                                {Object.entries({
-                                    Opening: money(active.opening),
-                                    'Net changes': money(active.net, true),
-                                    'Gain / Loss': money(active.result, true),
-                                    Closing: money(active.closing),
-                                    'Total change': money(active.change, true),
-                                    'Period Return': percent(active.periodReturn),
-                                }).map(([label, value]) => (
+                                {(
+                                    [
+                                        ['Opening', money(active.opening), undefined],
+                                        ['Net changes', money(active.net, true), styles.flow],
+                                        [
+                                            'Gain / Loss',
+                                            money(active.result, true),
+                                            tone(active.result),
+                                        ],
+                                        ['Closing', money(active.closing), undefined],
+                                        [
+                                            'Total change',
+                                            money(active.change, true),
+                                            tone(active.change),
+                                        ],
+                                        [
+                                            'Period Return',
+                                            percent(active.periodReturn),
+                                            tone(active.periodReturn),
+                                        ],
+                                    ] as const
+                                ).map(([label, value, color]) => (
                                     <div key={label}>
                                         {label}
-                                        <b>{value}</b>
+                                        <b
+                                            className={
+                                                isHidden && label !== 'Period Return'
+                                                    ? undefined
+                                                    : color
+                                            }
+                                        >
+                                            {value}
+                                        </b>
                                     </div>
                                 ))}
                             </>

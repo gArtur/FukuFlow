@@ -109,14 +109,42 @@
     margin-top: var(--space-sm);
 }
 .status summary {
-    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
     width: fit-content;
+    font-size: 13px;
+    line-height: 20px;
+    padding-block: 4px;
+    list-style: none;
+    cursor: pointer;
 }
-.status summary::marker {
-    font-size: 10px;
+.status summary::-webkit-details-marker {
+    display: none;
 }
-.status[open] {
-    margin-bottom: var(--space-sm);
+.status summary svg {
+    flex: none;
+}
+.status summary:hover,
+.status[open] summary {
+    color: var(--text-primary);
+}
+.status summary::after {
+    content: '';
+    width: 5px;
+    height: 5px;
+    flex: none;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-1px) rotate(45deg);
+}
+.status[open] summary::after {
+    transform: translateY(1px) rotate(225deg);
+}
+.status[open] > div {
+    margin-left: 22px;
+    font-size: 13px;
+    line-height: 1.6;
 }
 .warning {
     color: var(--accent-amber);
@@ -124,7 +152,6 @@
 .current {
     color: var(--accent-green);
 }
-.caption,
 .report small {
     color: var(--text-secondary);
     font-size: 13px;

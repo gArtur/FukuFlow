@@ -23,6 +23,7 @@ export default function CustomSelect({
     testId,
 }: CustomSelectProps) {
     const [isOpen, setIsOpen] = useState(false);
+    const trigger = useRef<HTMLButtonElement>(null);
     const containerRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -38,9 +39,25 @@ export default function CustomSelect({
     const selectedOption = options.find(o => o.value === value) || options[0];
 
     return (
-        <div className={styles.customSelectContainer} ref={containerRef}>
+        <div
+            className={styles.customSelectContainer}
+            ref={containerRef}
+            onBlur={e => {
+                if (!e.currentTarget.contains(e.relatedTarget)) setIsOpen(false);
+            }}
+            onKeyDown={e => {
+                if (e.key === 'Escape') {
+                    setIsOpen(false);
+                    trigger.current?.focus();
+                }
+            }}
+        >
             <label className={styles.settingsLabel}>{label}</label>
-            <div
+            <button
+                type="button"
+                aria-expanded={isOpen}
+                ref={trigger}
+                aria-label={label + ' ' + (selectedOption?.label ?? '')}
                 className={cx(styles.customSelectTrigger, isOpen && styles.open)}
                 onClick={() => setIsOpen(!isOpen)}
                 data-testid={testId}
@@ -59,17 +76,20 @@ export default function CustomSelect({
                 >
                     <polyline points="6 9 12 15 18 9"></polyline>
                 </svg>
-            </div>
+            </button>
             {isOpen && (
                 <div className={styles.customSelectOptions}>
                     {options.map(opt => (
-                        <div
+                        <button
+                            type="button"
+                            aria-pressed={opt.value === value}
                             key={opt.value}
                             className={cx(
                                 styles.customSelectOption,
                                 opt.value === value && styles.selected
                             )}
                             onClick={() => {
+                                trigger.current?.focus();
                                 onChange(opt.value);
                                 setIsOpen(false);
                             }}
@@ -77,7 +97,7 @@ export default function CustomSelect({
                         >
                             {opt.label}
                             {opt.value === value && <span className="check-icon">✓</span>}
-                        </div>
+                        </button>
                     ))}
                 </div>
             )}

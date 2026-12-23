@@ -1,3 +1,5 @@
+import CustomDateRange from './CustomDateRange';
+import { getDateRangeFromTimeRange, getTodayString } from '../utils/dateUtils';
 import { chartTooltipColors } from './chartTooltip';
 import { ChartCard, MetricRow, SegmentedControl, ViewTabs } from './ChartControls';
 import { usePrivacy } from '../contexts/PrivacyContext';
@@ -361,33 +363,32 @@ export default function TotalWorthChart({
                         label="Time range"
                         options={['YTD', '1Y', '5Y', 'MAX', 'Custom'] as TimeRange[]}
                         selected={timeRange}
-                        onSelect={setTimeRange}
+                        onSelect={range => {
+                            if (range === 'Custom' && !customStartDate) {
+                                const { startDate } = getDateRangeFromTimeRange(timeRange);
+                                const start =
+                                    timeRange === 'MAX'
+                                        ? (history[0]?.date ?? getTodayString())
+                                        : timeRange === 'YTD'
+                                          ? startDate.getFullYear() + '-01-01'
+                                          : startDate.toISOString().slice(0, 10);
+                                setCustomStartDate(start);
+                                setCustomEndDate(getTodayString());
+                            }
+                            setTimeRange(range);
+                        }}
                         testId="time-range-tabs"
                         optionId={v => 'time-range-' + v}
                     />
                     {timeRange === 'Custom' && (
-                        <div className="custom-date-range">
-                            <div className="date-input-group">
-                                <label htmlFor="start-date">From:</label>
-                                <input
-                                    type="date"
-                                    id="start-date"
-                                    value={customStartDate}
-                                    onChange={e => setCustomStartDate(e.target.value)}
-                                    className="date-input"
-                                />
-                            </div>
-                            <div className="date-input-group">
-                                <label htmlFor="end-date">To:</label>
-                                <input
-                                    type="date"
-                                    id="end-date"
-                                    value={customEndDate}
-                                    onChange={e => setCustomEndDate(e.target.value)}
-                                    className="date-input"
-                                />
-                            </div>
-                        </div>
+                        <CustomDateRange
+                            start={customStartDate}
+                            end={customEndDate}
+                            onChange={(from, to) => {
+                                setCustomStartDate(from);
+                                setCustomEndDate(to);
+                            }}
+                        />
                     )}
                 </div>
             </div>

@@ -83,6 +83,29 @@ test.describe('04 - Dashboard display', () => {
         );
     });
 
+    test('Custom starts with the active range and keeps the last valid dates during edits', async ({
+        dashboard,
+    }) => {
+        await dashboard.goto();
+        const { page } = dashboard;
+        await dashboard.selectTimeRange('YTD');
+        await page.getByTestId('time-range-Custom').click();
+        const from = page.getByLabel('From', { exact: true });
+        const to = page.getByLabel('To', { exact: true });
+        await expect(from).toHaveValue(/^20[2-9]\d-01-01$/);
+        await expect(to).not.toHaveValue('');
+        await from.fill('2024-06-01');
+        await to.fill('2024-09-01');
+        const value = await dashboard.totalWorthValue.innerText();
+        await from.fill('2025-01-01');
+        await expect(page.getByText('End date must be on or after the start date.')).toBeVisible();
+        await expect(dashboard.totalWorthValue).toHaveText(value);
+        await dashboard.selectTimeRange('1Y');
+        await page.getByTestId('time-range-Custom').click();
+        await expect(from).toHaveValue('2024-06-01');
+        await expect(to).toHaveValue('2024-09-01');
+    });
+
     test('4.3 - AllocationChart is visible', async ({ dashboard }) => {
         await dashboard.goto();
         await expect(dashboard.allocationChart).toBeVisible();
