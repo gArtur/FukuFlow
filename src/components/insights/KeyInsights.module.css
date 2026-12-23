@@ -12,5 +12,14 @@
     color: var(--text-primary);
 }
 .notes > h2 ~ p {
-    margin-top: var(--space-xs);
+    margin-top: var(--space-sm);
+    padding-left: 14px;
+    position: relative;
+}
+
+.notes p::before {
+    content: '•';
+    position: absolute;
+    left: 0;
+    color: var(--text-muted);
 }

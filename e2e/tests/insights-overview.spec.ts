@@ -76,18 +76,32 @@ for (const theme of ['dark', 'light', 'high-contrast']) {
                             })
                         )
                         .toBe(true);
-                    const left = await trends.boundingBox();
+                    const left = await summary.boundingBox();
                     const right = await ranking.boundingBox();
-                    if (!left || !right) throw Error('Missing report panels');
+                    const below = await trends.boundingBox();
+                    if (!left || !right || !below) throw Error('Missing report panels');
                     if (width >= 1024) {
                         expect(right.x).toBeGreaterThanOrEqual(left.x + left.width);
                         expect(right.y).toBeCloseTo(left.y, 0);
+                        expect(below.width).toBeGreaterThanOrEqual(left.width + right.width);
                     } else expect(right.y).toBeGreaterThanOrEqual(left.y + left.height);
+                    expect(below.y).toBeGreaterThanOrEqual(
+                        Math.max(left.y + left.height, right.y + right.height)
+                    );
                     expect(
                         await page.evaluate(() => document.documentElement.scrollWidth)
                     ).toBeLessThanOrEqual(width);
                 }
                 await view('Table');
+                await view('24');
+                const table = trends.getByRole('table');
+                await expect(table).toBeVisible();
+                expect(
+                    await table.evaluate(
+                        el =>
+                            el.getBoundingClientRect().height <= el.parentElement!.clientHeight + 1
+                    )
+                ).toBe(true);
                 await trends.getByRole('button', { name: 'More metrics' }).first().click();
                 await expect(
                     trends.getByRole('cell', { name: /Net changes.*Total change/ })

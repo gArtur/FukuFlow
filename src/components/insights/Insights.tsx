@@ -81,48 +81,6 @@ export default function Insights({
                     selected={personId}
                     onSelect={onOwner ?? setLocalOwner}
                 />
-                <button
-                    className="icon-btn"
-                    aria-label="Report settings"
-                    title="Report settings"
-                    aria-expanded={settingsOpen}
-                    onClick={() => setSettingsOpen(!settingsOpen)}
-                >
-                    <svg
-                        width="18"
-                        height="18"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        aria-hidden="true"
-                    >
-                        <path d="M10 2h4l.6 2.5 2 .9L19 4l2 3.5-1.9 1.8v4.9L21 16l-2 3.5-2.4-1-2 .9L14 22h-4l-.6-2.6-2-.9-2.4 1L3 16l1.9-1.8V9.3L3 7.5 5 4l2.4 1.4 2-.9Z" />
-                        <circle cx="12" cy="12" r="3.5" />
-                    </svg>
-                </button>
-            </div>
-            {settingsOpen && <ReportSettings preferences={preferences} update={setPreferences} />}
-
-            <ChartCard label="Summary" className={styles.summary}>
-                <div className={styles.row}>
-                    <ViewTabs
-                        label="Report view"
-                        options={['Summary', 'Waterfall'] as const}
-                        selected={display}
-                        onSelect={display => update({ display })}
-                    />
-                    <div className={styles.push}>
-                        <SegmentedControl
-                            label="Period type"
-                            options={units}
-                            selected={unit}
-                            onSelect={value => {
-                                if (value !== unit) update({ unit: value, offset: 1 });
-                            }}
-                        />
-                    </div>
-                </div>
                 <div className={styles.toolbar}>
                     <div className={styles.controls}>
                         <button
@@ -152,85 +110,110 @@ export default function Insights({
                         </button>
                     </div>
 
-                    <button
-                        className={styles.compare}
-                        aria-pressed={compare}
-                        onClick={() => update({ compare: !compare })}
-                    >
-                        Compare
-                    </button>
+                    <SegmentedControl
+                        label="Period type"
+                        options={units}
+                        selected={unit}
+                        onSelect={value => {
+                            if (value !== unit) update({ unit: value, offset: 1 });
+                        }}
+                    />
                 </div>
-                <ValuationStatus report={report} />
-                {!report.assets.length ? (
-                    <p>No Snapshot history for this period.</p>
-                ) : (
-                    <>
-                        <h2>Change in Total Worth</h2>
-                        <div className="chart-value" aria-label="Change in Total Worth">
-                            {money(report.change, true)}
-                        </div>
-                        <div
-                            className={cx(
-                                'chart-change',
-                                (report.periodReturn ?? 0) < 0 ? 'negative' : 'positive'
-                            )}
+                <button
+                    className="icon-btn"
+                    aria-label="Report settings"
+                    title="Report settings"
+                    aria-expanded={settingsOpen}
+                    onClick={() => setSettingsOpen(!settingsOpen)}
+                >
+                    <svg
+                        width="18"
+                        height="18"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        aria-hidden="true"
+                    >
+                        <path d="M10 2h4l.6 2.5 2 .9L19 4l2 3.5-1.9 1.8v4.9L21 16l-2 3.5-2.4-1-2 .9L14 22h-4l-.6-2.6-2-.9-2.4 1L3 16l1.9-1.8V9.3L3 7.5 5 4l2.4 1.4 2-.9Z" />
+                        <circle cx="12" cy="12" r="3.5" />
+                    </svg>
+                </button>
+            </div>
+            {settingsOpen && <ReportSettings preferences={preferences} update={setPreferences} />}
+
+            <div className={styles.overview}>
+                <ChartCard label="Summary" className={styles.summary}>
+                    <div className={styles.row}>
+                        <ViewTabs
+                            label="Report view"
+                            options={['Summary', 'Waterfall'] as const}
+                            selected={display}
+                            onSelect={display => update({ display })}
+                        />
+                        <button
+                            className={styles.compare}
+                            aria-pressed={compare}
+                            onClick={() => update({ compare: !compare })}
                         >
-                            <span className="chart-change-percent">
-                                {percent(report.periodReturn)}
-                            </span>
-                            <span className={styles.caption}>Period Return</span>
-                        </div>
-                        {display === 'Waterfall' ? (
-                            <Waterfall report={report} />
-                        ) : (
-                            <MetricRow className={styles.stats}>
-                                {(
-                                    [
-                                        ['Opening', report.opening, ''],
-                                        ['Net Changes', report.net, styles.flow],
-                                        ['Gain/Loss', report.result, tone(report.result)],
-                                        ['Closing', report.closing, ''],
-                                    ] as const
-                                ).map(([label, value, color]) => (
-                                    <div key={label} className="chart-metric">
-                                        <span className="chart-metric-label">{label}</span>
-                                        <span className={cx('chart-metric-value', color)}>
-                                            {money(
-                                                value,
-                                                label === 'Net Changes' || label === 'Gain/Loss'
-                                            )}
-                                        </span>
+                            Compare
+                        </button>
+                    </div>
+
+                    {!report.assets.length ? (
+                        <p>No Snapshot history for this period.</p>
+                    ) : (
+                        <>
+                            <div className={styles.result}>
+                                <div>
+                                    <h2>Change in Total Worth</h2>
+                                    <div className="chart-value" aria-label="Change in Total Worth">
+                                        {money(report.change, true)}
                                     </div>
-                                ))}
-                            </MetricRow>
-                        )}
-                    </>
-                )}
-                <Compare
-                    visible={compare}
-                    key={unit}
-                    reportFor={reportFor}
-                    report={report}
-                    periods={periods}
-                />
-                <KeyInsights report={report} reportFor={reportFor} limit={limit} />
-            </ChartCard>
-            <div className={cx('charts-row', styles.explore)}>
-                <Trends
-                    view={view}
-                    setView={value => update({ view: value })}
-                    metric={metric}
-                    setMetric={value => update({ metric: value })}
-                    pair={pair}
-                    setPair={value => update({ pair: value })}
-                    reportFor={reportFor}
-                    period={period}
-                    periods={periods}
-                    unit={unit}
-                    select={setPeriod}
-                    range={range}
-                    setRange={value => update({ range: value })}
-                />
+                                </div>
+                                <div className={styles.returnValue}>
+                                    <h2>Period Return</h2>
+                                    <strong className={tone(report.periodReturn)}>
+                                        {percent(report.periodReturn)}
+                                    </strong>
+                                </div>
+                            </div>
+                            {display === 'Waterfall' ? (
+                                <Waterfall report={report} />
+                            ) : (
+                                <MetricRow className={styles.stats}>
+                                    {(
+                                        [
+                                            ['Opening', report.opening, ''],
+                                            ['Net Changes', report.net, styles.flow],
+                                            ['Gain/Loss', report.result, tone(report.result)],
+                                            ['Closing', report.closing, ''],
+                                        ] as const
+                                    ).map(([label, value, color]) => (
+                                        <div key={label} className="chart-metric">
+                                            <span className="chart-metric-label">{label}</span>
+                                            <span className={cx('chart-metric-value', color)}>
+                                                {money(
+                                                    value,
+                                                    label === 'Net Changes' || label === 'Gain/Loss'
+                                                )}
+                                            </span>
+                                        </div>
+                                    ))}
+                                </MetricRow>
+                            )}
+                        </>
+                    )}
+                    <ValuationStatus report={report} />
+                    <Compare
+                        visible={compare}
+                        key={unit}
+                        reportFor={reportFor}
+                        report={report}
+                        periods={periods}
+                    />
+                    <KeyInsights report={report} reportFor={reportFor} limit={limit} />
+                </ChartCard>
                 <Ranking
                     key={personId}
                     showOwner={personId === 'all'}
@@ -240,6 +223,21 @@ export default function Insights({
                     persons={persons}
                 />
             </div>
+            <Trends
+                view={view}
+                setView={value => update({ view: value })}
+                metric={metric}
+                setMetric={value => update({ metric: value })}
+                pair={pair}
+                setPair={value => update({ pair: value })}
+                reportFor={reportFor}
+                period={period}
+                periods={periods}
+                unit={unit}
+                select={setPeriod}
+                range={range}
+                setRange={value => update({ range: value })}
+            />
         </div>
     );
 }

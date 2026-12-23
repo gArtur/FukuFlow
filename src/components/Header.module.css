@@ -1,5 +1,5 @@
 .navigation button[aria-current='page'] {
-    color: var(--accent-primary);
+    color: var(--filter-active-text);
     border-color: var(--filter-active-border);
     background: var(--filter-active-bg);
 }

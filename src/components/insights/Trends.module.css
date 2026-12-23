@@ -81,10 +81,6 @@
 .heat {
     margin: var(--space-md) 0;
 }
-.tableWrap {
-    overflow: auto;
-    max-height: 420px;
-}
 .tableWrap table {
     width: 100%;
     font-size: 0.875rem;
@@ -105,18 +101,10 @@
 }
 .tableWrap th:first-child {
     text-align: left;
-    position: sticky;
-    left: 0;
     background: var(--bg-card);
     border-right: 1px solid var(--border-color);
 }
-.tableWrap thead th:first-child {
-    z-index: 2;
-}
 .tableWrap thead th {
-    position: sticky;
-    z-index: 1;
-    top: 0;
     background: var(--bg-card);
     color: var(--text-secondary);
 }

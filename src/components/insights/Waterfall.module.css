@@ -3,10 +3,11 @@
 }
 .step {
     display: grid;
-    grid-template-columns: minmax(0, 11rem) minmax(0, 1fr) minmax(0, 10rem);
+    grid-template-columns: minmax(0, 26%) minmax(0, 1fr) minmax(0, 28%);
     align-items: center;
     gap: 12px;
-    min-height: 52px;
+    min-height: 38px;
+    overflow-wrap: anywhere;
     font-size: 0.875rem;
 }
 .step span {
