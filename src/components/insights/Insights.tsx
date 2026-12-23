@@ -82,7 +82,7 @@ export default function Insights({
                     onSelect={onOwner ?? setLocalOwner}
                 />
                 <div className={styles.toolbar}>
-                    <div className={styles.controls}>
+                    <div className={cx(styles.controls, 'time-range-tabs')}>
                         <button
                             aria-label="Previous period"
                             disabled={period === periods.at(-1)}
@@ -119,28 +119,7 @@ export default function Insights({
                         }}
                     />
                 </div>
-                <button
-                    className="icon-btn"
-                    aria-label="Report settings"
-                    title="Report settings"
-                    aria-expanded={settingsOpen}
-                    onClick={() => setSettingsOpen(!settingsOpen)}
-                >
-                    <svg
-                        width="18"
-                        height="18"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        aria-hidden="true"
-                    >
-                        <path d="M10 2h4l.6 2.5 2 .9L19 4l2 3.5-1.9 1.8v4.9L21 16l-2 3.5-2.4-1-2 .9L14 22h-4l-.6-2.6-2-.9-2.4 1L3 16l1.9-1.8V9.3L3 7.5 5 4l2.4 1.4 2-.9Z" />
-                        <circle cx="12" cy="12" r="3.5" />
-                    </svg>
-                </button>
             </div>
-            {settingsOpen && <ReportSettings preferences={preferences} update={setPreferences} />}
 
             <div className={styles.overview}>
                 <ChartCard label="Summary" className={styles.summary}>
@@ -167,7 +146,10 @@ export default function Insights({
                             <div className={styles.result}>
                                 <div>
                                     <h2>Change in Total Worth</h2>
-                                    <div className="chart-value" aria-label="Change in Total Worth">
+                                    <div
+                                        className={styles.amount}
+                                        aria-label="Change in Total Worth"
+                                    >
                                         {money(report.change, true)}
                                     </div>
                                 </div>
@@ -238,6 +220,14 @@ export default function Insights({
                 range={range}
                 setRange={value => update({ range: value })}
             />
+            <button
+                className={styles.defaultsToggle}
+                aria-expanded={settingsOpen}
+                onClick={() => setSettingsOpen(!settingsOpen)}
+            >
+                Report settings
+            </button>
+            {settingsOpen && <ReportSettings preferences={preferences} update={setPreferences} />}
         </div>
     );
 }

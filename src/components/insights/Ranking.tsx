@@ -63,7 +63,6 @@ export default function Ranking({ showOwner, report, persons, ranking, setRankin
                     <p>No assets in this period.</p>
                 ) : (
                     <>
-                        <small>Select an asset for its monthly heatmap.</small>
                         <ol className={styles.list}>
                             {rows.map(({ asset, estimated, amount, result }) => {
                                 const category = categories.find(c => c.key === asset.category);
@@ -87,7 +86,7 @@ export default function Ranking({ showOwner, report, persons, ranking, setRankin
                                                     title={category?.label ?? asset.category}
                                                     style={{ backgroundColor: category?.color }}
                                                 />
-                                                <span>{asset.name}</span>
+                                                <span className={styles.name}>{asset.name}</span>
                                                 {showOwner && owner && (
                                                     <span className={styles.owner}>
                                                         <PersonBadge name={owner.name} />

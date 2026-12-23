@@ -124,14 +124,12 @@
 
 /* ===== FILTER TABS ===== */
 .filter-tabs {
-    display: flex;
-    gap: var(--space-sm);
-    padding: 0;
+    width: fit-content;
+    max-width: 100%;
+    min-width: 0;
     overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
-    margin-bottom: var(--space-md);
-    margin-top: var(--space-md);
+    margin-block: var(--space-md);
 }
 
 .filter-tabs::-webkit-scrollbar {
@@ -139,30 +137,10 @@
 }
 
 .filter-tab {
-    padding: var(--space-sm) var(--space-md);
-    border-radius: var(--radius-sm);
-    font-size: 14px;
-    font-weight: 500;
+    flex: none;
     white-space: nowrap;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    background: transparent;
-    color: var(--text-secondary);
-    border: 1px solid transparent;
 }
 
-.filter-tab:hover {
-    background: var(--bg-card);
-    color: var(--text-primary);
-}
-
-.filter-tab.active {
-    background: var(--filter-active-bg);
-    color: var(--filter-active-text);
-    border-color: var(--filter-active-border);
-}
-
-/* ===== CHART CARDS ===== */
 .chart-card {
     background: var(--bg-card);
     border: 1px solid var(--border-color);
@@ -212,15 +190,17 @@
 /* Performance / Total Worth view toggle (replaces the static chart title) */
 .view-toggle {
     display: inline-flex;
-    gap: var(--space-sm);
+    gap: 12px;
     margin-bottom: var(--space-xs);
 }
 
 .view-tab {
-    padding: 2px 0;
-    font-size: 13px;
+    padding: 3px 0;
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 20px;
     font-weight: 500;
-    color: var(--text-muted);
+    color: var(--text-secondary);
     background: none;
     border: none;
     border-bottom: 2px solid transparent;
@@ -231,7 +211,7 @@
 }
 
 .view-tab:hover {
-    color: var(--text-secondary);
+    color: var(--text-primary);
 }
 
 .view-tab.active {
@@ -278,6 +258,7 @@
 }
 
 /* Time range tabs */
+.filter-tabs,
 .time-range-tabs {
     display: flex;
     gap: 2px;
@@ -286,25 +267,37 @@
     border-radius: var(--radius-md);
 }
 
+.filter-tab,
 .time-tab {
-    padding: var(--space-xs) var(--space-sm);
-    font-size: 12px;
+    font-family: inherit;
+    font-size: 13px;
     font-weight: 500;
-    color: var(--text-muted);
+    line-height: 20px;
+    padding: 4px 10px;
+    color: var(--text-secondary);
     background: transparent;
     border: none;
     border-radius: var(--radius-sm);
     cursor: pointer;
-    transition: all 0.2s ease;
 }
 
+.filter-tab:hover,
 .time-tab:hover {
-    color: var(--text-secondary);
+    color: var(--text-primary);
+    background: var(--bg-tertiary);
 }
 
+.filter-tab.active,
 .time-tab.active {
     background: var(--tab-active-bg);
     color: var(--tab-active-text);
+}
+
+.filter-tab:focus-visible,
+.time-tab:focus-visible,
+.view-tab:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 1px;
 }
 
 .chart-header-right {

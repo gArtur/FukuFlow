@@ -44,6 +44,9 @@ test('Insights reconciles a selected owner’s month and moves across a year bou
             await page.getByRole('button', { name: 'Month', exact: true }).evaluate(size)
         ).toEqual(time);
         const period = page.getByLabel('Period', { exact: true });
+        const month = page.getByRole('button', { name: 'Month', exact: true });
+        expect(await owner.evaluate(size)).toEqual(await month.evaluate(size));
+        expect(await period.evaluate(size)).toEqual(await month.evaluate(size));
         await period.selectOption('2025-01');
         const summary = page.getByRole('region', { name: 'Summary' });
         await expect(summary).toContainText(/8[,\s.]?420/);
