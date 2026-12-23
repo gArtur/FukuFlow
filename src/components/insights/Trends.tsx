@@ -162,7 +162,7 @@ function TrendChart({
     const series: Metric[] = pair ? ['net', 'result'] : [metric];
     const columns = reports.map(r => {
         const label = periodLabel(r.period, r.unit);
-        const bars = r.assets.length
+        const bars = r.measured
             ? series.map(key => {
                   const value = r[key];
                   return {
@@ -188,7 +188,8 @@ function TrendChart({
                 label +
                 (r.provisional ? ' · Estimate' : '') +
                 ' · ' +
-                (bars.map(b => b.text).join(' · ') || 'No history'),
+                (bars.map(b => b.text).join(' · ') ||
+                    (r.assets.length ? 'No Snapshot' : 'No history')),
         };
     });
     const max =
@@ -272,7 +273,7 @@ function HistoryTable({ reports, period, select }: HistoryProps) {
                                     {r.provisional ? ' *' : ''}
                                 </button>
                             </th>
-                            {r.assets.length ? (
+                            {r.measured ? (
                                 <>
                                     <td>{money(r.net, true)}</td>
                                     <td>{money(r.result, true)}</td>
@@ -280,7 +281,9 @@ function HistoryTable({ reports, period, select }: HistoryProps) {
                                     <td>{money(r.change, true)}</td>
                                 </>
                             ) : (
-                                <td colSpan={4}>No history</td>
+                                <td colSpan={4}>
+                                    {r.assets.length ? 'No Snapshot' : 'No history'}
+                                </td>
                             )}
                         </tr>
                     ))}
@@ -295,9 +298,8 @@ function HistoryHeatmap({ reports, period, select }: HistoryProps) {
     return (
         <div className={chart.heat}>
             {reports.map(r => {
-                const measured = r.assets.some(a => a.closingSnapshot.date.slice(0, 7) >= r.period);
                 const value =
-                    measured && r.opening + r.net > 0
+                    r.measured && r.opening + r.net > 0
                         ? subPeriodReturn(r.opening, r.closing, r.net).returnPercent
                         : null;
                 return (

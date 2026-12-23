@@ -31,6 +31,8 @@ function observations(
     money: (n: number) => string
 ): ReactNode[] {
     if (!report.assets.length) return ['Add a Snapshot to start tracking this period.'];
+    if (!report.measured && !report.provisional)
+        return ['No Snapshot in this period. Balances use the last known valuations.'];
     if (report.provisional) {
         return [
             report.ongoing

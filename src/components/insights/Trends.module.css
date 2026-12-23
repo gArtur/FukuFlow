@@ -52,7 +52,9 @@
 }
 @media (max-width: 600px) {
     .plot button {
-        flex-basis: max(46px, 16.666%);
+        flex-basis: calc(100% / 6);
+        min-width: 0;
+        overflow-wrap: anywhere;
     }
 }
 .header {

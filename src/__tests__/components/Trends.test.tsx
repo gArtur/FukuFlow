@@ -56,6 +56,11 @@ it('separates signed flows from results and lets the user inspect returns', () =
     fireEvent.change(trends.getByLabelText('Metric'), { target: { value: 'periodReturn' } });
     expect(trends.getByRole('button', { name: /January 2025.*-4\.55%/ })).toBeVisible();
     fireEvent.change(screen.getByLabelText('Period'), { target: { value: '2025-03' } });
+    expect(trends.getByRole('button', { name: /March 2025.*No Snapshot/ })).toBeVisible();
+    expect(trends.getByRole('button', { name: /February 2025.*0\.00%/ })).toBeVisible();
+    fireEvent.click(trends.getByRole('button', { name: 'Table' }));
+    expect(trends.getByRole('row', { name: /March 2025/ })).toHaveTextContent('No Snapshot');
+    expect(trends.getByRole('row', { name: /February 2025/ })).toHaveTextContent('0.00%');
     fireEvent.click(trends.getByRole('button', { name: 'Heatmap' }));
     expect(trends.getByText('Sub-period Return')).toBeVisible();
     expect(trends.getByRole('button', { name: /February 2025.*0\.00%/ })).toBeVisible();
