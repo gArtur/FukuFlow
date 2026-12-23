@@ -40,6 +40,7 @@ export interface AssetResult extends Metrics {
     estimated: boolean;
 }
 export interface Report extends Metrics {
+    measured: boolean;
     period: string;
     unit: Unit;
     assets: AssetResult[];
@@ -138,12 +139,15 @@ export function buildReport(
             : !unknownOpening;
         const closingFresh = countValuation(closingStatus, closingMonth, asset, closingSnapshot);
         const initial = openingSnapshot?.value ?? 0;
+        const measured = closingSnapshot.date.slice(0, 10) >= start;
+        const values = metrics(initial, closingSnapshot.value, flow, start, through);
         rows.push({
             asset,
             estimated: !openingFresh || !closingFresh,
             openingSnapshot,
             closingSnapshot,
-            ...metrics(initial, closingSnapshot.value, flow, start, through),
+            ...values,
+            periodReturn: measured ? values.periodReturn : null,
         });
         opening += initial;
         closing += closingSnapshot.value;
@@ -154,7 +158,10 @@ export function buildReport(
         !rows.length ||
         openingStatus.updated < openingStatus.expected ||
         closingStatus.updated < closingStatus.expected;
+    const measured = rows.some(row => row.closingSnapshot.date.slice(0, 10) >= start);
+    const values = metrics(opening, closing, net, start, through);
     return {
+        measured,
         period,
         unit,
         assets: rows,
@@ -162,7 +169,8 @@ export function buildReport(
         provisional,
         openingStatus,
         closingStatus,
-        ...metrics(opening, closing, net, start, through),
+        ...values,
+        periodReturn: measured ? values.periodReturn : null,
     };
 }
 
