@@ -1,5 +1,13 @@
 import { useState, useEffect } from 'react';
-import { BrowserRouter, Routes, Route, useNavigate, useParams, Navigate } from 'react-router-dom';
+import {
+    BrowserRouter,
+    Routes,
+    Route,
+    useLocation,
+    useNavigate,
+    useParams,
+    Navigate,
+} from 'react-router-dom';
 import { Toaster, toast } from 'react-hot-toast';
 import './index.css';
 import { usePortfolio } from './hooks/usePortfolio';
@@ -67,6 +75,7 @@ function AppContent() {
     } = usePersons();
 
     const navigate = useNavigate();
+    const location = useLocation();
 
     // Modal states
     const [showAddModal, setShowAddModal] = useState(false);
@@ -408,7 +417,11 @@ function AppContent() {
                         <div className="app">
                             <Header {...headerProps} />
                             <main className="main-content">
-                                <PortfolioHeatmap assets={allAssets} persons={persons} />
+                                <PortfolioHeatmap
+                                    initialPersonId={location.state?.personId}
+                                    assets={allAssets}
+                                    persons={persons}
+                                />
                             </main>
                         </div>
                     }

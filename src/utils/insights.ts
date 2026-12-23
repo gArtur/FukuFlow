@@ -1,5 +1,5 @@
 import type { Asset, ValueEntry, ValuationFrequency } from '../types';
-import { formatFullMonthYear, getCurrentMonth, getTodayString } from './dateUtils';
+import { formatFullMonthYear, getCurrentMonth } from './dateUtils';
 import { toPeriodReturnSeries } from './performance';
 
 export const units = ['Month', 'Quarter', 'Year'] as const;
@@ -94,11 +94,35 @@ function metrics(
     return { opening, closing, net, change, result: change - net, periodReturn };
 }
 
+export function reportDate() {
+    const now = new Date();
+    return [
+        now.getFullYear(),
+        String(now.getMonth() + 1).padStart(2, '0'),
+        String(now.getDate()).padStart(2, '0'),
+    ].join('-');
+}
+
+export function createReportLookup(assets: Asset[], unit: Unit, today = reportDate()) {
+    const cache = new Map<string, Report>();
+    return (period: string) => {
+        const existing = cache.get(period);
+        if (existing) return existing;
+        const report = buildReport(assets, period, unit, today);
+        cache.set(period, report);
+        return report;
+    };
+}
+
+export function rankAssets(rows: AssetResult[], by: 'result' | 'periodReturn' = 'result') {
+    return [...rows].sort((a, b) => (b[by] ?? -Infinity) - (a[by] ?? -Infinity));
+}
+
 export function buildReport(
     assets: Asset[],
     period: string,
     unit: Unit = 'Month',
-    today = getTodayString()
+    today = reportDate()
 ): Report {
     const start = period + '-01';
     const next = shiftPeriod(period, 1, unit) + '-01';
@@ -110,16 +134,19 @@ export function buildReport(
     const closingStatus = { updated: 0, expected: 0 };
     const openingMonth = shiftPeriod(period, -1);
     const closingMonth = through.slice(0, 7);
+    let missingBasis = false;
     let opening = 0,
         closing = 0,
         net = 0;
     for (const asset of assets) {
         let openingSnapshot: ValueEntry | undefined;
         let closingSnapshot: ValueEntry | undefined;
+        let first: ValueEntry | undefined;
         let flow = 0;
         for (const snapshot of asset.valueHistory) {
             const date = snapshot.date.slice(0, 10);
             if (date > through) continue;
+            if (!first || isLatest(first, snapshot)) first = snapshot;
             if (date >= start) flow += snapshot.investmentChange ?? 0;
             else if (isLatest(snapshot, openingSnapshot)) openingSnapshot = snapshot;
             if (isLatest(snapshot, closingSnapshot)) closingSnapshot = snapshot;
@@ -132,8 +159,12 @@ export function buildReport(
             continue;
         }
         // A non-zero initial valuation without a contribution has no known cost basis.
-        const unknownOpening = !openingSnapshot && flow <= 0 && closingSnapshot.value > 0;
-        if (unknownOpening) openingStatus.expected++;
+        const unknownOpening =
+            !openingSnapshot && first && first.value > 0 && (first.investmentChange ?? 0) <= 0;
+        if (unknownOpening) {
+            openingStatus.expected++;
+            missingBasis = true;
+        }
         const openingFresh = openingSnapshot
             ? countValuation(openingStatus, openingMonth, asset, openingSnapshot)
             : !unknownOpening;
@@ -147,7 +178,7 @@ export function buildReport(
             openingSnapshot,
             closingSnapshot,
             ...values,
-            periodReturn: measured ? values.periodReturn : null,
+            periodReturn: measured && !unknownOpening ? values.periodReturn : null,
         });
         opening += initial;
         closing += closingSnapshot.value;
@@ -170,7 +201,7 @@ export function buildReport(
         openingStatus,
         closingStatus,
         ...values,
-        periodReturn: measured ? values.periodReturn : null,
+        periodReturn: measured && !missingBasis ? values.periodReturn : null,
     };
 }
 

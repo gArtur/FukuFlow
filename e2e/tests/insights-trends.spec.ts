@@ -31,6 +31,12 @@ test('Trends keeps its range when selecting an earlier result on mobile', async 
         await trends.getByLabel('History').selectOption('0');
         await trends.getByRole('button', { name: 'Pair' }).click();
         const month = trends.getByRole('button', { name: /January 2025.*100.*50/ });
+        await page.getByTitle('Hide amounts', { exact: true }).click();
+        await expect(trends.getByText('Investment result', { exact: true })).toBeVisible();
+        const hidden = trends.getByRole('button', { name: /January 2025/ });
+        await expect(hidden).toHaveAttribute('title', /••••/);
+        await expect(hidden).not.toHaveAttribute('aria-label', /100|50/);
+        await page.getByTitle('Show amounts', { exact: true }).click();
         await month.click();
         await expect(period).toHaveValue('2025-01');
         await expect(month).toHaveAttribute('aria-pressed', 'true');
@@ -45,6 +51,9 @@ test('Trends keeps its range when selecting an earlier result on mobile', async 
         await expect(page.getByLabel('Portfolio owner', { exact: true })).toHaveValue(ownerId);
         await trends.getByRole('link', { name: 'Portfolio Heatmap' }).click();
         await expect(page).toHaveURL(/\/heatmap$/);
+        await expect(
+            page.getByRole('button', { name: 'Trends owner', exact: true })
+        ).toHaveAttribute('aria-pressed', 'true');
     } finally {
         await deleteAsset(request, token, id);
         await deletePerson(request, token, ownerId);

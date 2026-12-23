@@ -1,4 +1,4 @@
-import { it, expect } from 'vitest';
+import { it, expect, vi } from 'vitest';
 import type { Asset } from '../../types';
 import { buildReport } from '../../utils/insights';
 
@@ -83,4 +83,34 @@ it('ignores future holdings but flags an unexplained initial balance', () => {
     };
     expect(buildReport([imported], '2025-01').closingStatus.expected).toBe(0);
     expect(buildReport([imported], '2025-02').provisional).toBe(true);
+});
+
+it('does not count an unexplained initial balance as income after a later deposit', () => {
+    const imported = {
+        ...fund,
+        valueHistory: [
+            { date: '2025-01-03', value: 100 },
+            { date: '2025-01-10', value: 110, investmentChange: 10 },
+        ],
+    };
+    expect(buildReport([imported], '2025-01')).toMatchObject({
+        provisional: true,
+        periodReturn: null,
+        assets: [{ estimated: true, periodReturn: null }],
+    });
+});
+
+it('uses the same local calendar as the period picker on the first day of a month', () => {
+    vi.useFakeTimers();
+    try {
+        vi.setSystemTime(new Date(2025, 0, 1, 0, 1));
+        const first = {
+            ...fund,
+            valueHistory: [...fund.valueHistory, { date: '2025-01-01', value: 125 }],
+        };
+        expect(buildReport([first], '2025-01')).toMatchObject({ ongoing: true, closing: 125 });
+        expect(buildReport([first], '2024-12').ongoing).toBe(false);
+    } finally {
+        vi.useRealTimers();
+    }
 });

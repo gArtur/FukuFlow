@@ -1,16 +1,15 @@
 import { useMemo, type ReactNode } from 'react';
-import type { Asset } from '../../types';
-import { buildReport, shiftPeriod, type Report } from '../../utils/insights';
+import { rankAssets, shiftPeriod, type Report } from '../../utils/insights';
 import { useReportFormat } from './useReportFormat';
 import styles from './KeyInsights.module.css';
 
 interface Props {
     report: Report;
-    assets: Asset[];
+    reportFor: (period: string) => Report;
     limit: number;
 }
 
-function historyBefore(report: Report, assets: Asset[]) {
+function historyBefore(report: Report, reportFor: Props['reportFor']) {
     const history: Report[] = [];
     if (report.provisional) return history;
     let period = report.period;
@@ -18,7 +17,7 @@ function historyBefore(report: Report, assets: Asset[]) {
         const previous = shiftPeriod(period, -1, report.unit);
         if (previous >= period) return history;
         period = previous;
-        const prior = buildReport(assets, period, report.unit);
+        const prior = reportFor(period);
         if (!prior.closingStatus.expected) return history;
         history.push(prior);
         if (prior.provisional) return history;
@@ -84,7 +83,7 @@ function observations(
             </>
         );
     }
-    const ranked = [...assets].sort((a, b) => b.result - a.result);
+    const ranked = rankAssets(assets);
     const top = ranked[0];
     if (ranked.length > 1 && top.result > 0 && top.result > ranked[1].result) {
         notes.push(
@@ -178,11 +177,11 @@ function observations(
     return notes;
 }
 
-export default function KeyInsights({ report, assets, limit }: Props) {
+export default function KeyInsights({ report, reportFor, limit }: Props) {
     const { money, isHidden } = useReportFormat();
     const history = useMemo(
-        () => (isHidden ? [] : historyBefore(report, assets)),
-        [report, assets, isHidden]
+        () => (isHidden ? [] : historyBefore(report, reportFor)),
+        [report, reportFor, isHidden]
     );
     const notes = isHidden
         ? ['Insights are hidden while Privacy is on.']

@@ -38,6 +38,7 @@ export interface TooltipData {
 }
 
 export interface PortfolioHeatmapProps {
+    initialPersonId?: string;
     assets: Asset[];
     persons: Person[];
 }

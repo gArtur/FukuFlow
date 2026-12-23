@@ -27,7 +27,11 @@ import type {
     QuickFilter,
 } from './heatmap/types';
 
-export default function PortfolioHeatmap({ assets, persons }: PortfolioHeatmapProps) {
+export default function PortfolioHeatmap({
+    assets,
+    persons,
+    initialPersonId,
+}: PortfolioHeatmapProps) {
     const { isHidden } = usePrivacy();
     const {
         defaultFilter,
@@ -54,7 +58,9 @@ export default function PortfolioHeatmap({ assets, persons }: PortfolioHeatmapPr
         [defaultFilter, settingsLoading]
     );
     // undefined = user hasn't made an explicit selection; fall back to settingsPersonId
-    const [personOverride, setPersonOverride] = useState<string | null | undefined>(undefined);
+    const [personOverride, setPersonOverride] = useState<string | null | undefined>(
+        initialPersonId === 'all' ? null : persons.find(p => p.id === initialPersonId)?.id
+    );
     const selectedPersonId = personOverride !== undefined ? personOverride : settingsPersonId;
     const setSelectedPersonId = (id: string | null) => setPersonOverride(id);
 
@@ -286,6 +292,7 @@ export default function PortfolioHeatmap({ assets, persons }: PortfolioHeatmapPr
             {/* Person Filter */}
             <div className="filter-tabs">
                 <button
+                    aria-pressed={!selectedPersonId}
                     className={`filter-tab ${!selectedPersonId ? 'active' : ''}`}
                     onClick={() => setSelectedPersonId(null)}
                 >
@@ -294,6 +301,7 @@ export default function PortfolioHeatmap({ assets, persons }: PortfolioHeatmapPr
                 {persons.map(person => (
                     <button
                         key={person.id}
+                        aria-pressed={selectedPersonId === person.id}
                         className={`filter-tab ${selectedPersonId === person.id ? 'active' : ''}`}
                         onClick={() => setSelectedPersonId(person.id)}
                     >

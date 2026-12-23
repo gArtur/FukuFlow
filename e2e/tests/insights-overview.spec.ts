@@ -66,6 +66,16 @@ for (const theme of ['dark', 'light', 'high-contrast']) {
                 await expect(page.getByLabel('Comparison period')).toHaveValue('2025-02');
                 for (const width of [1440, 390]) {
                     await page.setViewportSize({ width, height: 900 });
+                    const selectedBar = trends.getByRole('button', { name: /March 2025/ });
+                    await expect
+                        .poll(() =>
+                            selectedBar.evaluate(button => {
+                                const bar = button.getBoundingClientRect();
+                                const plot = button.parentElement!.getBoundingClientRect();
+                                return bar.left >= plot.left - 1 && bar.right <= plot.right + 1;
+                            })
+                        )
+                        .toBe(true);
                     const left = await trends.boundingBox();
                     const right = await ranking.boundingBox();
                     if (!left || !right) throw Error('Missing report panels');

@@ -30,7 +30,7 @@ function show(assets: Asset[], period = '2025-01', unit: Unit = 'Month', limit =
     render(
         <KeyInsights
             report={buildReport(assets, period, unit, '2026-02-01')}
-            assets={assets}
+            reportFor={key => buildReport(assets, key, unit, '2026-02-01')}
             limit={limit}
         />
     );
