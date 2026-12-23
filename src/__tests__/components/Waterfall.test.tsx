@@ -17,12 +17,12 @@ it.each([
     async (net, result, middle, closing) => {
         const user = userEvent.setup();
         render(<Waterfall report={{ opening: 250000, net, result, closing }} />);
-        for (const button of ['Full scale', 'Zoom in']) {
+        for (const button of ['Full', 'Zoomed']) {
             expect(
                 screen.getByLabelText('Net Investment Changes: 250000 → ' + middle)
             ).toBeVisible();
             expect(screen.getByLabelText('Gain/Loss: ' + middle + ' → ' + closing)).toBeVisible();
-            if (button === 'Zoom in') {
+            if (button === 'Zoomed') {
                 expect(screen.getByText('Scale starts at 0')).toBeVisible();
                 expect(screen.getByLabelText('Opening: 0 → 250000')).toBeVisible();
                 expect(screen.getByLabelText('Closing: 0 → ' + closing)).toBeVisible();

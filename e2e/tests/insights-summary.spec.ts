@@ -24,8 +24,24 @@ test('Insights reconciles a selected owner’s month and moves across a year bou
         });
         await seedSnapshot(request, token, id, { date: '2025-01-31', value: 258420 });
         await page.goto('/');
+        const owner = page.getByTestId('filter-person-' + ownerId);
+        await owner.click();
+        const size = (element: Element) => {
+            const s = getComputedStyle(element);
+            return [s.fontFamily, s.fontSize, s.fontWeight, s.height];
+        };
+        const filter = await owner.boundingBox();
+        const view = await page.getByTestId('view-total-worth').evaluate(size);
+        const time = await page.getByTestId('time-range-YTD').evaluate(size);
         await page.getByTitle('Insights', { exact: true }).click();
-        await page.getByLabel('Portfolio owner', { exact: true }).selectOption(ownerId);
+        await expect(owner).toHaveAttribute('aria-pressed', 'true');
+        expect(await owner.boundingBox()).toEqual(filter);
+        expect(
+            await page.getByRole('button', { name: 'Summary', exact: true }).evaluate(size)
+        ).toEqual(view);
+        expect(
+            await page.getByRole('button', { name: 'Month', exact: true }).evaluate(size)
+        ).toEqual(time);
         const period = page.getByLabel('Period', { exact: true });
         await period.selectOption('2025-01');
         const summary = page.getByRole('region', { name: 'Summary' });

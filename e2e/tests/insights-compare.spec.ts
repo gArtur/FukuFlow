@@ -19,7 +19,7 @@ test('Compare flags stale valuations separately and permits another distinct mon
         await seedSnapshot(request, token, id, { date: '2025-01-31', value: 100 });
         await seedSnapshot(request, token, id, { date: '2025-02-28', value: 120 });
         await page.goto('/insights');
-        await page.getByLabel('Portfolio owner', { exact: true }).selectOption(ownerId);
+        await page.getByTestId('filter-person-' + ownerId).click();
         await page.getByLabel('Period', { exact: true }).selectOption('2025-03');
         const toggle = page.getByRole('button', { name: 'Compare', exact: true });
         await toggle.click();

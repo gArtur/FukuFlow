@@ -1,3 +1,7 @@
+import { chartTooltipColors } from '../chartTooltip';
+import { useSettings } from '../../contexts/SettingsContext';
+import HistoryTable from './HistoryTable';
+import { ChartCard, ViewTabs, SegmentedControl } from '../ChartControls';
 import { useMemo, useState, useRef, useLayoutEffect } from 'react';
 import { periodLabel, type Unit, type Report } from '../../utils/insights';
 import { Link } from 'react-router-dom';
@@ -20,7 +24,7 @@ interface Props {
     view: HistoryView;
     setView: (view: HistoryView) => void;
     reportFor: (period: string) => Report;
-    personId: string;
+
     period: string;
     periods: string[];
     unit: Unit;
@@ -37,7 +41,7 @@ export default function Trends({
     view,
     setView,
     reportFor,
-    personId,
+
     period,
     periods,
     unit,
@@ -66,36 +70,26 @@ export default function Trends({
         select(key);
     }
     return (
-        <section className={styles.panel} aria-label="Trends">
+        <ChartCard label="Trends">
             <div className={chart.header}>
                 <h2>{{ Month: 'Monthly', Quarter: 'Quarterly', Year: 'Annual' }[unit]} Trends</h2>
-                <div className={styles.segmented}>
-                    {views.map(v => (
-                        <button key={v} aria-pressed={view === v} onClick={() => setView(v)}>
-                            {v}
-                        </button>
-                    ))}
-                </div>
+                <ViewTabs label="History view" options={views} selected={view} onSelect={setView} />
             </div>
             <div className={styles.row}>
                 {view === 'Heatmap' && (
                     <>
                         <small>Sub-period Return</small>
-                        <Link to="/heatmap" state={{ personId }}>
-                            Portfolio Heatmap
-                        </Link>
+                        <Link to="/heatmap">Portfolio Heatmap</Link>
                     </>
                 )}
                 {view === 'Chart' && (
                     <>
-                        <div className={styles.segmented}>
-                            <button aria-pressed={!pair} onClick={() => setPair(false)}>
-                                Single
-                            </button>
-                            <button aria-pressed={pair} onClick={() => setPair(true)}>
-                                Pair
-                            </button>
-                        </div>
+                        <SegmentedControl
+                            label="Bar mode"
+                            options={['Single', 'Pair']}
+                            selected={pair ? 'Pair' : 'Single'}
+                            onSelect={v => setPair(v === 'Pair')}
+                        />
                         {!pair && (
                             <select
                                 aria-label="Metric"
@@ -111,18 +105,14 @@ export default function Trends({
                         )}
                     </>
                 )}
-                <select
-                    className={styles.push}
-                    aria-label="History"
-                    value={range}
-                    onChange={e => setRange(Number(e.target.value))}
-                >
-                    {[6, 12, 24, 0].map(n => (
-                        <option key={n} value={n}>
-                            {n ? n + ' periods' : 'All history'}
-                        </option>
-                    ))}
-                </select>
+                <div className={styles.push}>
+                    <SegmentedControl
+                        label="History"
+                        options={['6', '12', '24', 'MAX']}
+                        selected={range ? String(range) : 'MAX'}
+                        onSelect={v => setRange(v === 'MAX' ? 0 : Number(v))}
+                    />
+                </div>
             </div>
             {view === 'Heatmap' ? (
                 <HistoryHeatmap reports={reports} period={period} select={pick} />
@@ -138,7 +128,7 @@ export default function Trends({
                 />
             )}
             {view !== 'Chart' && reports.some(r => r.provisional) && <small>* Estimate</small>}
-        </section>
+        </ChartCard>
     );
 }
 
@@ -149,7 +139,21 @@ function TrendChart({
     pair,
     metric,
 }: Pick<Props, 'period' | 'select' | 'pair' | 'metric'> & { reports: Report[] }) {
-    const { money, percent } = useReportFormat();
+    const { money, percent, isHidden, currency } = useReportFormat();
+    const { theme } = useSettings();
+    const { tooltipBg, tooltipBorder, tooltipText } = chartTooltipColors(theme);
+    const [hover, setHover] = useState<{ period: string; x: number } | null>(null);
+    const active = reports.find(r => r.period === hover?.period);
+    function reveal(button: HTMLButtonElement, key: string) {
+        const rect = button.getBoundingClientRect();
+        setHover({
+            period: key,
+            x:
+                rect.left +
+                rect.width / 2 -
+                button.parentElement!.parentElement!.getBoundingClientRect().left,
+        });
+    }
     const selected = useRef<HTMLButtonElement>(null);
     useLayoutEffect(() => {
         const button = selected.current;
@@ -210,94 +214,116 @@ function TrendChart({
                     <span>Investment result</span>
                 </small>
             )}
-            <div className={chart.plot}>
-                {columns.map(c => (
-                    <button
-                        key={c.key}
-                        ref={c.key === period ? selected : null}
-                        aria-pressed={period === c.key}
-                        aria-label={c.description}
-                        title={c.description}
-                        onClick={() => select(c.key)}
-                    >
-                        <span className={chart.area}>
-                            {!c.bars.length || c.bars.every(b => b.value === null)
-                                ? '—'
-                                : c.bars.map(({ key, value }) => (
-                                      <span
-                                          key={key}
-                                          className={
-                                              key === 'net' && pair
-                                                  ? chart.flow
-                                                  : (value ?? 0) < 0
-                                                    ? chart.loss
-                                                    : chart.gain
-                                          }
-                                          style={{
-                                              height: (Math.abs(value ?? 0) / max) * 48 + '%',
-                                              transform:
-                                                  (value ?? 0) < 0
-                                                      ? 'translateY(50%)'
-                                                      : 'translateY(-50%)',
-                                          }}
-                                      />
-                                  ))}
+            <div className={chart.chart} onMouseLeave={() => setHover(null)}>
+                <div className={chart.axis} aria-hidden="true">
+                    {[1, 0.5, 0, -0.5, -1].map(n => (
+                        <span key={n} style={{ top: 50 - 48 * n + '%' }}>
+                            {!pair && metric === 'periodReturn'
+                                ? Number((max * n).toPrecision(3)) + '%'
+                                : isHidden
+                                  ? '••••'
+                                  : new Intl.NumberFormat('en', {
+                                        notation: 'compact',
+                                        maximumSignificantDigits: 3,
+                                    }).format(max * n)}
                         </span>
-                        {c.short}
-                        {c.provisional ? '*' : ''}
-                    </button>
-                ))}
+                    ))}
+                </div>
+                <div className={chart.plot}>
+                    {columns.map(c => (
+                        <button
+                            key={c.key}
+                            ref={c.key === period ? selected : null}
+                            aria-pressed={period === c.key}
+                            aria-label={c.description}
+                            onMouseEnter={e => reveal(e.currentTarget, c.key)}
+                            onFocus={e => reveal(e.currentTarget, c.key)}
+                            onBlur={() => setHover(null)}
+                            onKeyDown={e => {
+                                if (e.key === 'Escape') setHover(null);
+                            }}
+                            onClick={e => {
+                                reveal(e.currentTarget, c.key);
+                                select(c.key);
+                            }}
+                        >
+                            <span className={chart.area}>
+                                {!c.bars.length || c.bars.every(b => b.value === null)
+                                    ? '—'
+                                    : c.bars.map(({ key, value }) => (
+                                          <span
+                                              key={key}
+                                              className={
+                                                  key === 'net'
+                                                      ? chart.flow
+                                                      : (value ?? 0) < 0
+                                                        ? chart.loss
+                                                        : chart.gain
+                                              }
+                                              style={{
+                                                  height: (Math.abs(value ?? 0) / max) * 48 + '%',
+                                                  transform:
+                                                      (value ?? 0) < 0
+                                                          ? 'translateY(50%)'
+                                                          : 'translateY(-50%)',
+                                              }}
+                                          />
+                                      ))}
+                            </span>
+                            {c.short}
+                            {c.provisional ? '*' : ''}
+                        </button>
+                    ))}
+                </div>
+                {active && hover && (
+                    <div
+                        role="tooltip"
+                        className={chart.tooltip}
+                        style={{
+                            background: tooltipBg,
+                            color: tooltipText,
+                            borderColor: tooltipBorder,
+                            left: 'clamp(0px,' + (hover.x - 118) + 'px,max(0px,100% - 236px))',
+                        }}
+                    >
+                        <strong>
+                            {periodLabel(active.period, active.unit)}{' '}
+                            {active.provisional ? '· Estimate' : ''}
+                        </strong>
+                        {active.measured ? (
+                            <>
+                                {Object.entries({
+                                    Opening: money(active.opening),
+                                    'Net changes': money(active.net, true),
+                                    'Gain / Loss': money(active.result, true),
+                                    Closing: money(active.closing),
+                                    'Total change': money(active.change, true),
+                                    'Period Return': percent(active.periodReturn),
+                                }).map(([label, value]) => (
+                                    <div key={label}>
+                                        {label}
+                                        <b>{value}</b>
+                                    </div>
+                                ))}
+                            </>
+                        ) : active.assets.length ? (
+                            'No Snapshot'
+                        ) : (
+                            'No history'
+                        )}
+                    </div>
+                )}
             </div>
-            <small>{columns.find(c => c.key === period)?.description}</small>
+            <small>
+                {!pair && metric === 'periodReturn' ? '%' : currency} ·{' '}
+                {columns.find(c => c.key === period)?.description}
+            </small>
             {columns.some(c => c.provisional) && <small> · * Estimate</small>}
         </>
     );
 }
 
 type HistoryProps = Pick<Props, 'period' | 'select'> & { reports: Report[] };
-
-function HistoryTable({ reports, period, select }: HistoryProps) {
-    const { money, percent } = useReportFormat();
-    return (
-        <div className={chart.tableWrap}>
-            <table>
-                <thead>
-                    <tr>
-                        <th>Period</th>
-                        <th>Net Investment Changes</th>
-                        <th>Investment result</th>
-                        <th>Period Return</th>
-                        <th>Change in Total Worth</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {[...reports].reverse().map(r => (
-                        <tr key={r.period} onClick={() => select(r.period)}>
-                            <th scope="row">
-                                <button aria-pressed={r.period === period}>
-                                    {periodLabel(r.period, r.unit)}
-                                    {r.provisional ? ' *' : ''}
-                                </button>
-                            </th>
-                            {r.measured ? (
-                                <>
-                                    <td>{money(r.net, true)}</td>
-                                    <td>{money(r.result, true)}</td>
-                                    <td>{percent(r.periodReturn)}</td>
-                                    <td>{money(r.change, true)}</td>
-                                </>
-                            ) : (
-                                <td colSpan={4}>
-                                    {r.assets.length ? 'No Snapshot' : 'No history'}
-                                </td>
-                            )}
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
-        </div>
-    );
-}
 
 function HistoryHeatmap({ reports, period, select }: HistoryProps) {
     const { percent } = useReportFormat();

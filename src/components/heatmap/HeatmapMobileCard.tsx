@@ -21,12 +21,10 @@ interface HeatmapMobileCardProps {
 function MiniMonthStrip({
     cells,
     maxMonths,
-    isHidden,
     onCellTap,
 }: {
     cells: HeatmapCell[];
     maxMonths: number;
-    isHidden: boolean;
     onCellTap: (cell: HeatmapCell) => void;
 }) {
     const recentCells = cells.slice(-maxMonths);
@@ -42,11 +40,7 @@ function MiniMonthStrip({
                               ? 'inception'
                               : 'not-exists'
                     }`}
-                    title={
-                        !isHidden && cell.exists
-                            ? `${cell.month}: ${cell.changePercent.toFixed(1)}%`
-                            : ''
-                    }
+                    title={cell.exists ? `${cell.month}: ${cell.changePercent.toFixed(1)}%` : ''}
                     onClick={e => {
                         e.stopPropagation(); // Don't also fire onCardTap
                         if (cell.exists && !cell.isInception) onCellTap(cell);
@@ -74,9 +68,7 @@ function TotalBadge({
 
     return (
         <div className={`heatmap-mobile-total ${isPositive ? 'positive' : 'negative'}`}>
-            {isHidden && viewMode === 'percent' ? (
-                '*****'
-            ) : viewMode === 'percent' ? (
+            {viewMode === 'percent' ? (
                 <>
                     {isPositive ? '+' : ''}
                     {totalChangePercent.toFixed(1)}%
@@ -121,12 +113,7 @@ export default function HeatmapMobileCard({
                     )}
                 </div>
             </div>
-            <MiniMonthStrip
-                isHidden={isHidden}
-                cells={row.cells}
-                maxMonths={stripMonths}
-                onCellTap={onCellTap}
-            />
+            <MiniMonthStrip cells={row.cells} maxMonths={stripMonths} onCellTap={onCellTap} />
             <TotalBadge
                 totalChangePercent={row.totalChangePercent}
                 totalChange={row.totalChange}

@@ -50,21 +50,21 @@ for (const theme of ['dark', 'light', 'high-contrast']) {
                 await page.goto('/insights');
                 await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
                 const period = page.getByLabel('Period', { exact: true });
-                const owner = page.getByLabel('Portfolio owner', { exact: true });
+                const owner = page.getByTestId('filter-person-' + owners[0]);
                 const trends = page.getByRole('region', { name: 'Trends' });
                 const ranking = page.getByRole('region', { name: 'Performance by Asset' });
                 const summary = page.getByRole('region', { name: 'Summary' });
                 const view = (name: string) =>
                     trends.getByRole('button', { name, exact: true }).click();
-                await owner.selectOption('all');
+                await page.getByTestId('filter-all').click();
                 await period.selectOption('2025-03');
                 await expect(ranking).toContainText('South fund');
-                await owner.selectOption(owners[0]);
+                await owner.click();
                 await expect(ranking).not.toContainText('South fund');
                 await expect(summary).toContainText('Estimated');
                 await page.getByRole('button', { name: 'Compare', exact: true }).click();
                 await expect(page.getByLabel('Comparison period')).toHaveValue('2025-02');
-                for (const width of [1440, 390]) {
+                for (const width of [1440, 1024, 768, 390, 320]) {
                     await page.setViewportSize({ width, height: 900 });
                     const selectedBar = trends.getByRole('button', { name: /March 2025/ });
                     await expect
@@ -79,7 +79,7 @@ for (const theme of ['dark', 'light', 'high-contrast']) {
                     const left = await trends.boundingBox();
                     const right = await ranking.boundingBox();
                     if (!left || !right) throw Error('Missing report panels');
-                    if (width === 1440) {
+                    if (width >= 1024) {
                         expect(right.x).toBeGreaterThanOrEqual(left.x + left.width);
                         expect(right.y).toBeCloseTo(left.y, 0);
                     } else expect(right.y).toBeGreaterThanOrEqual(left.y + left.height);
@@ -88,6 +88,10 @@ for (const theme of ['dark', 'light', 'high-contrast']) {
                     ).toBeLessThanOrEqual(width);
                 }
                 await view('Table');
+                await trends.getByRole('button', { name: 'More metrics' }).first().click();
+                await expect(
+                    trends.getByRole('cell', { name: /Net changes.*Total change/ })
+                ).toBeVisible();
                 await trends.getByRole('button', { name: /February 2025/ }).click();
                 await expect(period).toHaveValue('2025-02');
                 await view('Heatmap');
@@ -98,8 +102,12 @@ for (const theme of ['dark', 'light', 'high-contrast']) {
                 await page.getByTitle('Hide amounts', { exact: true }).click();
                 const jan = trends.getByRole('button', { name: /January 2025/ });
                 await expect(jan).toHaveAttribute('aria-pressed', 'true');
-                await expect(jan).toHaveAttribute('title', /••••/);
-                await expect(summary).not.toContainText(/150|15\.00%/);
+                await expect(jan).toHaveAttribute('aria-label', /••••/);
+                await expect(summary).not.toContainText('150');
+                await expect(summary).toContainText('15.00%');
+                await jan.focus();
+                await expect(trends.getByRole('tooltip')).toContainText('••••');
+                await expect(trends.getByRole('tooltip')).not.toContainText('150');
                 await expect(ranking).not.toContainText('150');
                 await page.getByTitle('Show amounts', { exact: true }).click();
                 await page.getByRole('button', { name: 'Report settings' }).click();
@@ -125,9 +133,13 @@ for (const theme of ['dark', 'light', 'high-contrast']) {
                     ).ok()
                 ).toBeTruthy();
                 await page.reload();
-                await expect(owner).toHaveValue(owners[0]);
+                await expect(page.getByTestId('filter-all')).toHaveAttribute(
+                    'aria-pressed',
+                    'true'
+                );
+                await owner.click();
                 await expect(period).toHaveValue('2025-01');
-                await expect(jan).toHaveAttribute('title', /250/);
+                await expect(jan).toHaveAttribute('aria-label', /250/);
                 await expect(summary).toContainText('25.00%');
                 await expect(ranking).toContainText('250');
             } finally {

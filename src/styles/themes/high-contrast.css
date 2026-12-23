@@ -1,5 +1,6 @@
 /* HIGH CONTRAST THEME */
 [data-theme='high-contrast'] {
+    --flow-color: #ffff00;
     --bg-primary: #000000;
     --bg-secondary: #000000;
     --bg-card: #000000;

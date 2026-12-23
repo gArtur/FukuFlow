@@ -1,3 +1,4 @@
+import { SegmentedControl } from '../ChartControls';
 import { useState } from 'react';
 import type { Report } from '../../utils/insights';
 import { useReportFormat } from './useReportFormat';
@@ -27,6 +28,15 @@ export default function Waterfall({ report }: { report: Balances }) {
     ];
     return (
         <figure className={styles.figure} aria-label="Total Worth waterfall">
+            <figcaption className={shared.row}>
+                <small>Scale starts at {money(origin)}</small>
+                <SegmentedControl
+                    label="Waterfall scale"
+                    options={['Zoomed', 'Full']}
+                    selected={zoom ? 'Zoomed' : 'Full'}
+                    onSelect={v => setZoom(v === 'Zoomed')}
+                />
+            </figcaption>
             {rows.map(({ label, start, end, value, total }, index) => (
                 <div key={label} className={styles.step}>
                     <span>{label}</span>
@@ -41,10 +51,12 @@ export default function Waterfall({ report }: { report: Balances }) {
                                 left: position(Math.min(start, end)),
                                 width: (Math.abs(end - start) / span) * 100 + '%',
                                 backgroundColor: total
-                                    ? 'var(--accent-primary)'
-                                    : value < 0
-                                      ? 'var(--accent-red)'
-                                      : 'var(--accent-green)',
+                                    ? 'var(--text-secondary)'
+                                    : index === 1
+                                      ? 'var(--flow-color)'
+                                      : value < 0
+                                        ? 'var(--accent-red)'
+                                        : 'var(--accent-green)',
                             }}
                         />
                         {index < rows.length - 1 && (
@@ -54,14 +66,6 @@ export default function Waterfall({ report }: { report: Balances }) {
                     <strong>{money(value, !total)}</strong>
                 </div>
             ))}
-            <figcaption className={shared.row}>
-                <small>Scale starts at {money(origin)}</small>
-                <div className={shared.segmented}>
-                    <button onClick={() => setZoom(!zoom)}>
-                        {zoom ? 'Full scale' : 'Zoom in'}
-                    </button>
-                </div>
-            </figcaption>
         </figure>
     );
 }

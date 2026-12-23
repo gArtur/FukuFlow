@@ -1,3 +1,4 @@
+import FamilyFilter from './FamilyFilter';
 import { useState, useMemo, useCallback, useRef, useLayoutEffect, Fragment } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { usePrivacy } from '../contexts/PrivacyContext';
@@ -30,7 +31,8 @@ import type {
 export default function PortfolioHeatmap({
     assets,
     persons,
-    initialPersonId,
+    owner,
+    onOwner,
 }: PortfolioHeatmapProps) {
     const { isHidden } = usePrivacy();
     const {
@@ -52,21 +54,11 @@ export default function PortfolioHeatmap({
     const [selectedCardRow, setSelectedCardRow] = useState<HeatmapRow | null>(null);
     const gridRef = useRef<HTMLDivElement>(null);
 
-    // Resolved default person from settings - updates reactively when settings load/change
-    const settingsPersonId = useMemo(
-        () => (!settingsLoading && defaultFilter && defaultFilter !== 'all' ? defaultFilter : null),
-        [defaultFilter, settingsLoading]
-    );
-    // undefined = user hasn't made an explicit selection; fall back to settingsPersonId
-    const [personOverride, setPersonOverride] = useState<string | null | undefined>(
-        initialPersonId === 'all' ? null : persons.find(p => p.id === initialPersonId)?.id
-    );
-    const selectedPersonId = personOverride !== undefined ? personOverride : settingsPersonId;
-    const setSelectedPersonId = (id: string | null) => setPersonOverride(id);
-
+    const [localOwner, setLocalOwner] = useState<string>();
+    const selectedPersonId = owner ?? localOwner ?? defaultFilter ?? 'all';
     // Filter assets based on selection
     const filteredAssets = useMemo(() => {
-        if (!selectedPersonId) return assets;
+        if (selectedPersonId === 'all') return assets;
         return assets.filter(asset => asset.ownerId === selectedPersonId);
     }, [assets, selectedPersonId]);
 
@@ -216,7 +208,7 @@ export default function PortfolioHeatmap({
         if (cell.isInception) return <span className="cell-inception-label">START</span>;
 
         let changeDisplay: string;
-        if (!isHidden && viewMode === 'percent') {
+        if (viewMode === 'percent') {
             changeDisplay =
                 cell.changePercent > 0
                     ? `+${cell.changePercent.toFixed(1)}%`
@@ -289,32 +281,15 @@ export default function PortfolioHeatmap({
 
     return (
         <>
-            {/* Person Filter */}
-            <div className="filter-tabs">
-                <button
-                    aria-pressed={!selectedPersonId}
-                    className={`filter-tab ${!selectedPersonId ? 'active' : ''}`}
-                    onClick={() => setSelectedPersonId(null)}
-                >
-                    All
-                </button>
-                {persons.map(person => (
-                    <button
-                        key={person.id}
-                        aria-pressed={selectedPersonId === person.id}
-                        className={`filter-tab ${selectedPersonId === person.id ? 'active' : ''}`}
-                        onClick={() => setSelectedPersonId(person.id)}
-                    >
-                        {person.name}
-                    </button>
-                ))}
-            </div>
-
+            <FamilyFilter
+                persons={persons}
+                selected={selectedPersonId}
+                onSelect={onOwner ?? setLocalOwner}
+            />
             <div className="chart-card heatmap-card" data-testid="heatmap-grid">
                 <div className="chart-header">
                     <div className="chart-header-left">
                         <h3 className="chart-title">Portfolio Heatmap</h3>
-                        <small>Sub-period Return</small>
                         <div className="heatmap-period-label">
                             {formatMonthLabel(rangeStart)} → {formatMonthLabel(rangeEnd)}
                         </div>
@@ -477,7 +452,7 @@ export default function PortfolioHeatmap({
                                 <div
                                     className={`heatmap-cell-total ${portfolioRow.totalChangePercent >= 0 ? 'positive' : 'negative'}`}
                                 >
-                                    {!isHidden && viewMode === 'percent'
+                                    {viewMode === 'percent'
                                         ? `${portfolioRow.totalChangePercent >= 0 ? '+' : ''}${portfolioRow.totalChangePercent.toFixed(1)}%`
                                         : isHidden
                                           ? `***** ${currency === 'PLN' ? 'zł' : currency === 'USD' ? '$' : currency}`
@@ -536,7 +511,7 @@ export default function PortfolioHeatmap({
                                     <div
                                         className={`heatmap-cell-total ${row.totalChangePercent >= 0 ? 'positive' : 'negative'}`}
                                     >
-                                        {!isHidden && viewMode === 'percent'
+                                        {viewMode === 'percent'
                                             ? `${row.totalChangePercent >= 0 ? '+' : ''}${row.totalChangePercent.toFixed(1)}%`
                                             : isHidden
                                               ? `***** ${currency === 'PLN' ? 'zł' : currency === 'USD' ? '$' : currency}`
@@ -577,7 +552,7 @@ export default function PortfolioHeatmap({
             </div>
 
             {/* Summary Stats */}
-            {!isHidden && <HeatmapStats portfolioRow={portfolioRow} />}
+            <HeatmapStats portfolioRow={portfolioRow} />
 
             {/* Card-tap full row detail drawer */}
             {selectedCardRow && (

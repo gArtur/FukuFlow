@@ -15,9 +15,11 @@ it('selects a month without losing the visible range', () => {
         </MemoryRouter>
     );
     const trends = within(screen.getByRole('region', { name: 'Trends' }));
-    expect(trends.getByLabelText('History')).toHaveValue('12');
+    expect(trends.getByRole('button', { name: '12' })).toHaveAttribute('aria-pressed', 'true');
     const months = trends.getAllByRole('button', { name: /No history/ });
     expect(months).toHaveLength(12);
+    fireEvent.focus(months[0]);
+    expect(trends.getByRole('tooltip')).toHaveTextContent('No history');
     fireEvent.click(months[0]);
     expect(months[0]).toHaveAttribute('aria-pressed', 'true');
     expect(months[11]).toBeVisible();
@@ -76,14 +78,22 @@ it('links the table to the month picker and preserves the selected range', () =>
         </MemoryRouter>
     );
     const trends = within(screen.getByRole('region', { name: 'Trends' }));
-    fireEvent.change(trends.getByLabelText('History'), { target: { value: '6' } });
+    fireEvent.click(trends.getByRole('button', { name: '6' }));
     fireEvent.click(trends.getByRole('button', { name: 'Table' }));
     const rows = trends.getAllByRole('row');
     expect(rows).toHaveLength(7);
+    const sort = trends.getByRole('columnheader', { name: /Period$/ });
+    expect(sort).toHaveAttribute('aria-sort', 'descending');
+    fireEvent.click(within(sort).getByRole('button'));
+    expect(sort).toHaveAttribute('aria-sort', 'ascending');
+    fireEvent.click(within(sort).getByRole('button'));
     fireEvent.click(rows[2]);
-    expect(within(rows[2]).getByRole('button')).toHaveAttribute('aria-pressed', 'true');
+    expect(within(rows[2]).getByRole('button', { pressed: true })).toHaveAttribute(
+        'aria-pressed',
+        'true'
+    );
     fireEvent.click(trends.getByRole('button', { name: 'Chart' }));
-    expect(trends.getByLabelText('History')).toHaveValue('6');
+    expect(trends.getByRole('button', { name: '6' })).toHaveAttribute('aria-pressed', 'true');
 });
 
 it('shows all 24 periods even before the first valuation', () => {
@@ -93,6 +103,6 @@ it('shows all 24 periods even before the first valuation', () => {
         </MemoryRouter>
     );
     const trends = within(screen.getByRole('region', { name: 'Trends' }));
-    fireEvent.change(trends.getByLabelText('History'), { target: { value: '24' } });
+    fireEvent.click(trends.getByRole('button', { name: '24' }));
     expect(trends.getAllByRole('button', { name: /No history/ })).toHaveLength(24);
 });

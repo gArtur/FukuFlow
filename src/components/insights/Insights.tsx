@@ -1,7 +1,9 @@
+import { ChartCard, MetricRow, SegmentedControl, ViewTabs } from '../ChartControls';
+import ValuationStatus from './ValuationStatus';
 import { useState, useMemo } from 'react';
 
 import type { Asset, Person } from '../../types';
-import { useSettings } from '../../contexts/SettingsContext';
+import FamilyFilter from '../FamilyFilter';
 import {
     createReportLookup,
     reportDate,
@@ -20,13 +22,23 @@ import Ranking from './Ranking';
 import Compare from './Compare';
 import styles from './Insights.module.css';
 
-export default function Insights({ assets, persons }: { assets: Asset[]; persons: Person[] }) {
-    const { defaultFilter } = useSettings();
-    const { money, percent, currency, isHidden } = useReportFormat();
+export default function Insights({
+    assets,
+    persons,
+    owner,
+    onOwner,
+}: {
+    assets: Asset[];
+    persons: Person[];
+    owner?: string;
+    onOwner?: (id: string) => void;
+}) {
+    const [localOwner, setLocalOwner] = useState('all');
+    const personId = owner ?? localOwner;
+    const { money, percent } = useReportFormat();
     const [settingsOpen, setSettingsOpen] = useState(false);
-    const [preferences, setPreferences] = useState(() => loadPreferences(persons, defaultFilter));
-    const { personId, display, compare, unit, view, metric, ranking, pair, range, limit } =
-        preferences;
+    const [preferences, setPreferences] = useState(loadPreferences);
+    const { display, compare, unit, view, metric, ranking, pair, range, limit } = preferences;
     const current = currentPeriod(unit);
     const periods = useMemo(() => {
         let earliest = shiftPeriod(
@@ -65,156 +77,144 @@ export default function Insights({ assets, persons }: { assets: Asset[]; persons
 
     return (
         <div className={styles.report}>
-            <div className={styles.row}>
-                <h1>Insights</h1>
-                <select
-                    aria-label="Portfolio owner"
-                    className={styles.push}
-                    value={personId}
-                    onChange={event => update({ personId: event.target.value })}
-                >
-                    <option value="all">Everyone</option>
-                    {persons.map(person => (
-                        <option key={person.id} value={person.id}>
-                            {person.name}
-                        </option>
-                    ))}
-                </select>
+            <div className={styles.filters}>
+                <FamilyFilter
+                    persons={persons}
+                    selected={personId}
+                    onSelect={onOwner ?? setLocalOwner}
+                />
                 <button
-                    className={styles.action + ' btn-secondary'}
+                    className="icon-btn"
+                    aria-label="Report settings"
+                    title="Report settings"
                     aria-expanded={settingsOpen}
                     onClick={() => setSettingsOpen(!settingsOpen)}
                 >
-                    Report settings
+                    <svg
+                        width="18"
+                        height="18"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        aria-hidden="true"
+                    >
+                        <path d="M10 2h4l.6 2.5 2 .9L19 4l2 3.5-1.9 1.8v4.9L21 16l-2 3.5-2.4-1-2 .9L14 22h-4l-.6-2.6-2-.9-2.4 1L3 16l1.9-1.8V9.3L3 7.5 5 4l2.4 1.4 2-.9Z" />
+                        <circle cx="12" cy="12" r="3.5" />
+                    </svg>
                 </button>
             </div>
             {settingsOpen && <ReportSettings preferences={preferences} update={setPreferences} />}
 
-            <div className={styles.row}>
-                <div role="group" aria-label="Period type" className={styles.segmented}>
-                    {units.map(option => (
-                        <button
-                            key={option}
-                            aria-pressed={option === unit}
-                            onClick={() => {
-                                if (option === unit) return;
-                                update({ unit: option, offset: 1 });
+            <ChartCard label="Summary" className={styles.summary}>
+                <div className={styles.row}>
+                    <ViewTabs
+                        label="Report view"
+                        options={['Summary', 'Waterfall'] as const}
+                        selected={display}
+                        onSelect={display => update({ display })}
+                    />
+                    <div className={styles.push}>
+                        <SegmentedControl
+                            label="Period type"
+                            options={units}
+                            selected={unit}
+                            onSelect={value => {
+                                if (value !== unit) update({ unit: value, offset: 1 });
                             }}
+                        />
+                    </div>
+                </div>
+                <div className={styles.toolbar}>
+                    <div className={styles.controls}>
+                        <button
+                            aria-label="Previous period"
+                            disabled={period === periods.at(-1)}
+                            onClick={() => setPeriod(shiftPeriod(period, -1, unit))}
                         >
-                            {option}
+                            ‹
                         </button>
-                    ))}
-                </div>
-                <div className={styles.controls}>
+                        <select
+                            aria-label="Period"
+                            value={period}
+                            onChange={event => setPeriod(event.target.value)}
+                        >
+                            {periods.map(p => (
+                                <option key={p} value={p}>
+                                    {periodLabel(p, unit)}
+                                </option>
+                            ))}
+                        </select>
+                        <button
+                            aria-label="Next period"
+                            disabled={period === current}
+                            onClick={() => setPeriod(shiftPeriod(period, 1, unit))}
+                        >
+                            ›
+                        </button>
+                    </div>
+
                     <button
-                        aria-label="Previous period"
-                        disabled={period === periods.at(-1)}
-                        onClick={() => setPeriod(shiftPeriod(period, -1, unit))}
+                        className={styles.compare}
+                        aria-pressed={compare}
+                        onClick={() => update({ compare: !compare })}
                     >
-                        ‹
-                    </button>
-                    <select
-                        aria-label="Period"
-                        value={period}
-                        onChange={event => setPeriod(event.target.value)}
-                    >
-                        {periods.map(p => (
-                            <option key={p} value={p}>
-                                {periodLabel(p, unit)}
-                            </option>
-                        ))}
-                    </select>
-                    <button
-                        aria-label="Next period"
-                        disabled={period === current}
-                        onClick={() => setPeriod(shiftPeriod(period, 1, unit))}
-                    >
-                        ›
-                    </button>
-                </div>
-                <div className={styles.segmented}>
-                    <button aria-pressed={compare} onClick={() => update({ compare: !compare })}>
                         Compare
                     </button>
                 </div>
-            </div>
-
-            <section className={styles.panel} aria-label="Summary">
-                <div className={styles.row}>
-                    <h2>
-                        {periodLabel(period, unit)} · {display}
-                    </h2>
-                    <small className={styles.push}>{currency}</small>
-                    <div className={styles.segmented}>
-                        {(['Summary', 'Waterfall'] as const).map(mode => (
-                            <button
-                                key={mode}
-                                aria-pressed={display === mode}
-                                onClick={() => update({ display: mode })}
-                            >
-                                {mode}
-                            </button>
-                        ))}
-                    </div>
-                </div>
-                <small className={styles.row} role="status" aria-label="Valuation status">
-                    {report.ongoing && <strong>Period in progress</strong>}
-                    {report.assets.some(row => row.estimated) && (
-                        <strong>Estimated from latest Snapshots</strong>
-                    )}
-                    {report.closingStatus.expected > report.assets.length && (
-                        <strong>Missing valuations</strong>
-                    )}
-                    {report.closingStatus.expected > 0 && !isHidden && (
-                        <span>
-                            Updated valuations · Opening {report.openingStatus.updated}/
-                            {report.openingStatus.expected} · Closing {report.closingStatus.updated}
-                            /{report.closingStatus.expected}
-                        </span>
-                    )}
-                </small>
+                <ValuationStatus report={report} />
                 {!report.assets.length ? (
                     <p>No Snapshot history for this period.</p>
-                ) : display === 'Waterfall' ? (
-                    <Waterfall report={report} />
                 ) : (
-                    <dl className={styles.stats}>
-                        <div>
-                            <dt>Change in Total Worth</dt>
-                            <dd className={tone(report.change)}>{money(report.change, true)}</dd>
-                            <small>
-                                Opening {money(report.opening)} → Closing {money(report.closing)}
-                            </small>
+                    <>
+                        <h2>Change in Total Worth</h2>
+                        <div className="chart-value" aria-label="Change in Total Worth">
+                            {money(report.change, true)}
                         </div>
-                        <div>
-                            <dt>Net Investment Changes</dt>
-                            <dd>{money(report.net, true)}</dd>
-                        </div>
-                        <div>
-                            <dt>Gain/Loss</dt>
-                            <dd className={tone(report.result)}>{money(report.result, true)}</dd>
-                        </div>
-                        <div>
-                            <dt>Period Return</dt>
-                            <dd className={tone(report.periodReturn)}>
+                        <div
+                            className={
+                                'chart-change ' +
+                                ((report.periodReturn ?? 0) < 0 ? 'negative' : 'positive')
+                            }
+                        >
+                            <span className="chart-change-percent">
                                 {percent(report.periodReturn)}
-                            </dd>
+                            </span>
+                            <span className={styles.caption}>Period Return</span>
                         </div>
-                    </dl>
+                        {display === 'Waterfall' ? (
+                            <Waterfall report={report} />
+                        ) : (
+                            <MetricRow className={styles.stats}>
+                                {(
+                                    [
+                                        ['Opening', report.opening, ''],
+                                        ['Net Changes', report.net, styles.flow],
+                                        ['Gain/Loss', report.result, tone(report.result)],
+                                        ['Closing', report.closing, ''],
+                                    ] as const
+                                ).map(([label, value, color]) => (
+                                    <div key={label} className="chart-metric">
+                                        <span className="chart-metric-label">{label}</span>
+                                        <span className={'chart-metric-value ' + (color ?? '')}>
+                                            {money(
+                                                value,
+                                                label === 'Net Changes' || label === 'Gain/Loss'
+                                            )}
+                                        </span>
+                                    </div>
+                                ))}
+                            </MetricRow>
+                        )}
+                    </>
                 )}
                 {compare && (
-                    <Compare
-                        key={unit + period}
-                        reportFor={reportFor}
-                        report={report}
-                        periods={periods}
-                    />
+                    <Compare key={unit} reportFor={reportFor} report={report} periods={periods} />
                 )}
                 <KeyInsights report={report} reportFor={reportFor} limit={limit} />
-            </section>
-            <div className={styles.explore}>
+            </ChartCard>
+            <div className={'charts-row ' + styles.explore}>
                 <Trends
-                    personId={personId}
                     view={view}
                     setView={value => update({ view: value })}
                     metric={metric}
@@ -230,6 +230,7 @@ export default function Insights({ assets, persons }: { assets: Asset[]; persons
                     setRange={value => update({ range: value })}
                 />
                 <Ranking
+                    showOwner={personId === 'all'}
                     report={report}
                     ranking={ranking}
                     setRanking={value => update({ ranking: value })}

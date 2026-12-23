@@ -1,4 +1,3 @@
-import type { Person } from '../../types';
 import { units, type Unit } from '../../utils/insights';
 import type { HistoryView, Metric } from './Trends';
 import type { RankingUnit } from './Ranking';
@@ -6,7 +5,6 @@ import type { RankingUnit } from './Ranking';
 export interface Preferences {
     unit: Unit;
     offset: number;
-    personId: string;
     display: 'Summary' | 'Waterfall';
     compare: boolean;
     view: HistoryView;
@@ -20,7 +18,6 @@ export interface Preferences {
 export const defaults: Preferences = {
     unit: 'Month',
     offset: 1,
-    personId: 'all',
     display: 'Summary',
     compare: false,
     view: 'Chart',
@@ -33,11 +30,7 @@ export const defaults: Preferences = {
 
 const key = 'fukuflow-insights-v1';
 
-export function loadPreferences(persons: Person[], defaultFilter: string): Preferences {
-    const initial = {
-        ...defaults,
-        personId: persons.some(p => p.id === defaultFilter) ? defaultFilter : 'all',
-    };
+export function loadPreferences(): Preferences {
     try {
         const saved = JSON.parse(localStorage.getItem(key) ?? 'null');
         if (
@@ -54,13 +47,11 @@ export function loadPreferences(persons: Person[], defaultFilter: string): Prefe
             !['currency', 'percent'].includes(saved.ranking) ||
             ![1, 2, 3].includes(saved.limit)
         )
-            return initial;
-        return {
-            ...saved,
-            personId: persons.some(p => p.id === saved.personId) ? saved.personId : 'all',
-        };
+            return defaults;
+        delete saved.personId;
+        return saved;
     } catch {
-        return initial;
+        return defaults;
     }
 }
 

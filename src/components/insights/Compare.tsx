@@ -1,3 +1,4 @@
+import { SegmentedControl } from '../ChartControls';
 import { useState } from 'react';
 import { periodLabel, shiftPeriod, type Report } from '../../utils/insights';
 import { useReportFormat } from './useReportFormat';
@@ -13,33 +14,50 @@ export default function Compare({ reportFor, report, periods }: CompareProps) {
     const { unit, period } = report;
     const { money, percent } = useReportFormat();
     const previous = shiftPeriod(period, -1, unit);
-    const [selected, setSelected] = useState(previous);
+    const [pinned, setPinned] = useState<string | null>(null);
+    const selected = pinned && pinned !== period ? pinned : previous;
     const options = periods.filter(p => p !== period);
     if (!options.includes(previous)) options.push(previous);
+    if (pinned && pinned !== period && !options.includes(pinned)) options.push(pinned);
     const comparison = reportFor(selected);
     const columns = [report, comparison];
     const rows = [
-        ['Net Investment Changes', (r: Report) => money(r.net, true)],
-        ['Gain/Loss', (r: Report) => money(r.result, true)],
-        ['Period Return', (r: Report) => percent(r.periodReturn)],
-        ['Change in Total Worth', (r: Report) => money(r.change, true)],
+        ['Net Investment Changes', 'net'],
+        ['Gain/Loss', 'result'],
+        ['Period Return', 'periodReturn'],
+        ['Change in Total Worth', 'change'],
     ] as const;
+    function difference(key: (typeof rows)[number][1]) {
+        const a = report[key],
+            b = comparison[key];
+        if (!report.assets.length || !comparison.assets.length || a === null || b === null)
+            return '—';
+        return key === 'periodReturn' ? percent(a - b).replace('%', ' pp') : money(a - b, true);
+    }
     return (
         <div className={styles.comparison}>
-            <label>
-                Compare with{' '}
-                <select
-                    aria-label="Comparison period"
-                    value={selected}
-                    onChange={event => setSelected(event.target.value)}
-                >
-                    {options.map(p => (
-                        <option key={p} value={p}>
-                            {periodLabel(p, unit)}
-                        </option>
-                    ))}
-                </select>
-            </label>
+            <div className={styles.actions}>
+                <SegmentedControl
+                    label="Comparison mode"
+                    options={['Previous period', 'Custom period']}
+                    selected={pinned ? 'Custom period' : 'Previous period'}
+                    onSelect={v => setPinned(v === 'Custom period' ? selected : null)}
+                />
+                <label>
+                    Compare with{' '}
+                    <select
+                        aria-label="Comparison period"
+                        value={selected}
+                        onChange={event => setPinned(event.target.value)}
+                    >
+                        {options.map(p => (
+                            <option key={p} value={p}>
+                                {periodLabel(p, unit)}
+                            </option>
+                        ))}
+                    </select>
+                </label>
+            </div>
             {!comparison.assets.length && (
                 <p>
                     {selected === previous
@@ -73,15 +91,23 @@ export default function Compare({ reportFor, report, periods }: CompareProps) {
                                 ) : null}
                             </th>
                         ))}
+                        <th scope="col">Difference</th>
                     </tr>
                 </thead>
                 <tbody>
-                    {rows.map(([name, format]) => (
+                    {rows.map(([name, key]) => (
                         <tr key={name}>
                             <th scope="row">{name}</th>
                             {columns.map(r => (
-                                <td key={r.period}>{r.assets.length ? format(r) : '—'}</td>
+                                <td key={r.period}>
+                                    {r.assets.length
+                                        ? key === 'periodReturn'
+                                            ? percent(r[key])
+                                            : money(r[key], true)
+                                        : '—'}
+                                </td>
                             ))}
+                            <td>{difference(key)}</td>
                         </tr>
                     ))}
                 </tbody>

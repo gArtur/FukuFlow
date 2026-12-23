@@ -41,6 +41,7 @@ export interface AssetResult extends Metrics {
 }
 export interface Report extends Metrics {
     measured: boolean;
+    missingAssets: Asset[];
     period: string;
     unit: Unit;
     assets: AssetResult[];
@@ -129,6 +130,7 @@ export function buildReport(
     const end = new Date(Date.parse(next) - 86400000).toISOString().slice(0, 10);
     const through = today < end ? today : end;
     const rows: AssetResult[] = [];
+    const missingAssets: Asset[] = [];
     const ongoing = today >= start && today <= end;
     const openingStatus = { updated: 0, expected: 0 };
     const closingStatus = { updated: 0, expected: 0 };
@@ -155,7 +157,10 @@ export function buildReport(
         if (!closingSnapshot) {
             if (asset.valueHistory.length) continue;
             if (asset.purchaseDate.slice(0, 10) < start) openingStatus.expected++;
-            if (asset.purchaseDate.slice(0, 10) <= through) closingStatus.expected++;
+            if (asset.purchaseDate.slice(0, 10) <= through) {
+                closingStatus.expected++;
+                missingAssets.push(asset);
+            }
             continue;
         }
         // A non-zero initial valuation without a contribution has no known cost basis.
@@ -193,6 +198,7 @@ export function buildReport(
     const values = metrics(opening, closing, net, start, through);
     return {
         measured,
+        missingAssets,
         period,
         unit,
         assets: rows,

@@ -55,14 +55,8 @@ function TooltipContent({
                                   : ''
                         }
                     >
-                        {isHidden ? (
-                            '*****'
-                        ) : (
-                            <>
-                                {tooltip.changePercent > 0 ? '+' : ''}
-                                {tooltip.changePercent.toFixed(2)}%
-                            </>
-                        )}
+                        {tooltip.changePercent > 0 ? '+' : ''}
+                        {tooltip.changePercent.toFixed(2)}%
                     </span>
                 </div>
                 {tooltip.owner && (

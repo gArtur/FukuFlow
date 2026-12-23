@@ -24,36 +24,50 @@ test('Trends keeps its range when selecting an earlier result on mobile', async 
         });
         await page.setViewportSize({ width: 390, height: 844 });
         await page.goto('/insights');
-        await page.getByLabel('Portfolio owner', { exact: true }).selectOption(ownerId);
+        await page.getByTestId('filter-person-' + ownerId).click();
         const period = page.getByLabel('Period', { exact: true });
         await period.selectOption('2025-02');
         const trends = page.getByRole('region', { name: 'Trends' });
-        await trends.getByLabel('History').selectOption('0');
+        await trends.getByRole('button', { name: 'MAX' }).click();
         await trends.getByRole('button', { name: 'Pair' }).click();
         const month = trends.getByRole('button', { name: /January 2025.*100.*50/ });
         await page.getByTitle('Hide amounts', { exact: true }).click();
         await expect(trends.getByText('Investment result', { exact: true })).toBeVisible();
         const hidden = trends.getByRole('button', { name: /January 2025/ });
-        await expect(hidden).toHaveAttribute('title', /••••/);
+        await expect(hidden).toHaveAttribute('aria-label', /••••/);
         await expect(hidden).not.toHaveAttribute('aria-label', /100|50/);
         await page.getByTitle('Show amounts', { exact: true }).click();
         await month.click();
         await expect(period).toHaveValue('2025-01');
         await expect(month).toHaveAttribute('aria-pressed', 'true');
-        await expect(trends.getByLabel('History')).toHaveValue('0');
+        await expect(trends.getByRole('button', { name: 'MAX' })).toHaveAttribute(
+            'aria-pressed',
+            'true'
+        );
         await trends.getByRole('button', { name: 'Table' }).click();
         await trends.getByRole('button', { name: /December 2024/ }).click();
         await expect(period).toHaveValue('2024-12');
         await trends.getByRole('button', { name: 'Heatmap' }).click();
         await trends.getByRole('button', { name: /January 2025.*-4\.55%/ }).click();
         await expect(period).toHaveValue('2025-01');
-        await expect(trends.getByLabel('History')).toHaveValue('0');
-        await expect(page.getByLabel('Portfolio owner', { exact: true })).toHaveValue(ownerId);
+        await expect(trends.getByRole('button', { name: 'MAX' })).toHaveAttribute(
+            'aria-pressed',
+            'true'
+        );
+        await expect(page.getByTestId('filter-person-' + ownerId)).toHaveAttribute(
+            'aria-pressed',
+            'true'
+        );
         await trends.getByRole('link', { name: 'Portfolio Heatmap' }).click();
         await expect(page).toHaveURL(/\/heatmap$/);
         await expect(
             page.getByRole('button', { name: 'Trends owner', exact: true })
         ).toHaveAttribute('aria-pressed', 'true');
+        await page.getByTitle('Dashboard', { exact: true }).click();
+        await expect(page.getByTestId('filter-person-' + ownerId)).toHaveAttribute(
+            'aria-pressed',
+            'true'
+        );
     } finally {
         await deleteAsset(request, token, id);
         await deletePerson(request, token, ownerId);

@@ -1,6 +1,7 @@
+import styles from './Header.module.css';
 import { usePrivacy } from '../contexts/PrivacyContext';
 
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 
 export interface HeaderProps {
     onAddSnapshot: () => void;
@@ -9,6 +10,7 @@ export interface HeaderProps {
 export default function Header({ onAddSnapshot }: HeaderProps) {
     const { isHidden, togglePrivacy } = usePrivacy();
     const navigate = useNavigate();
+    const { pathname } = useLocation();
 
     return (
         <header className="header">
@@ -23,8 +25,13 @@ export default function Header({ onAddSnapshot }: HeaderProps) {
                         <span className="header-title">FukuFlow</span>
                     </div>
                 </div>
-                <div className="header-actions">
-                    <button className="icon-btn" onClick={() => navigate('/')} title="Dashboard">
+                <div className={'header-actions ' + styles.navigation}>
+                    <button
+                        className="icon-btn"
+                        onClick={() => navigate('/')}
+                        aria-current={pathname === '/' ? 'page' : undefined}
+                        title="Dashboard"
+                    >
                         <svg
                             width="20"
                             height="20"
@@ -45,6 +52,9 @@ export default function Header({ onAddSnapshot }: HeaderProps) {
                     <button
                         className="icon-btn"
                         onClick={() => navigate('/insights')}
+                        aria-current={
+                            ['/heatmap', '/insights'].includes(pathname) ? 'page' : undefined
+                        }
                         title="Insights"
                     >
                         <svg
@@ -64,6 +74,7 @@ export default function Header({ onAddSnapshot }: HeaderProps) {
                     <button
                         className="icon-btn"
                         onClick={() => navigate('/settings')}
+                        aria-current={pathname === '/settings' ? 'page' : undefined}
                         title="Settings"
                     >
                         <svg

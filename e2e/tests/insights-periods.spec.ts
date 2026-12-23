@@ -29,8 +29,8 @@ test('Quarter and Year retain the selected owner and include only the selected i
             value: 155,
         });
         await page.goto('/insights');
-        const owner = page.getByLabel('Portfolio owner', { exact: true });
-        await owner.selectOption(ownerId);
+        const owner = page.getByTestId('filter-person-' + ownerId);
+        await owner.click();
         const period = page.getByLabel('Period', { exact: true });
         await page.getByRole('button', { name: 'Quarter', exact: true }).click();
         await period.selectOption({ label: 'Q1 2025' });
@@ -40,7 +40,7 @@ test('Quarter and Year retain the selected owner and include only the selected i
         await expect(period).toHaveValue('2024-10');
         await page.getByRole('button', { name: 'Year', exact: true }).click();
         await period.selectOption({ label: '2025' });
-        await expect(owner).toHaveValue(ownerId);
+        await expect(owner).toHaveAttribute('aria-pressed', 'true');
         await expect(summary).toContainText('40.91%');
     } finally {
         await deleteAsset(request, token, id);

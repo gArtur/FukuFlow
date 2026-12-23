@@ -139,14 +139,8 @@ export default function AssetHeatmap({ asset }: AssetHeatmapProps) {
                                         }
                                     >
                                         <span className="cell-text">
-                                            {isHidden ? (
-                                                '*****'
-                                            ) : (
-                                                <>
-                                                    {cell.changePercent > 0 ? '+' : ''}
-                                                    {cell.changePercent.toFixed(1)}%
-                                                </>
-                                            )}
+                                            {cell.changePercent > 0 ? '+' : ''}
+                                            {cell.changePercent.toFixed(1)}%
                                         </span>
                                     </div>
                                 ) : (
@@ -168,14 +162,8 @@ export default function AssetHeatmap({ asset }: AssetHeatmapProps) {
                                 }
                             >
                                 <span className="cell-text">
-                                    {isHidden ? (
-                                        '*****'
-                                    ) : (
-                                        <>
-                                            {row.totalReturn > 0 ? '+' : ''}
-                                            {row.totalReturn.toFixed(1)}%
-                                        </>
-                                    )}
+                                    {row.totalReturn > 0 ? '+' : ''}
+                                    {row.totalReturn.toFixed(1)}%
                                 </span>
                             </div>
                         </div>

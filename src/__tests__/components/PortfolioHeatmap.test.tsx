@@ -97,12 +97,12 @@ describe('PortfolioHeatmap TOTAL PORTFOLIO row', () => {
         ]),
     ];
 
-    it('hides percentages on the grid, totals and hover details in Privacy', async () => {
+    it('retains percentages and hides money in Privacy', async () => {
         privacy.enabled = true;
         try {
             render(<PortfolioHeatmap assets={assets} persons={[PERSON]} />);
             await userEvent.hover(monthCells('Alpha')[1]);
-            expect(document.body).not.toHaveTextContent(/\d%(?! Change)/);
+            expect(document.body).toHaveTextContent(/\d%(?! Change)/);
             expect(document.body).not.toHaveTextContent(/\$11000/);
         } finally {
             privacy.enabled = false;

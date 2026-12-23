@@ -45,13 +45,17 @@ it('ranks signed monetary and percentage results and opens monthly asset history
     );
     await user.selectOptions(screen.getByLabelText('Period'), '2024-02');
     const region = within(screen.getByRole('region', { name: 'Performance by Asset' }));
-    const names = () => region.getAllByRole('listitem').map(item => item.textContent);
+    const names = () =>
+        region.getAllByRole('listitem').map(item => item.textContent?.replace(/Alex|Sam/g, ''));
+    expect(region.getByTitle('Owner: Sam')).toBeVisible();
     expect(names()).toEqual(['Large+50', 'Small+5', 'Flat0', 'Loss-80']);
     await user.click(region.getByRole('button', { name: '%' }));
     expect(names()).toEqual(['Small+50.00%', 'Large+10.00%', 'Flat0.00%', 'Loss-80.00%']);
-    await user.selectOptions(screen.getByLabelText('Portfolio owner'), 'one');
+    await user.click(screen.getByRole('button', { name: 'Alex' }));
+    expect(region.queryByTitle('Owner: Alex')).toBeNull();
     expect(names()).toHaveLength(3);
     await user.click(region.getByRole('button', { name: /Small/ }));
+    expect(screen.getByRole('link', { name: 'View asset details' })).toHaveAttribute('href');
     expect(screen.getByRole('heading', { name: /Sub-period Return/ })).toBeVisible();
 });
 vi.mock('../../hooks/useMediaQuery', () => ({

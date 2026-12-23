@@ -1,3 +1,10 @@
+.actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    flex-wrap: wrap;
+    justify-content: space-between;
+}
 .comparison {
     border-top: 1px solid var(--border-color);
     margin-top: var(--space-md);
@@ -46,7 +53,7 @@
         font-size: 0.77rem;
     }
 }
-@media (max-width: 420px) {
+@media (max-width: 560px) {
     .full {
         display: none;
     }
@@ -58,5 +65,28 @@
     }
     .comparison th:not(:last-child) {
         padding-right: 6px;
+    }
+}
+@media (max-width: 500px) {
+    .comparison tr {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        align-items: start;
+    }
+    .comparison tr th:first-child {
+        grid-column: 1/-1;
+        padding-bottom: 0;
+    }
+    .comparison thead th:first-child {
+        display: none;
+    }
+    .comparison td {
+        padding: 3px 0 7px;
+    }
+    .comparison thead th {
+        padding: 6px 0;
+    }
+    .comparison th small {
+        font-size: 10px;
     }
 }

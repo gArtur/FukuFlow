@@ -48,12 +48,10 @@ it('saves only explicitly and resolves a relative opening date across years', ()
     expect(screen.getByRole('button', { name: 'Summary' })).toHaveAttribute('aria-pressed', 'true');
 });
 
-it('falls back to Everyone when a saved owner no longer exists', () => {
-    const first = open();
-    fireEvent.change(screen.getByLabelText('Portfolio owner'), { target: { value: 'owner' } });
+it('keeps the active person when report preferences reset', () => {
+    open();
+    click('Owner');
     click('Report settings');
-    click('Save as default');
-    first.unmount();
-    open([]);
-    expect(screen.getByLabelText('Portfolio owner')).toHaveValue('all');
+    click('Reset to defaults');
+    expect(screen.getByRole('button', { name: 'Owner' })).toHaveAttribute('aria-pressed', 'true');
 });

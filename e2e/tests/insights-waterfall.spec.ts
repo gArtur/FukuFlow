@@ -23,11 +23,11 @@ test('Waterfall connects signed movements on both scales and masks the endpoints
             value: 248000,
         });
         await page.goto('/insights');
-        await page.getByLabel('Portfolio owner', { exact: true }).selectOption(ownerId);
+        await page.getByTestId('filter-person-' + ownerId).click();
         await page.getByLabel('Period', { exact: true }).selectOption('2025-01');
         await page.getByRole('button', { name: 'Waterfall', exact: true }).click();
         const figure = page.getByRole('figure', { name: 'Total Worth waterfall' });
-        for (const name of ['Full scale', 'Zoom in']) {
+        for (const name of ['Full', 'Zoomed']) {
             await expect(
                 figure.getByRole('img', { name: /Gain\/Loss:.*255[,\s.]?000.*→.*248[,\s.]?000/ })
             ).toBeVisible();

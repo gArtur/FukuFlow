@@ -30,7 +30,9 @@
 .track::before {
     content: '';
     inset-inline: 0;
-    background: var(--bg-tertiary);
+    background:
+        repeating-linear-gradient(to right, var(--border-color) 0 1px, transparent 1px 25%),
+        var(--bg-tertiary);
 }
 .connector {
     position: absolute;

@@ -1,13 +1,5 @@
 import { useState, useEffect } from 'react';
-import {
-    BrowserRouter,
-    Routes,
-    Route,
-    useLocation,
-    useNavigate,
-    useParams,
-    Navigate,
-} from 'react-router-dom';
+import { BrowserRouter, Routes, Route, useNavigate, useParams, Navigate } from 'react-router-dom';
 import { Toaster, toast } from 'react-hot-toast';
 import './index.css';
 import { usePortfolio } from './hooks/usePortfolio';
@@ -75,7 +67,6 @@ function AppContent() {
     } = usePersons();
 
     const navigate = useNavigate();
-    const location = useLocation();
 
     // Modal states
     const [showAddModal, setShowAddModal] = useState(false);
@@ -97,16 +88,19 @@ function AppContent() {
     const [customStartDate, setCustomStartDate] = useState<string>('');
     const [customEndDate, setCustomEndDate] = useState<string>('');
 
-    // Set filter and time range based on settings (initial load and updates)
+    const preferredOwner = persons.some(p => p.id === defaultFilter) ? defaultFilter : 'all';
+    useEffect(() => {
+        if (!settingsLoading && !personsLoading) setSelectedOwner(preferredOwner);
+    }, [settingsLoading, personsLoading, preferredOwner, setSelectedOwner]);
+
     useEffect(() => {
         if (!settingsLoading) {
-            setSelectedOwner(defaultFilter || 'all');
             if (defaultDateRange) {
                 // eslint-disable-next-line react-hooks/set-state-in-effect
                 setTimeRange(defaultDateRange);
             }
         }
-    }, [settingsLoading, defaultFilter, defaultDateRange, setSelectedOwner]);
+    }, [settingsLoading, defaultDateRange]);
 
     // Navigation handlers
     const handleCardClick = (asset: Asset) => {
@@ -406,7 +400,12 @@ function AppContent() {
                         <div className="app">
                             <Header {...headerProps} />
                             <main className="main-content">
-                                <Insights assets={allAssets} persons={persons} />
+                                <Insights
+                                    assets={allAssets}
+                                    persons={persons}
+                                    owner={selectedOwner}
+                                    onOwner={setSelectedOwner}
+                                />
                             </main>
                         </div>
                     }
@@ -418,7 +417,8 @@ function AppContent() {
                             <Header {...headerProps} />
                             <main className="main-content">
                                 <PortfolioHeatmap
-                                    initialPersonId={location.state?.personId}
+                                    owner={selectedOwner}
+                                    onOwner={setSelectedOwner}
                                     assets={allAssets}
                                     persons={persons}
                                 />

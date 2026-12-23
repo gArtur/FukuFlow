@@ -27,7 +27,7 @@ test('Key Insights uses the selected owner and hides conclusions in Privacy', as
             investmentChange: 5,
         });
         await page.goto('/insights');
-        await page.getByLabel('Portfolio owner', { exact: true }).selectOption(ownerId);
+        await page.getByTestId('filter-person-' + ownerId).click();
         await page.getByLabel('Period', { exact: true }).selectOption('2025-01');
         const notes = page.getByRole('region', { name: 'Key Insights' });
         await expect(notes).toContainText('75% of growth');

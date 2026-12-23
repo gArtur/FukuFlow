@@ -1,3 +1,8 @@
+import PersonBadge from '../PersonBadge';
+import { Link } from 'react-router-dom';
+import { generateAssetUrl } from '../../utils/navigation';
+import { useSettings } from '../../contexts/SettingsContext';
+import { ChartCard, SegmentedControl } from '../ChartControls';
 import { useState, useRef, useEffect } from 'react';
 import { rankAssets, type Report } from '../../utils/insights';
 import type { Person } from '../../types';
@@ -8,24 +13,30 @@ import styles from './Ranking.module.css';
 
 export type RankingUnit = 'currency' | 'percent';
 interface RankingProps {
+    showOwner: boolean;
     report: Report;
     persons: Person[];
     ranking: RankingUnit;
     setRanking: (unit: RankingUnit) => void;
 }
 
-export default function Ranking({ report, persons, ranking, setRanking }: RankingProps) {
+export default function Ranking({ showOwner, report, persons, ranking, setRanking }: RankingProps) {
+    const { categories = [] } = useSettings();
     const { money, percent, currency } = useReportFormat();
     const [assetId, setAssetId] = useState<string | null>(null);
     const detail = useRef<HTMLElement>(null);
     const trigger = useRef<HTMLButtonElement>(null);
     const selected = report.assets.find(row => row.asset.id === assetId)?.asset;
+    const selectedOwner = persons.find(p => p.id === selected?.ownerId);
+    const selectedId = selected?.id;
     useEffect(() => {
-        if (selected) {
+        if (selectedId) {
             detail.current?.focus({ preventScroll: true });
-            detail.current?.scrollIntoView?.({ block: 'center' });
+            const rect = detail.current?.getBoundingClientRect();
+            if (rect && (rect.top < 0 || rect.bottom > window.innerHeight))
+                detail.current?.scrollIntoView?.({ block: 'nearest' });
         }
-    }, [selected]);
+    }, [selectedId]);
 
     const monetary = ranking === 'currency';
     const rows = rankAssets(report.assets, monetary ? 'result' : 'periodReturn').map(row => ({
@@ -33,21 +44,18 @@ export default function Ranking({ report, persons, ranking, setRanking }: Rankin
         amount: monetary ? row.result : row.periodReturn,
     }));
     const max = Math.max(0, ...rows.map(row => Math.abs(row.amount ?? 0))) || 1;
-    const names = rows.map(row => row.asset.name);
 
     return (
         <>
-            <section aria-label="Performance by Asset" className={shared.panel}>
+            <ChartCard label="Performance by Asset">
                 <div className={shared.row}>
                     <h2 className={styles.heading}>Performance by Asset</h2>
-                    <div className={shared.segmented}>
-                        <button onClick={() => setRanking('currency')} aria-pressed={monetary}>
-                            {currency}
-                        </button>
-                        <button onClick={() => setRanking('percent')} aria-pressed={!monetary}>
-                            %
-                        </button>
-                    </div>
+                    <SegmentedControl
+                        label="Ranking unit"
+                        options={[currency, '%']}
+                        selected={monetary ? currency : '%'}
+                        onSelect={v => setRanking(v === '%' ? 'percent' : 'currency')}
+                    />
                 </div>
                 {!rows.length ? (
                     <p>No assets in this period.</p>
@@ -56,13 +64,8 @@ export default function Ranking({ report, persons, ranking, setRanking }: Rankin
                         <small>Select an asset for its monthly heatmap.</small>
                         <ol className={styles.list}>
                             {rows.map(({ asset, estimated, amount, result }) => {
-                                const duplicate =
-                                    names.indexOf(asset.name) !== names.lastIndexOf(asset.name);
+                                const category = categories.find(c => c.key === asset.category);
                                 const owner = persons.find(person => person.id === asset.ownerId);
-                                const name =
-                                    duplicate && owner
-                                        ? asset.name + ' · ' + owner.name
-                                        : asset.name;
                                 const value = amount ?? 0;
                                 const tone =
                                     value === 0
@@ -81,7 +84,17 @@ export default function Ranking({ report, persons, ranking, setRanking }: Rankin
                                             }}
                                         >
                                             <span>
-                                                {name}
+                                                <span
+                                                    className={styles.dot}
+                                                    title={category?.label ?? asset.category}
+                                                    style={{ backgroundColor: category?.color }}
+                                                />
+                                                <span>{asset.name}</span>
+                                                {showOwner && owner && (
+                                                    <span style={{ display: 'block' }}>
+                                                        <PersonBadge name={owner.name} />
+                                                    </span>
+                                                )}
                                                 {estimated && <small>Estimated</small>}
                                             </span>
                                             <span className={styles.axis} aria-hidden="true">
@@ -107,7 +120,7 @@ export default function Ranking({ report, persons, ranking, setRanking }: Rankin
                         </ol>
                     </>
                 )}
-            </section>
+            </ChartCard>
             {selected && (
                 <section
                     className={styles.detail}
@@ -117,8 +130,14 @@ export default function Ranking({ report, persons, ranking, setRanking }: Rankin
                 >
                     <div className={shared.row}>
                         <h2>{selected.name}</h2>
-                        <div className={shared.segmented}>
+                        {selectedOwner && (
+                            <Link to={generateAssetUrl(selectedOwner.name, selected.name)}>
+                                View asset details
+                            </Link>
+                        )}
+                        <div>
                             <button
+                                className={shared.action}
                                 onClick={() => {
                                     setAssetId(null);
                                     trigger.current?.focus();

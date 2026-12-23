@@ -27,7 +27,7 @@ test('Performance by Asset ranks both ways and opens the asset’s monthly heatm
             await seedSnapshot(request, token, id, { date: '2025-01-31', value: closing });
         }
         await page.goto('/insights');
-        await page.getByLabel('Portfolio owner', { exact: true }).selectOption(ownerId);
+        await page.getByTestId('filter-person-' + ownerId).click();
         await page.getByLabel('Period', { exact: true }).selectOption('2025-01');
         const panel = page.getByRole('region', { name: 'Performance by Asset' });
         const ranking = panel.getByRole('listitem');

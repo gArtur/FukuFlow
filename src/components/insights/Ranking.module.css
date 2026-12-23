@@ -66,3 +66,18 @@
         font-size: 0.77rem;
     }
 }
+.dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--text-secondary);
+    margin-right: 4px;
+}
+.asset > span:first-child {
+    padding-block: 5px;
+}
+.asset :global(.person-badge) {
+    max-width: 100%;
+    white-space: normal;
+}

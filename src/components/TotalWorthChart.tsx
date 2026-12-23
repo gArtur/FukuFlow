@@ -1,3 +1,5 @@
+import { chartTooltipColors } from './chartTooltip';
+import { ChartCard, MetricRow, SegmentedControl, ViewTabs } from './ChartControls';
 import { usePrivacy } from '../contexts/PrivacyContext';
 import { useSettings } from '../contexts/SettingsContext';
 import type { TimeRange } from '../types';
@@ -60,21 +62,7 @@ export default function TotalWorthChart({
               ? 'rgba(255,255,255,0.2)'
               : 'rgba(255,255,255,0.05)';
 
-    // Tooltip colors
-    const tooltipBg =
-        theme === 'light'
-            ? 'rgba(255, 255, 255, 0.95)'
-            : isHighContrast
-              ? '#000000'
-              : 'rgba(26, 26, 34, 0.95)';
-    const tooltipText = theme === 'light' ? '#111827' : isHighContrast ? '#ffffff' : '#fff';
-    const tooltipBorder =
-        theme === 'light'
-            ? 'rgba(0,0,0,0.1)'
-            : isHighContrast
-              ? '#ffffff'
-              : 'rgba(255,255,255,0.1)';
-
+    const { tooltipBg, tooltipBorder, tooltipText } = chartTooltipColors(theme);
     // Cleanup chart on unmount to prevent tooltip persistence
     useEffect(() => {
         const chart = chartRef.current;
@@ -346,27 +334,18 @@ export default function TotalWorthChart({
     };
 
     return (
-        <div className="chart-card total-worth-card" data-testid="total-worth-chart">
+        <ChartCard className="total-worth-card" testId="total-worth-chart">
             <div className="chart-header">
                 <div className="chart-header-left">
-                    <div className="view-toggle" role="group" aria-label="Chart view">
-                        <button
-                            className={`view-tab ${!isPerformance ? 'active' : ''}`}
-                            onClick={() => setView('totalWorth')}
-                            aria-pressed={!isPerformance}
-                            data-testid="view-total-worth"
-                        >
-                            Total Worth
-                        </button>
-                        <button
-                            className={`view-tab ${isPerformance ? 'active' : ''}`}
-                            onClick={() => setView('performance')}
-                            aria-pressed={isPerformance}
-                            data-testid="view-performance"
-                        >
-                            Performance
-                        </button>
-                    </div>
+                    <ViewTabs
+                        label="Chart view"
+                        options={['Total Worth', 'Performance'] as const}
+                        selected={isPerformance ? 'Performance' : 'Total Worth'}
+                        onSelect={v => setView(v === 'Performance' ? 'performance' : 'totalWorth')}
+                        optionId={v =>
+                            v === 'Performance' ? 'view-performance' : 'view-total-worth'
+                        }
+                    />
                     <div className="chart-value" data-testid="total-worth-value">
                         {formatAmount(currentValue)}
                     </div>
@@ -378,19 +357,14 @@ export default function TotalWorthChart({
                     </div>
                 </div>
                 <div className="chart-header-right">
-                    <div className="time-range-tabs" data-testid="time-range-tabs">
-                        {(['YTD', '1Y', '5Y', 'MAX', 'Custom'] as TimeRange[]).map(range => (
-                            <button
-                                key={range}
-                                className={`time-tab ${timeRange === range ? 'active' : ''}`}
-                                onClick={() => setTimeRange(range)}
-                                data-testid={`time-range-${range}`}
-                                aria-pressed={timeRange === range}
-                            >
-                                {range}
-                            </button>
-                        ))}
-                    </div>
+                    <SegmentedControl
+                        label="Time range"
+                        options={['YTD', '1Y', '5Y', 'MAX', 'Custom'] as TimeRange[]}
+                        selected={timeRange}
+                        onSelect={setTimeRange}
+                        testId="time-range-tabs"
+                        optionId={v => 'time-range-' + v}
+                    />
                     {timeRange === 'Custom' && (
                         <div className="custom-date-range">
                             <div className="date-input-group">
@@ -437,7 +411,7 @@ export default function TotalWorthChart({
                     </div>
                 )}
             </div>
-            <div className="chart-metrics-row" data-testid="chart-metrics-row">
+            <MetricRow testId="chart-metrics-row">
                 <div className="chart-metric">
                     <span
                         className="chart-metric-label"
@@ -481,7 +455,7 @@ export default function TotalWorthChart({
                             : `${calculateVolatilityFromHistory(history).toFixed(1)}%`}
                     </span>
                 </div>
-            </div>
-        </div>
+            </MetricRow>
+        </ChartCard>
     );
 }

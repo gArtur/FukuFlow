@@ -9,7 +9,7 @@ export function useReportFormat() {
     }
     function percent(n: number | null) {
         if (n === null) return '—';
-        return isHidden ? '••••' : (n > 0 ? '+' : '') + n.toFixed(2) + '%';
+        return (n > 0 ? '+' : '') + n.toFixed(2) + '%';
     }
     return { currency, isHidden, money, percent };
 }
