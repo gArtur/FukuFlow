@@ -2,7 +2,14 @@ import { useState, useMemo } from 'react';
 
 import type { Asset, Person } from '../../types';
 import { useSettings } from '../../contexts/SettingsContext';
-import { buildReport, currentPeriod, periodLabel, shiftPeriod, units } from '../../utils/insights';
+import {
+    createReportLookup,
+    reportDate,
+    currentPeriod,
+    periodLabel,
+    shiftPeriod,
+    units,
+} from '../../utils/insights';
 import { useReportFormat } from './useReportFormat';
 import ReportSettings from './ReportSettings';
 import { loadPreferences, type Preferences } from './preferences';
@@ -22,7 +29,11 @@ export default function Insights({ assets, persons }: { assets: Asset[]; persons
         preferences;
     const current = currentPeriod(unit);
     const periods = useMemo(() => {
-        let earliest = shiftPeriod(current, -12, unit);
+        let earliest = shiftPeriod(
+            current,
+            -Math.max(12, range, Math.min(preferences.offset, 24)),
+            unit
+        );
         for (const asset of assets)
             for (const entry of asset.valueHistory) {
                 const month = entry.date.slice(0, 7);
@@ -31,7 +42,7 @@ export default function Insights({ assets, persons }: { assets: Asset[]; persons
         const list = [];
         for (let p = current; p >= earliest; p = shiftPeriod(p, -1, unit)) list.push(p);
         return list;
-    }, [assets, current, unit]);
+    }, [assets, current, unit, range, preferences.offset]);
 
     const period = periods[preferences.offset] ?? periods[1];
     function update(changes: Partial<Preferences>) {
@@ -44,10 +55,12 @@ export default function Insights({ assets, persons }: { assets: Asset[]; persons
         () => assets.filter(a => personId === 'all' || a.ownerId === personId),
         [assets, personId]
     );
-    const report = useMemo(
-        () => buildReport(scopedAssets, period, unit),
-        [scopedAssets, period, unit]
+    const today = reportDate();
+    const reportFor = useMemo(
+        () => createReportLookup(scopedAssets, unit, today),
+        [scopedAssets, unit, today]
     );
+    const report = reportFor(period);
     const tone = (n: number | null) => (!n ? undefined : n > 0 ? styles.positive : styles.negative);
 
     return (
@@ -192,22 +205,23 @@ export default function Insights({ assets, persons }: { assets: Asset[]; persons
                 {compare && (
                     <Compare
                         key={unit + period}
-                        assets={scopedAssets}
+                        reportFor={reportFor}
                         report={report}
                         periods={periods}
                     />
                 )}
-                <KeyInsights report={report} assets={scopedAssets} limit={limit} />
+                <KeyInsights report={report} reportFor={reportFor} limit={limit} />
             </section>
             <div className={styles.explore}>
                 <Trends
+                    personId={personId}
                     view={view}
                     setView={value => update({ view: value })}
                     metric={metric}
                     setMetric={value => update({ metric: value })}
                     pair={pair}
                     setPair={value => update({ pair: value })}
-                    assets={scopedAssets}
+                    reportFor={reportFor}
                     period={period}
                     periods={periods}
                     unit={unit}

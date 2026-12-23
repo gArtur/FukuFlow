@@ -1,8 +1,7 @@
 import { useMemo, useState, useRef, useLayoutEffect } from 'react';
-import { buildReport, periodLabel, type Unit, type Report } from '../../utils/insights';
+import { periodLabel, type Unit, type Report } from '../../utils/insights';
 import { Link } from 'react-router-dom';
 import { subPeriodReturn } from '../../utils/subPeriodReturn';
-import type { Asset } from '../../types';
 import { useReportFormat } from './useReportFormat';
 import styles from './Insights.module.css';
 import chart from './Trends.module.css';
@@ -20,7 +19,8 @@ export type HistoryView = (typeof views)[number];
 interface Props {
     view: HistoryView;
     setView: (view: HistoryView) => void;
-    assets: Asset[];
+    reportFor: (period: string) => Report;
+    personId: string;
     period: string;
     periods: string[];
     unit: Unit;
@@ -36,7 +36,8 @@ interface Props {
 export default function Trends({
     view,
     setView,
-    assets,
+    reportFor,
+    personId,
     period,
     periods,
     unit,
@@ -58,8 +59,8 @@ export default function Trends({
     );
     const reports = useMemo(() => {
         const keys = range ? periods.slice(start, start + range) : periods;
-        return keys.map(key => buildReport(assets, key, unit)).reverse();
-    }, [assets, periods, range, start, unit]);
+        return keys.map(reportFor).reverse();
+    }, [reportFor, periods, range, start]);
     function pick(key: string) {
         setEnd(periods[start]);
         select(key);
@@ -80,7 +81,9 @@ export default function Trends({
                 {view === 'Heatmap' && (
                     <>
                         <small>Sub-period Return</small>
-                        <Link to="/heatmap">Portfolio Heatmap</Link>
+                        <Link to="/heatmap" state={{ personId }}>
+                            Portfolio Heatmap
+                        </Link>
                     </>
                 )}
                 {view === 'Chart' && (
@@ -146,18 +149,23 @@ function TrendChart({
     pair,
     metric,
 }: Pick<Props, 'period' | 'select' | 'pair' | 'metric'> & { reports: Report[] }) {
-    const { money, percent, isHidden } = useReportFormat();
+    const { money, percent } = useReportFormat();
     const selected = useRef<HTMLButtonElement>(null);
     useLayoutEffect(() => {
         const button = selected.current;
         const scroller = button?.parentElement;
         if (!button || !scroller) return;
-        if (button.offsetLeft < scroller.scrollLeft) scroller.scrollLeft = button.offsetLeft;
-        else if (
-            button.offsetLeft + button.offsetWidth >
-            scroller.scrollLeft + scroller.clientWidth
-        )
-            scroller.scrollLeft = button.offsetLeft + button.offsetWidth - scroller.clientWidth;
+        const revealSelection = () => {
+            const right = button.offsetLeft + button.offsetWidth;
+            if (button.offsetLeft < scroller.scrollLeft) scroller.scrollLeft = button.offsetLeft;
+            else if (right > scroller.scrollLeft + scroller.clientWidth)
+                scroller.scrollLeft = right - scroller.clientWidth;
+        };
+        revealSelection();
+        if (typeof ResizeObserver === 'undefined') return;
+        const observer = new ResizeObserver(revealSelection);
+        observer.observe(scroller);
+        return () => observer.disconnect();
     }, [period, reports]);
     const series: Metric[] = pair ? ['net', 'result'] : [metric];
     const columns = reports.map(r => {
@@ -196,7 +204,7 @@ function TrendChart({
         columns.reduce((m, c) => Math.max(m, ...c.bars.map(b => Math.abs(b.value ?? 0))), 0) || 1;
     return (
         <>
-            {pair && !isHidden && (
+            {pair && (
                 <small className={chart.legend}>
                     <span>Net Investment Changes</span>
                     <span>Investment result</span>
@@ -213,29 +221,27 @@ function TrendChart({
                         onClick={() => select(c.key)}
                     >
                         <span className={chart.area}>
-                            {isHidden
-                                ? '••'
-                                : !c.bars.length || c.bars.every(b => b.value === null)
-                                  ? '—'
-                                  : c.bars.map(({ key, value }) => (
-                                        <span
-                                            key={key}
-                                            className={
-                                                key === 'net' && pair
-                                                    ? chart.flow
-                                                    : (value ?? 0) < 0
-                                                      ? chart.loss
-                                                      : chart.gain
-                                            }
-                                            style={{
-                                                height: (Math.abs(value ?? 0) / max) * 48 + '%',
-                                                transform:
-                                                    (value ?? 0) < 0
-                                                        ? 'translateY(50%)'
-                                                        : 'translateY(-50%)',
-                                            }}
-                                        />
-                                    ))}
+                            {!c.bars.length || c.bars.every(b => b.value === null)
+                                ? '—'
+                                : c.bars.map(({ key, value }) => (
+                                      <span
+                                          key={key}
+                                          className={
+                                              key === 'net' && pair
+                                                  ? chart.flow
+                                                  : (value ?? 0) < 0
+                                                    ? chart.loss
+                                                    : chart.gain
+                                          }
+                                          style={{
+                                              height: (Math.abs(value ?? 0) / max) * 48 + '%',
+                                              transform:
+                                                  (value ?? 0) < 0
+                                                      ? 'translateY(50%)'
+                                                      : 'translateY(-50%)',
+                                          }}
+                                      />
+                                  ))}
                         </span>
                         {c.short}
                         {c.provisional ? '*' : ''}
@@ -294,12 +300,12 @@ function HistoryTable({ reports, period, select }: HistoryProps) {
 }
 
 function HistoryHeatmap({ reports, period, select }: HistoryProps) {
-    const { percent, isHidden } = useReportFormat();
+    const { percent } = useReportFormat();
     return (
         <div className={chart.heat}>
             {reports.map(r => {
                 const value =
-                    r.measured && r.opening + r.net > 0
+                    r.periodReturn !== null
                         ? subPeriodReturn(r.opening, r.closing, r.net).returnPercent
                         : null;
                 return (
@@ -307,9 +313,7 @@ function HistoryHeatmap({ reports, period, select }: HistoryProps) {
                         key={r.period}
                         aria-pressed={r.period === period}
                         onClick={() => select(r.period)}
-                        className={
-                            isHidden || !value ? undefined : value > 0 ? chart.up : chart.down
-                        }
+                        className={!value ? undefined : value > 0 ? chart.up : chart.down}
                     >
                         {periodLabel(r.period, r.unit)}
                         {r.provisional ? ' *' : ''}

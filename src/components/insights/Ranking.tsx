@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import type { Report } from '../../utils/insights';
+import { rankAssets, type Report } from '../../utils/insights';
 import type { Person } from '../../types';
 import AssetHeatmap from '../AssetHeatmap';
 import { useReportFormat } from './useReportFormat';
@@ -28,9 +28,10 @@ export default function Ranking({ report, persons, ranking, setRanking }: Rankin
     }, [selected]);
 
     const monetary = ranking === 'currency';
-    const rows = report.assets
-        .map(row => ({ ...row, amount: monetary ? row.result : row.periodReturn }))
-        .sort((a, b) => (b.amount ?? -Infinity) - (a.amount ?? -Infinity));
+    const rows = rankAssets(report.assets, monetary ? 'result' : 'periodReturn').map(row => ({
+        ...row,
+        amount: monetary ? row.result : row.periodReturn,
+    }));
     const max = Math.max(0, ...rows.map(row => Math.abs(row.amount ?? 0))) || 1;
     const names = rows.map(row => row.asset.name);
 

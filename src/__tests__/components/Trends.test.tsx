@@ -85,3 +85,14 @@ it('links the table to the month picker and preserves the selected range', () =>
     fireEvent.click(trends.getByRole('button', { name: 'Chart' }));
     expect(trends.getByLabelText('History')).toHaveValue('6');
 });
+
+it('shows all 24 periods even before the first valuation', () => {
+    render(
+        <MemoryRouter>
+            <Insights assets={[]} persons={[]} />
+        </MemoryRouter>
+    );
+    const trends = within(screen.getByRole('region', { name: 'Trends' }));
+    fireEvent.change(trends.getByLabelText('History'), { target: { value: '24' } });
+    expect(trends.getAllByRole('button', { name: /No history/ })).toHaveLength(24);
+});

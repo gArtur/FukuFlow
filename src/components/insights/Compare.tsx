@@ -1,23 +1,22 @@
 import { useState } from 'react';
-import type { Asset } from '../../types';
-import { buildReport, periodLabel, shiftPeriod, type Report } from '../../utils/insights';
+import { periodLabel, shiftPeriod, type Report } from '../../utils/insights';
 import { useReportFormat } from './useReportFormat';
 import styles from './Compare.module.css';
 
 interface CompareProps {
-    assets: Asset[];
+    reportFor: (period: string) => Report;
     report: Report;
     periods: string[];
 }
 
-export default function Compare({ assets, report, periods }: CompareProps) {
+export default function Compare({ reportFor, report, periods }: CompareProps) {
     const { unit, period } = report;
     const { money, percent } = useReportFormat();
     const previous = shiftPeriod(period, -1, unit);
     const [selected, setSelected] = useState(previous);
     const options = periods.filter(p => p !== period);
     if (!options.includes(previous)) options.push(previous);
-    const comparison = buildReport(assets, selected, unit);
+    const comparison = reportFor(selected);
     const columns = [report, comparison];
     const rows = [
         ['Net Investment Changes', (r: Report) => money(r.net, true)],
