@@ -5,16 +5,18 @@ import { useReportFormat } from './useReportFormat';
 import styles from './Compare.module.css';
 
 interface CompareProps {
+    visible: boolean;
     reportFor: (period: string) => Report;
     report: Report;
     periods: string[];
 }
 
-export default function Compare({ reportFor, report, periods }: CompareProps) {
+export default function Compare({ visible, reportFor, report, periods }: CompareProps) {
     const { unit, period } = report;
     const { money, percent } = useReportFormat();
     const previous = shiftPeriod(period, -1, unit);
     const [pinned, setPinned] = useState<string | null>(null);
+    if (!visible) return null;
     const selected = pinned && pinned !== period ? pinned : previous;
     const options = periods.filter(p => p !== period);
     if (!options.includes(previous)) options.push(previous);

@@ -1,3 +1,4 @@
+import styles from './Insights.module.css';
 import { useSettings } from '../../contexts/SettingsContext';
 import { usePrivacy } from '../../contexts/PrivacyContext';
 
@@ -11,5 +12,6 @@ export function useReportFormat() {
         if (n === null) return '—';
         return (n > 0 ? '+' : '') + n.toFixed(2) + '%';
     }
-    return { currency, isHidden, money, percent };
+    const tone = (n: number | null) => (!n ? undefined : n > 0 ? styles.positive : styles.negative);
+    return { currency, isHidden, money, percent, tone };
 }

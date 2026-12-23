@@ -158,3 +158,13 @@
         padding-inline: 3px;
     }
 }
+
+.summary > .row:first-child > div:first-child {
+    margin-bottom: 0;
+}
+@media (max-width: 640px) {
+    .report .stats > div:nth-child(even) {
+        border-right: none;
+        padding-right: 0;
+    }
+}

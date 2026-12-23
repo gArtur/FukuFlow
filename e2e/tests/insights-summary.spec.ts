@@ -35,7 +35,8 @@ test('Insights reconciles a selected owner’s month and moves across a year bou
         const time = await page.getByTestId('time-range-YTD').evaluate(size);
         await page.getByTitle('Insights', { exact: true }).click();
         await expect(owner).toHaveAttribute('aria-pressed', 'true');
-        expect(await owner.boundingBox()).toEqual(filter);
+        await expect(page.getByRole('region', { name: 'Summary' })).toBeVisible();
+        await expect.poll(() => owner.boundingBox()).toEqual(filter);
         expect(
             await page.getByRole('button', { name: 'Summary', exact: true }).evaluate(size)
         ).toEqual(view);

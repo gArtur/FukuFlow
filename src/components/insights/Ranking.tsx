@@ -22,15 +22,17 @@ interface RankingProps {
 
 export default function Ranking({ showOwner, report, persons, ranking, setRanking }: RankingProps) {
     const { categories = [] } = useSettings();
-    const { money, percent, currency } = useReportFormat();
+    const { money, percent, currency, tone } = useReportFormat();
     const [assetId, setAssetId] = useState<string | null>(null);
     const detail = useRef<HTMLElement>(null);
+    const pendingFocus = useRef(false);
     const trigger = useRef<HTMLButtonElement>(null);
     const selected = report.assets.find(row => row.asset.id === assetId)?.asset;
     const selectedOwner = persons.find(p => p.id === selected?.ownerId);
     const selectedId = selected?.id;
     useEffect(() => {
-        if (selectedId) {
+        if (selectedId && pendingFocus.current) {
+            pendingFocus.current = false;
             detail.current?.focus({ preventScroll: true });
             const rect = detail.current?.getBoundingClientRect();
             if (rect && (rect.top < 0 || rect.bottom > window.innerHeight))
@@ -67,12 +69,7 @@ export default function Ranking({ showOwner, report, persons, ranking, setRankin
                                 const category = categories.find(c => c.key === asset.category);
                                 const owner = persons.find(person => person.id === asset.ownerId);
                                 const value = amount ?? 0;
-                                const tone =
-                                    value === 0
-                                        ? undefined
-                                        : value > 0
-                                          ? shared.positive
-                                          : shared.negative;
+
                                 return (
                                     <li key={asset.id}>
                                         <button
@@ -80,6 +77,7 @@ export default function Ranking({ showOwner, report, persons, ranking, setRankin
                                             aria-expanded={assetId === asset.id}
                                             onClick={event => {
                                                 trigger.current = event.currentTarget;
+                                                pendingFocus.current = assetId !== asset.id;
                                                 setAssetId(asset.id === assetId ? null : asset.id);
                                             }}
                                         >
@@ -91,7 +89,7 @@ export default function Ranking({ showOwner, report, persons, ranking, setRankin
                                                 />
                                                 <span>{asset.name}</span>
                                                 {showOwner && owner && (
-                                                    <span style={{ display: 'block' }}>
+                                                    <span className={styles.owner}>
                                                         <PersonBadge name={owner.name} />
                                                     </span>
                                                 )}
@@ -110,7 +108,7 @@ export default function Ranking({ showOwner, report, persons, ranking, setRankin
                                                     }}
                                                 />
                                             </span>
-                                            <strong className={tone}>
+                                            <strong className={tone(value)}>
                                                 {monetary ? money(result, true) : percent(amount)}
                                             </strong>
                                         </button>

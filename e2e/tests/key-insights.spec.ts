@@ -8,7 +8,7 @@ import {
     deleteAsset,
 } from '../helpers/seed';
 
-test('Key Insights uses the selected owner and hides conclusions in Privacy', async ({
+test('Key Insights uses the selected owner and retains percentages in Privacy', async ({
     authedPage: page,
     request,
 }) => {
@@ -32,8 +32,7 @@ test('Key Insights uses the selected owner and hides conclusions in Privacy', as
         const notes = page.getByRole('region', { name: 'Key Insights' });
         await expect(notes).toContainText('75% of growth');
         await page.getByTitle('Hide amounts', { exact: true }).click();
-        await expect(notes).toContainText('Privacy');
-        await expect(notes).not.toContainText(/[%0-9]/);
+        await expect(notes).toContainText('75% of growth');
         await page.getByTitle('Show amounts', { exact: true }).click();
         await page.getByLabel('Period', { exact: true }).selectOption('2025-02');
         await expect(notes).toContainText('Snapshot');

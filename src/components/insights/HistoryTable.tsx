@@ -1,3 +1,4 @@
+import { cx } from '../../utils/cx';
 import { Fragment, useState } from 'react';
 import { periodLabel, type Report } from '../../utils/insights';
 import { useReportFormat } from './useReportFormat';
@@ -21,7 +22,7 @@ export default function HistoryTable({
     period: string;
     select: (key: string) => void;
 }) {
-    const { money, percent } = useReportFormat();
+    const { money, percent, tone } = useReportFormat();
     const [sort, setSort] = useState<{ key: Column; desc: boolean }>({ key: 'period', desc: true });
     const [expanded, setExpanded] = useState<string | null>(null);
     const rows = [...reports].sort((a, b) => {
@@ -33,7 +34,7 @@ export default function HistoryTable({
         if (y === null) return -1;
         return (x < y ? -1 : 1) * (sort.desc ? -1 : 1);
     });
-    const tone = (n: number | null) => (!n ? undefined : n > 0 ? styles.positive : styles.negative);
+
     return (
         <div className={chart.tableWrap}>
             <table>
@@ -94,7 +95,7 @@ export default function HistoryTable({
                                 </th>
                                 {r.measured ? (
                                     <>
-                                        <td className={chart.secondary + ' ' + styles.flow}>
+                                        <td className={cx(chart.secondary, styles.flow)}>
                                             {money(r.net, true)}
                                         </td>
                                         <td className={tone(r.result)}>{money(r.result, true)}</td>

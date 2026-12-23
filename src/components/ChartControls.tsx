@@ -1,3 +1,4 @@
+import { cx } from '../utils/cx';
 import type { ReactNode } from 'react';
 
 interface ChoiceProps<T extends string> {
@@ -31,9 +32,7 @@ function Choices<T extends string>({
                     key={value}
                     data-testid={optionId?.(value)}
                     aria-pressed={selected === value}
-                    className={
-                        (view ? 'view-tab' : 'time-tab') + (selected === value ? ' active' : '')
-                    }
+                    className={cx(view ? 'view-tab' : 'time-tab', selected === value && 'active')}
                     onClick={() => onSelect(value)}
                 >
                     {value}
@@ -61,14 +60,14 @@ export function ChartCard({
 }: BlockProps & { label?: string }) {
     const Element = label ? 'section' : 'div';
     return (
-        <Element aria-label={label} className={'chart-card ' + className} data-testid={testId}>
+        <Element aria-label={label} className={cx('chart-card', className)} data-testid={testId}>
             {children}
         </Element>
     );
 }
 export function MetricRow({ children, className = '', testId }: BlockProps) {
     return (
-        <div className={'chart-metrics-row ' + className} data-testid={testId}>
+        <div className={cx('chart-metrics-row', className)} data-testid={testId}>
             {children}
         </div>
     );

@@ -144,14 +144,13 @@ function TrendChart({
     const { tooltipBg, tooltipBorder, tooltipText } = chartTooltipColors(theme);
     const [hover, setHover] = useState<{ period: string; x: number } | null>(null);
     const active = reports.find(r => r.period === hover?.period);
+    const container = useRef<HTMLDivElement>(null);
     function reveal(button: HTMLButtonElement, key: string) {
+        if (!container.current) return;
         const rect = button.getBoundingClientRect();
         setHover({
             period: key,
-            x:
-                rect.left +
-                rect.width / 2 -
-                button.parentElement!.parentElement!.getBoundingClientRect().left,
+            x: rect.left + rect.width / 2 - container.current.getBoundingClientRect().left,
         });
     }
     const selected = useRef<HTMLButtonElement>(null);
@@ -214,7 +213,7 @@ function TrendChart({
                     <span>Investment result</span>
                 </small>
             )}
-            <div className={chart.chart} onMouseLeave={() => setHover(null)}>
+            <div ref={container} className={chart.chart} onMouseLeave={() => setHover(null)}>
                 <div className={chart.axis} aria-hidden="true">
                     {[1, 0.5, 0, -0.5, -1].map(n => (
                         <span key={n} style={{ top: 50 - 48 * n + '%' }}>
@@ -270,8 +269,10 @@ function TrendChart({
                                           />
                                       ))}
                             </span>
-                            {c.short}
-                            {c.provisional ? '*' : ''}
+                            <span>
+                                {c.short}
+                                {c.provisional ? '*' : ''}
+                            </span>
                         </button>
                     ))}
                 </div>

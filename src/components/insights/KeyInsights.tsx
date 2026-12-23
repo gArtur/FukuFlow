@@ -178,14 +178,9 @@ function observations(
 }
 
 export default function KeyInsights({ report, reportFor, limit }: Props) {
-    const { money, isHidden } = useReportFormat();
-    const history = useMemo(
-        () => (isHidden ? [] : historyBefore(report, reportFor)),
-        [report, reportFor, isHidden]
-    );
-    const notes = isHidden
-        ? ['Insights are hidden while Privacy is on.']
-        : observations(report, history, money);
+    const { money } = useReportFormat();
+    const history = useMemo(() => historyBefore(report, reportFor), [report, reportFor]);
+    const notes = observations(report, history, money);
     return (
         <section className={styles.notes} aria-label="Key Insights">
             <h2>Key Insights</h2>

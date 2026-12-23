@@ -1,5 +1,8 @@
 import type { Person } from '../types';
 
+export type OwnerSelection =
+    | { owner: string; onOwner: (id: string) => void }
+    | { owner?: never; onOwner?: never };
 interface FamilyFilterProps {
     persons: Person[];
     selected: string; // 'all' or person ID

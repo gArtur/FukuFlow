@@ -1,9 +1,10 @@
+import { cx } from '../../utils/cx';
 import { ChartCard, MetricRow, SegmentedControl, ViewTabs } from '../ChartControls';
 import ValuationStatus from './ValuationStatus';
 import { useState, useMemo } from 'react';
 
 import type { Asset, Person } from '../../types';
-import FamilyFilter from '../FamilyFilter';
+import FamilyFilter, { type OwnerSelection } from '../FamilyFilter';
 import {
     createReportLookup,
     reportDate,
@@ -30,12 +31,10 @@ export default function Insights({
 }: {
     assets: Asset[];
     persons: Person[];
-    owner?: string;
-    onOwner?: (id: string) => void;
-}) {
+} & OwnerSelection) {
     const [localOwner, setLocalOwner] = useState('all');
     const personId = owner ?? localOwner;
-    const { money, percent } = useReportFormat();
+    const { money, percent, tone } = useReportFormat();
     const [settingsOpen, setSettingsOpen] = useState(false);
     const [preferences, setPreferences] = useState(loadPreferences);
     const { display, compare, unit, view, metric, ranking, pair, range, limit } = preferences;
@@ -73,7 +72,6 @@ export default function Insights({
         [scopedAssets, unit, today]
     );
     const report = reportFor(period);
-    const tone = (n: number | null) => (!n ? undefined : n > 0 ? styles.positive : styles.negative);
 
     return (
         <div className={styles.report}>
@@ -172,10 +170,10 @@ export default function Insights({
                             {money(report.change, true)}
                         </div>
                         <div
-                            className={
-                                'chart-change ' +
-                                ((report.periodReturn ?? 0) < 0 ? 'negative' : 'positive')
-                            }
+                            className={cx(
+                                'chart-change',
+                                (report.periodReturn ?? 0) < 0 ? 'negative' : 'positive'
+                            )}
                         >
                             <span className="chart-change-percent">
                                 {percent(report.periodReturn)}
@@ -196,7 +194,7 @@ export default function Insights({
                                 ).map(([label, value, color]) => (
                                     <div key={label} className="chart-metric">
                                         <span className="chart-metric-label">{label}</span>
-                                        <span className={'chart-metric-value ' + (color ?? '')}>
+                                        <span className={cx('chart-metric-value', color)}>
                                             {money(
                                                 value,
                                                 label === 'Net Changes' || label === 'Gain/Loss'
@@ -208,12 +206,16 @@ export default function Insights({
                         )}
                     </>
                 )}
-                {compare && (
-                    <Compare key={unit} reportFor={reportFor} report={report} periods={periods} />
-                )}
+                <Compare
+                    visible={compare}
+                    key={unit}
+                    reportFor={reportFor}
+                    report={report}
+                    periods={periods}
+                />
                 <KeyInsights report={report} reportFor={reportFor} limit={limit} />
             </ChartCard>
-            <div className={'charts-row ' + styles.explore}>
+            <div className={cx('charts-row', styles.explore)}>
                 <Trends
                     view={view}
                     setView={value => update({ view: value })}
@@ -230,6 +232,7 @@ export default function Insights({
                     setRange={value => update({ range: value })}
                 />
                 <Ranking
+                    key={personId}
                     showOwner={personId === 'all'}
                     report={report}
                     ranking={ranking}
