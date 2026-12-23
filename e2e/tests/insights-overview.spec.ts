@@ -96,12 +96,25 @@ for (const theme of ['dark', 'light', 'high-contrast']) {
                 await view('24');
                 const table = trends.getByRole('table');
                 await expect(table).toBeVisible();
-                expect(
-                    await table.evaluate(
-                        el =>
-                            el.getBoundingClientRect().height <= el.parentElement!.clientHeight + 1
-                    )
-                ).toBe(true);
+                for (const width of [1440, 320]) {
+                    await page.setViewportSize({ width, height: 720 });
+                    const bounds = await table.boundingBox();
+                    const panel = await trends.boundingBox();
+                    if (!bounds || !panel) throw Error('Missing history table');
+                    expect(bounds.y + bounds.height).toBeLessThanOrEqual(
+                        panel.y + panel.height + 1
+                    );
+                    expect(bounds.width).toBeLessThanOrEqual(panel.width + 1);
+                    if (width === 1440) {
+                        await table.evaluate(el =>
+                            window.scrollBy(0, el.getBoundingClientRect().top + 100)
+                        );
+                        const heading = await table.getByRole('columnheader').first().boundingBox();
+                        const banner = await page.getByRole('banner').boundingBox();
+                        if (!heading || !banner) throw Error('Missing sticky heading');
+                        expect(heading.y).toBeCloseTo(banner.y + banner.height, 0);
+                    }
+                }
                 await trends.getByRole('button', { name: 'More metrics' }).first().click();
                 await expect(
                     trends.getByRole('cell', { name: /Net changes.*Total change/ })

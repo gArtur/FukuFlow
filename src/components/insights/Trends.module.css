@@ -104,9 +104,14 @@
     background: var(--bg-card);
     border-right: 1px solid var(--border-color);
 }
-.tableWrap thead th {
-    background: var(--bg-card);
-    color: var(--text-secondary);
+/* On narrow phones the app header can wrap onto two lines. */
+@media (min-width: 481px) {
+    .tableWrap thead th {
+        position: sticky;
+        /* Header padding, navigation button and bottom border. */
+        top: calc(2 * var(--space-md) + 36px + 1px);
+        z-index: 1;
+    }
 }
 .tableWrap td,
 .tableWrap button {
@@ -218,6 +223,8 @@
     display: none;
 }
 .tableWrap thead th {
+    background: var(--bg-card);
+    color: var(--text-secondary);
     font-weight: 500;
     font-size: 12px;
 }
