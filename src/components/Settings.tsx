@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useSettings } from '../contexts/SettingsContext';
 import type { Person, Asset } from '../types';
 import { cx } from '../utils';
@@ -78,7 +78,13 @@ export default function Settings({
     const [activeSection, setActiveSection] = useState<string>('general');
 
     // Highlight the section at the sticky header, even when several sections fit.
-    const sectionOffset = 100;
+    const sidebar = useRef<HTMLElement>(null);
+    const requestedSection = useRef<HTMLElement | null>(null);
+    function sectionOffset() {
+        return window.matchMedia('(max-width: 768px)').matches
+            ? 92 + (sidebar.current?.offsetHeight ?? 0)
+            : 100;
+    }
     useEffect(() => {
         const sections = Array.from(
             document.querySelectorAll<HTMLElement>(`.${styles.settingsSection}`)
@@ -86,11 +92,18 @@ export default function Settings({
         function syncSection() {
             const bottom =
                 window.scrollY > 0 &&
-                window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1;
+                window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 3;
+            const target = requestedSection.current;
+            const offset = sectionOffset();
+            // The final sections can share the same scroll position. Honor an explicit jump.
+            if (bottom && target && target.getBoundingClientRect().top >= offset - 3) {
+                setActiveSection(target.id);
+                return;
+            }
             const visible = bottom
                 ? sections.at(-1)
                 : sections
-                      .filter(section => section.getBoundingClientRect().top <= sectionOffset + 1)
+                      .filter(section => section.getBoundingClientRect().top <= offset + 3)
                       .at(-1);
             setActiveSection(visible?.id ?? 'general');
         }
@@ -106,8 +119,8 @@ export default function Settings({
     const scrollToSection = (id: string) => {
         const element = document.getElementById(id);
         if (element) {
-            // Offset for sticky header if needed, though scrollIntoView usually handles it
-            const y = element.getBoundingClientRect().top + window.pageYOffset - sectionOffset;
+            requestedSection.current = element;
+            const y = element.getBoundingClientRect().top + window.scrollY - sectionOffset();
             window.scrollTo({
                 top: y,
                 behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -134,7 +147,11 @@ export default function Settings({
         <div className="dashboard-container">
             <div className={styles.settingsLayout}>
                 {/* Sidebar Navigation */}
-                <nav className={styles.settingsSidebar}>
+                <nav
+                    ref={sidebar}
+                    aria-label="Settings sections"
+                    className={styles.settingsSidebar}
+                >
                     <button
                         className={cx(
                             styles.settingsTab,

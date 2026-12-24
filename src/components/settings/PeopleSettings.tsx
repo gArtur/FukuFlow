@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import type { Person, Asset } from '../../types';
+import AssetCount from './AssetCount';
+import PersonBadge from '../PersonBadge';
 import { cx } from '../../utils';
 import styles from './Settings.module.css';
 
@@ -206,13 +208,16 @@ export default function PeopleSettings({
 
         if (draggedIndex === -1 || targetIndex === -1) return;
 
+        await movePerson(draggedIndex, targetIndex);
+        setDraggedId(null);
+    };
+    const movePerson = async (draggedIndex: number, targetIndex: number) => {
         const newPersons = [...persons];
         const [movedPerson] = newPersons.splice(draggedIndex, 1);
         newPersons.splice(targetIndex, 0, movedPerson);
 
         const newOrderIds = newPersons.map(p => p.id);
         await onReorderPersons(newOrderIds);
-        setDraggedId(null);
     };
 
     const handleDragEnd = () => {
@@ -225,7 +230,9 @@ export default function PeopleSettings({
             <div className={styles.sectionHeader}>
                 <div className={styles.sectionHeaderLeft}>
                     <h2 className={styles.sectionTitle}>People</h2>
-                    <span className={styles.sectionCount}>{persons.length} people</span>
+                    <span className={styles.sectionCount}>
+                        {persons.length} {persons.length === 1 ? 'person' : 'people'}
+                    </span>
                 </div>
                 <button
                     className="add-asset-btn-inline"
@@ -243,8 +250,11 @@ export default function PeopleSettings({
                     </div>
                     <div className={styles.addPersonFormRow}>
                         <div className={styles.inputGroup}>
-                            <label className={styles.inputLabelSm}>NAME</label>
+                            <label className={styles.inputLabelSm} htmlFor="person-name">
+                                Name
+                            </label>
                             <input
+                                id="person-name"
                                 value={addPersonValue}
                                 onChange={e => setAddPersonValue(e.target.value)}
                                 placeholder="e.g. John Doe"
@@ -270,11 +280,12 @@ export default function PeopleSettings({
             )}
 
             <div className={styles.settingsItemsGrid}>
-                {persons.map(person => (
+                {persons.map((person, index) => (
                     <div
                         key={person.id}
                         className={cx(
                             styles.itemCard,
+                            styles.personCard,
                             draggedId === person.id && styles.dragging,
                             dragOverId === person.id && styles.dragOver
                         )}
@@ -289,6 +300,7 @@ export default function PeopleSettings({
                         {editingPerson === person.id ? (
                             <div className={styles.editPersonInline}>
                                 <input
+                                    aria-label="Person name"
                                     value={editPersonValue}
                                     onChange={e => setEditPersonValue(e.target.value)}
                                     className={styles.inputDark}
@@ -302,12 +314,14 @@ export default function PeopleSettings({
                                 <div className={styles.editActions}>
                                     <button
                                         onClick={handleUpdatePerson}
+                                        aria-label="Save name"
                                         className={styles.btnIconCheck}
                                     >
                                         ✓
                                     </button>
                                     <button
                                         onClick={() => setEditingPerson(null)}
+                                        aria-label="Cancel edit"
                                         className={styles.btnIconCross}
                                     >
                                         ✕
@@ -319,16 +333,52 @@ export default function PeopleSettings({
                                 <div className={styles.dragHandle} title="Drag to reorder">
                                     <DragIcon />
                                 </div>
-                                <div className={styles.itemCardLeft}>
-                                    <div className={styles.personAvatar}>
-                                        {person.name.charAt(0).toUpperCase()}
-                                    </div>
-                                </div>
                                 <div className={styles.itemCardInfo}>
-                                    <span className={styles.itemName}>{person.name}</span>
+                                    <PersonBadge name={person.name} className={styles.owner} />
+                                    <AssetCount
+                                        count={
+                                            assets.filter(asset => asset.ownerId === person.id)
+                                                .length
+                                        }
+                                    />
                                 </div>
-
                                 <div className={styles.itemCardActions}>
+                                    <div className={styles.moveButtons}>
+                                        {([-1, 1] as const).map(step => (
+                                            <button
+                                                key={step}
+                                                type="button"
+                                                className={styles.actionIconBtn}
+                                                aria-label={
+                                                    (step < 0 ? 'Move up ' : 'Move down ') +
+                                                    person.name
+                                                }
+                                                title={step < 0 ? 'Move up' : 'Move down'}
+                                                disabled={!persons[index + step]}
+                                                onClick={() => movePerson(index, index + step)}
+                                            >
+                                                <svg
+                                                    width="16"
+                                                    height="16"
+                                                    viewBox="0 0 24 24"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    strokeWidth="2"
+                                                    strokeLinecap="round"
+                                                    strokeLinejoin="round"
+                                                    aria-hidden="true"
+                                                >
+                                                    <path
+                                                        d={
+                                                            step < 0
+                                                                ? 'M5 15l7-7 7 7'
+                                                                : 'M5 9l7 7 7-7'
+                                                        }
+                                                    />
+                                                </svg>
+                                            </button>
+                                        ))}
+                                    </div>
                                     <div className={styles.actionButtonsRow}>
                                         <button
                                             onClick={() => {
@@ -337,6 +387,7 @@ export default function PeopleSettings({
                                             }}
                                             className={styles.actionIconBtn}
                                             title="Edit"
+                                            aria-label={'Edit ' + person.name}
                                         >
                                             <EditIcon />
                                         </button>
@@ -344,6 +395,7 @@ export default function PeopleSettings({
                                             onClick={() => handleDeletePersonClick(person.id)}
                                             className={cx(styles.actionIconBtn, styles.delete)}
                                             title="Delete"
+                                            aria-label={'Delete ' + person.name}
                                             data-testid="person-delete-btn"
                                         >
                                             <DeleteIcon />
