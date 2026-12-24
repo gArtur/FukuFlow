@@ -4,13 +4,11 @@
 .list {
     list-style: none;
     padding: 0;
-    margin-top: var(--space-md);
+    margin-block: var(--space-sm);
 }
-@media (min-width: 1024px) {
-    .list {
-        max-height: 360px;
-        overflow-y: auto;
-    }
+.scope {
+    display: block;
+    margin-top: var(--space-xs);
 }
 .asset {
     display: grid;
@@ -30,6 +28,9 @@
     padding-inline: clamp(6px, 1vw, 14px);
 }
 .name {
+    display: inline-block;
+    vertical-align: middle;
+    max-width: calc(100% - 12px);
     font-weight: 500;
     position: relative;
     padding-right: 14px;
@@ -38,7 +39,7 @@
     content: '';
     position: absolute;
     right: 2px;
-    bottom: 0.4em;
+    top: calc(50% - 4px);
     width: 5px;
     height: 5px;
     border: solid var(--text-secondary);
@@ -107,6 +108,7 @@
 }
 .dot {
     display: inline-block;
+    vertical-align: middle;
     width: 7px;
     height: 7px;
     border-radius: 50%;

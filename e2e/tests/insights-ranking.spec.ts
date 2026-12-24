@@ -134,3 +134,33 @@ test('small gains and losses stay readable on normal and selected rows', async (
         await deletePerson(request, token, ownerId);
     }
 });
+test('ranking previews five assets, then exposes the lowest result inline', async ({
+    authedPage: page,
+    request,
+}) => {
+    const token = await getToken(request);
+    const ownerId = await seedPerson(request, token, 'Long ranking');
+    const ids: string[] = [];
+    try {
+        for (let i = 1; i <= 6; i++) {
+            const id = await seedAsset(request, token, { ownerId, name: 'Holding ' + i });
+            ids.push(id);
+            await seedSnapshot(request, token, id, { date: '2024-12-31', value: 100 });
+            await seedSnapshot(request, token, id, { date: '2025-01-31', value: 90 + i });
+        }
+        await page.goto('/insights');
+        await page.getByLabel('Period', { exact: true }).selectOption('2025-01');
+        const panel = page.getByRole('region', { name: 'Performance by Asset' });
+        await expect(panel).toContainText('6 assets');
+        await expect(panel).toContainText('Highest to lowest');
+        await expect(panel.getByRole('listitem')).toHaveCount(5);
+        await expect(panel.getByText('Long ranking').first()).toBeVisible();
+        await panel.getByRole('button', { name: 'Show all 6 assets' }).press('Enter');
+        await expect(panel.getByRole('listitem').last()).toContainText('Holding 1');
+        await panel.getByRole('button', { name: 'Show fewer' }).click();
+        await expect(panel.getByRole('listitem')).toHaveCount(5);
+    } finally {
+        for (const id of ids) await deleteAsset(request, token, id);
+        await deletePerson(request, token, ownerId);
+    }
+});
