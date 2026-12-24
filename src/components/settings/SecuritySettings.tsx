@@ -59,30 +59,54 @@ export function SecuritySettings() {
                     <div className={styles.dataRow}>
                         <div className={styles.dataBlock}>
                             <div className={styles.dataBlockInfo}>
-                                <h3>Change Password</h3>
-                                <p>Update your account password</p>
+                                <h3>Password</h3>
+                                <p>Choose a new password for this account.</p>
                             </div>
                             <button
                                 className={styles.btnDataAction}
                                 onClick={() => setIsChangingPassword(true)}
                                 data-testid="change-password-btn"
                             >
-                                Change Password
-                                <span className={styles.iconRight}>🔑</span>
+                                <svg
+                                    aria-hidden="true"
+                                    width="18"
+                                    height="18"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                >
+                                    <path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 15v2" />
+                                </svg>
+                                Change password
                             </button>
                         </div>
                         <div className={styles.dataBlock}>
                             <div className={styles.dataBlockInfo}>
-                                <h3>Sign Out</h3>
-                                <p>End your current session</p>
+                                <h3>Session</h3>
+                                <p>End your session on this device.</p>
                             </div>
                             <button
-                                className={styles.btnLogout}
+                                className={styles.btnDataAction}
                                 onClick={handleLogout}
                                 data-testid="logout-btn"
                             >
-                                Logout
-                                <span className={styles.iconRight}>→</span>
+                                <svg
+                                    aria-hidden="true"
+                                    width="18"
+                                    height="18"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                >
+                                    <path d="M10 3H4v18h6M10 12h11m-5-5 5 5-5 5" />
+                                </svg>
+                                Sign out
                             </button>
                         </div>
                     </div>
