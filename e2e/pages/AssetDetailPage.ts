@@ -11,7 +11,6 @@ export class AssetDetailPage {
         this.editSnapshotModal = new EditSnapshotModal(page);
     }
 
-    // Desktop viewport: use the header button (FAB is display:none above 1024px)
     get addSnapshotBtn() { return this.page.getByTestId('add-snapshot-btn'); }
     get deleteBtn()      { return this.page.getByTestId('asset-delete-btn'); }
     get editBtn()        { return this.page.getByTestId('asset-edit-btn'); }

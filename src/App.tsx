@@ -266,7 +266,10 @@ function AppContent() {
                     path="/"
                     element={
                         <div className="app">
-                            <Header onAddSnapshot={handleGlobalAddSnapshot} />
+                            <Header
+                                onAddSnapshot={handleGlobalAddSnapshot}
+                                compactSnapshot={!showWelcome}
+                            />
 
                             <main className="main-content">
                                 {hasLocalData && (
@@ -323,16 +326,6 @@ function AppContent() {
                                     </>
                                 )}
                             </main>
-
-                            {!showWelcome && (
-                                <button
-                                    className="fab"
-                                    onClick={handleGlobalAddSnapshot}
-                                    aria-label="Add snapshot"
-                                >
-                                    +
-                                </button>
-                            )}
 
                             <AddAssetModal
                                 isOpen={showAddModal}
@@ -526,7 +519,7 @@ function AssetDetailView({
 
     return (
         <div className="app">
-            <Header {...headerProps} onAddSnapshot={() => onAddSnapshot(asset)} />
+            <Header {...headerProps} compactSnapshot onAddSnapshot={() => onAddSnapshot(asset)} />
             <main className="main-content">
                 <AssetDetail
                     asset={asset}
@@ -538,15 +531,6 @@ function AssetDetailView({
                     onOpenImportModal={() => setShowImportModal(true)}
                 />
             </main>
-
-            <button
-                className="fab"
-                onClick={() => onAddSnapshot(asset)}
-                aria-label="Add snapshot"
-                data-testid="add-snapshot-fab"
-            >
-                +
-            </button>
 
             <EditSnapshotModal
                 isOpen={showEditSnapshotModal}
