@@ -3,6 +3,17 @@
  */
 import type { TimeRange } from '../types';
 
+export const chartDate = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'UTC',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+});
+
+export function formatPortfolioRange(start: Date, end: Date) {
+    return chartDate.format(start) + ' – ' + chartDate.format(end);
+}
+
 const MONTH_ABBREV = [
     'Jan',
     'Feb',

@@ -1,3 +1,4 @@
+import styles from './MyMovers.module.css';
 import { lossColor } from './chartTooltip';
 import { cx } from '../utils/cx';
 import { useState } from 'react';
@@ -102,24 +103,19 @@ export default function AssetCard({ asset, persons, onCardClick, onAddSnapshot }
 
     return (
         <div
-            className="mover-card clickable"
+            className={cx('mover-card clickable', styles.card)}
             onClick={() => onCardClick(asset)}
             data-testid="asset-card"
             data-asset-name={asset.name}
         >
             <div className="mover-header">
-                <div
-                    className="mover-icon"
-                    style={{
-                        background: isPositive
-                            ? 'var(--accent-green-glow)'
-                            : 'var(--accent-red-glow)',
-                    }}
-                >
+                <div className={cx('mover-icon', styles.icon)} aria-hidden="true">
                     {asset.name.charAt(0)}
                 </div>
                 <div className="mover-info">
-                    <div className="mover-name">{asset.name}</div>
+                    <button type="button" className={styles.name} aria-label={'Open ' + asset.name}>
+                        {asset.name}
+                    </button>
                     <div className="mover-meta">
                         <span>{categoryLabel}</span>
                         <PersonBadge name={ownerName} className="mover-owner" />
@@ -127,6 +123,7 @@ export default function AssetCard({ asset, persons, onCardClick, onAddSnapshot }
                 </div>
                 <button
                     className="snapshot-btn"
+                    aria-label={'Add snapshot for ' + asset.name}
                     onClick={!isHidden ? handleAddSnapshot : undefined}
                     title={isHidden ? 'Disabled in Private Mode' : 'Add Snapshot'}
                     disabled={isHidden}
@@ -192,7 +189,7 @@ export default function AssetCard({ asset, persons, onCardClick, onAddSnapshot }
                         <div className="mover-gain">—</div>
                     ) : (
                         <div className={cx('mover-gain', isPositive ? 'positive' : 'negative')}>
-                            {isPositive ? '+' : ''}
+                            {!isHidden && isPositive ? '+' : ''}
                             {formatAmount(gain)}
                             <span className="mover-percent">
                                 {isPositive ? '+' : ''}

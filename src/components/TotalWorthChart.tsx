@@ -1,7 +1,7 @@
 import { cx } from '../utils/cx';
 import styles from './TotalWorthChart.module.css';
 import CustomDateRange from './CustomDateRange';
-import { getDateRangeFromTimeRange } from '../utils/dateUtils';
+import { chartDate, formatPortfolioRange, getDateRangeFromTimeRange } from '../utils/dateUtils';
 import { lossColor, tooltipColor } from './chartTooltip';
 import { ChartCard, MetricRow, SegmentedControl, ViewTabs } from './ChartControls';
 import { usePrivacy } from '../contexts/PrivacyContext';
@@ -39,13 +39,6 @@ import {
 } from 'chart.js';
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Filler, Tooltip);
-
-const chartDate = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'UTC',
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-});
 
 export default function TotalWorthChart({
     timeRange,
@@ -123,7 +116,7 @@ export default function TotalWorthChart({
     const range =
         timeRange === 'MAX' && !history.length
             ? 'All history'
-            : chartDate.format(firstDate) + ' – ' + chartDate.format(endDate);
+            : formatPortfolioRange(firstDate, endDate);
     const formatPoint = isPerformance ? formatPercent : formatAmount;
     const tone = unavailable ? undefined : isPositiveOverall ? styles.gain : styles.loss;
 

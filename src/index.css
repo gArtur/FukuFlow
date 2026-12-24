@@ -545,30 +545,6 @@
     color: var(--text-muted);
 }
 
-.movers-grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: var(--space-md);
-}
-
-@media (min-width: 640px) {
-    .movers-grid {
-        grid-template-columns: repeat(2, 1fr);
-    }
-}
-
-@media (min-width: 1024px) {
-    .movers-grid {
-        grid-template-columns: repeat(3, 1fr);
-    }
-}
-
-@media (min-width: 1280px) {
-    .movers-grid {
-        grid-template-columns: repeat(4, 1fr);
-    }
-}
-
 /* ===== ASSET TABLE VIEW ===== */
 .movers-header-right {
     display: flex;

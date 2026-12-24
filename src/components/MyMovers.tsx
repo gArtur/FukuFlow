@@ -1,3 +1,4 @@
+import { cx } from '../utils/cx';
 import { useMemo } from 'react';
 import type { Asset, Person } from '../types';
 import { usePrivacy } from '../contexts/PrivacyContext';
@@ -7,6 +8,8 @@ import { useAssetView } from '../hooks/useAssetView';
 import { sortAssetRows, type AssetRow } from '../utils/assetSort';
 import AssetCard from './AssetCard';
 import AssetTable from './AssetTable';
+import { formatPortfolioRange } from '../utils/dateUtils';
+import styles from './MyMovers.module.css';
 
 interface MyMoversProps {
     assets: Asset[];
@@ -28,7 +31,7 @@ export default function MyMovers({
 }: MyMoversProps) {
     const { categories } = useSettings();
     const { formatAmount, isHidden } = usePrivacy();
-    const { getAssetGain } = usePortfolioPerformanceContext();
+    const { getAssetGain, assetWindow } = usePortfolioPerformanceContext();
     const { view, setView, sortBy, sortDir, setSort } = useAssetView();
 
     const rows = useMemo<AssetRow[]>(() => {
@@ -56,7 +59,7 @@ export default function MyMovers({
     if (assets.length === 0) {
         return (
             <section className="movers-section">
-                <div className="movers-header">
+                <div className={cx('movers-header', styles.header)}>
                     <div className="movers-header-left">
                         <h2 className="movers-title">My Assets</h2>
                         <span className="movers-count">0 assets</span>
@@ -93,11 +96,13 @@ export default function MyMovers({
     const sortedAssets = [...assets].sort((a, b) => a.name.localeCompare(b.name));
 
     return (
-        <section className="movers-section">
-            <div className="movers-header">
+        <section className="movers-section" aria-label="My Assets">
+            <div className={cx('movers-header', styles.header)}>
                 <div className="movers-header-left">
                     <h2 className="movers-title">My Assets</h2>
-                    <span className="movers-count">{assets.length} assets</span>
+                    <span className="movers-count">
+                        {assets.length} {assets.length === 1 ? 'asset' : 'assets'}
+                    </span>
                 </div>
                 <div className="movers-header-right">
                     <div className="view-toggle" role="group" aria-label="Asset view">
@@ -126,8 +131,14 @@ export default function MyMovers({
                 </div>
             </div>
 
+            <p className={styles.range}>
+                Gain/Loss · {assetWindow ? 'Dashboard ' + assetWindow.timeRange + ' · ' : ''}
+                {assetWindow && assetWindow.timeRange !== 'MAX'
+                    ? formatPortfolioRange(assetWindow.startDate, assetWindow.endDate)
+                    : 'All history'}
+            </p>
             {view === 'cards' ? (
-                <div className="movers-grid">
+                <div className={styles.grid}>
                     {sortedAssets.map(asset => (
                         <AssetCard
                             key={asset.id}
