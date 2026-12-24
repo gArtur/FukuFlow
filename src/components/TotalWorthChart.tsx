@@ -53,6 +53,11 @@ export default function TotalWorthChart({
     const { portfolio } = usePortfolioPerformanceContext();
     const [view, setView] = useChartView();
     const isPerformance = view === 'performance';
+    const axisNumber = new Intl.NumberFormat('en', {
+        notation: isPerformance ? 'standard' : 'compact',
+        maximumFractionDigits: 6,
+        signDisplay: isPerformance ? 'exceptZero' : 'auto',
+    });
     const chartRef = useRef<Chart<'line'>>(null);
 
     // Theme-based colors
@@ -305,15 +310,8 @@ export default function TotalWorthChart({
                     color: textColor,
                     callback: (value: number | string) => {
                         const num = typeof value === 'string' ? parseFloat(value) : value;
-                        if (isPerformance) {
-                            const sign = num >= 0 ? '+' : '';
-                            return `${sign}${num.toFixed(0)}%`;
-                        }
-                        // Total Worth view shows currency; privacy masks the scale.
-                        if (isHidden) return '•••';
-                        if (num >= 1000000) return `${(num / 1000000).toFixed(1)}M`;
-                        if (num >= 1000) return `${(num / 1000).toFixed(0)}K`;
-                        return num;
+                        if (!isPerformance && isHidden) return '•••';
+                        return axisNumber.format(num) + (isPerformance ? '%' : '');
                     },
                 },
                 border: { display: false },

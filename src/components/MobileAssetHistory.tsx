@@ -1,20 +1,11 @@
+import { useState } from 'react';
+import styles from './SnapshotHistory.module.css';
+import type { EnhancedSnapshot } from '../hooks/useSnapshotHistory';
 import type { ValueEntry } from '../types';
 import SnapshotActions from './SnapshotActions';
 
-interface ProcessedHistoryEntry extends ValueEntry {
-    cumInvested: number;
-    investmentChange?: number;
-    periodGL: number;
-    periodGLPercent: number;
-    ytdGL: number;
-    ytdROI: number;
-    cumGL: number;
-    roi: number;
-    actualIndex: number;
-}
-
 interface MobileAssetHistoryProps {
-    history: ProcessedHistoryEntry[];
+    history: EnhancedSnapshot[];
     isHidden: boolean;
     formatAmount: (value: number) => string;
     onEditSnapshot: (snapshot: ValueEntry & { id: number }) => void;
@@ -28,99 +19,66 @@ export default function MobileAssetHistory({
     onEditSnapshot,
     onDeleteSnapshot,
 }: MobileAssetHistoryProps) {
+    const [expanded, setExpanded] = useState<number | null>(null);
+    const money = (value: number) => (!isHidden && value > 0 ? '+' : '') + formatAmount(value);
+    const percent = (value: number) => (value > 0 ? '+' : '') + value.toFixed(2) + '%';
+    const result = (amount: number, rate: number) => (
+        <span className={amount >= 0 ? 'text-green' : 'text-red'}>
+            {money(amount)} <small>{percent(rate)}</small>
+        </span>
+    );
     return (
-        <div className="mobile-history-list mobile-only">
-            {history.map((entry, index) => (
-                <div className="mobile-history-card" key={index}>
-                    <div className="mobile-history-header">
-                        <span className="mobile-history-date">
-                            {new Date(entry.date).toLocaleDateString('en-US', {
-                                month: 'short',
-                                day: 'numeric',
-                                year: 'numeric',
-                            })}
-                        </span>
-                        <SnapshotActions
-                            isHidden={isHidden}
-                            onEdit={() =>
-                                onEditSnapshot({ ...entry, id: entry.id || entry.actualIndex })
-                            }
-                            onDelete={() => onDeleteSnapshot(entry.id || entry.actualIndex)}
-                        />
-                    </div>
-
-                    <div className="mobile-history-row">
-                        <span className="mobile-label">Value</span>
-                        <span className="mobile-value">{formatAmount(entry.value)}</span>
-                    </div>
-
-                    <div className="mobile-history-row">
-                        <span className="mobile-label">Invested</span>
-                        <div style={{ textAlign: 'right' }}>
-                            <div className="mobile-value">{formatAmount(entry.cumInvested)}</div>
-                            {entry.investmentChange !== undefined &&
-                                entry.investmentChange !== 0 && (
-                                    <div
-                                        className="mobile-sub-value"
-                                        style={{
-                                            color:
-                                                entry.investmentChange > 0
-                                                    ? 'var(--accent-primary)'
-                                                    : 'var(--text-muted)',
-                                        }}
-                                    >
-                                        {entry.investmentChange > 0 ? 'Inv +' : 'Inv '}
-                                        {formatAmount(entry.investmentChange)}
-                                    </div>
-                                )}
-                        </div>
-                    </div>
-
-                    <div className="mobile-history-row">
-                        <span className="mobile-label">Period G/L</span>
-                        <span
-                            className={`mobile-value-inline ${entry.periodGL >= 0 ? 'text-green' : 'text-red'}`}
+        <div className={'mobile-only ' + styles.list}>
+            {history.map(entry => {
+                const id = entry.id ?? entry.actualIndex;
+                const open = expanded === id;
+                return (
+                    <div key={id} className={styles.item}>
+                        <button
+                            type="button"
+                            className={styles.toggle}
+                            onClick={() => setExpanded(open ? null : id)}
+                            aria-expanded={open}
                         >
-                            {entry.periodGLPercent >= 0 ? '+' : ''}
-                            {entry.periodGLPercent.toFixed(2)}%
-                            <span className="mobile-value-amount">
-                                ({entry.periodGL >= 0 ? '+' : ''}
-                                {formatAmount(entry.periodGL)})
+                            <span>
+                                {new Date(entry.date).toLocaleDateString('en-US', {
+                                    month: 'short',
+                                    day: 'numeric',
+                                    year: 'numeric',
+                                    timeZone: 'UTC',
+                                })}
                             </span>
-                        </span>
-                    </div>
-
-                    <div className="mobile-history-row">
-                        <span className="mobile-label">YTD</span>
-                        <span
-                            className={`mobile-value-inline ${entry.ytdROI >= 0 ? 'text-green' : 'text-red'}`}
-                        >
-                            {entry.ytdROI >= 0 ? '+' : ''}
-                            {entry.ytdROI.toFixed(2)}%
-                            <span className="mobile-value-amount">
-                                ({entry.ytdGL >= 0 ? '+' : ''}
-                                {formatAmount(entry.ytdGL)})
+                            <span>
+                                <strong>{formatAmount(entry.value)}</strong>
+                                {result(entry.periodGL, entry.periodGLPercent)}
                             </span>
-                        </span>
+                            <span aria-hidden="true">{open ? '−' : '+'}</span>
+                        </button>
+                        {open && (
+                            <div className={styles.details}>
+                                <dl>
+                                    <dt>Invested Capital</dt>
+                                    <dd>{formatAmount(entry.cumInvested)}</dd>
+                                    <dt>Investment Change</dt>
+                                    <dd>{money(entry.investmentChange ?? 0)}</dd>
+                                    <dt>Period Gain/Loss</dt>
+                                    <dd>{result(entry.periodGL, entry.periodGLPercent)}</dd>
+                                    <dt>Year to date</dt>
+                                    <dd>{result(entry.ytdGL, entry.ytdROI)}</dd>
+                                    <dt>Cumulative</dt>
+                                    <dd>{result(entry.cumGL, entry.roi)}</dd>
+                                </dl>
+                                {!isHidden && entry.notes && <p>{entry.notes}</p>}
+                                <SnapshotActions
+                                    isHidden={isHidden}
+                                    onEdit={() => onEditSnapshot({ ...entry, id })}
+                                    onDelete={() => onDeleteSnapshot(id)}
+                                />
+                            </div>
+                        )}
                     </div>
-
-                    <div className="mobile-history-row">
-                        <span className="mobile-label">Cumulative</span>
-                        <span
-                            className={`mobile-value-inline ${entry.roi >= 0 ? 'text-green' : 'text-red'}`}
-                        >
-                            {entry.roi >= 0 ? '+' : ''}
-                            {entry.roi.toFixed(2)}%
-                            <span className="mobile-value-amount">
-                                ({entry.cumGL >= 0 ? '+' : ''}
-                                {formatAmount(entry.cumGL)})
-                            </span>
-                        </span>
-                    </div>
-
-                    {entry.notes && <div className="mobile-notes">{entry.notes}</div>}
-                </div>
-            ))}
+                );
+            })}
         </div>
     );
 }
