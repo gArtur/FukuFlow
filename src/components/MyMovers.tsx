@@ -1,3 +1,4 @@
+import { cx } from '../utils/cx';
 import { useMemo } from 'react';
 import type { Asset, Person } from '../types';
 import { usePrivacy } from '../contexts/PrivacyContext';
@@ -58,7 +59,7 @@ export default function MyMovers({
     if (assets.length === 0) {
         return (
             <section className="movers-section">
-                <div className="movers-header">
+                <div className={cx('movers-header', styles.header)}>
                     <div className="movers-header-left">
                         <h2 className="movers-title">My Assets</h2>
                         <span className="movers-count">0 assets</span>
@@ -96,10 +97,12 @@ export default function MyMovers({
 
     return (
         <section className="movers-section" aria-label="My Assets">
-            <div className="movers-header">
+            <div className={cx('movers-header', styles.header)}>
                 <div className="movers-header-left">
                     <h2 className="movers-title">My Assets</h2>
-                    <span className="movers-count">{assets.length} assets</span>
+                    <span className="movers-count">
+                        {assets.length} {assets.length === 1 ? 'asset' : 'assets'}
+                    </span>
                 </div>
                 <div className="movers-header-right">
                     <div className="view-toggle" role="group" aria-label="Asset view">
@@ -135,7 +138,7 @@ export default function MyMovers({
                     : 'All history'}
             </p>
             {view === 'cards' ? (
-                <div className="movers-grid">
+                <div className={styles.grid}>
                     {sortedAssets.map(asset => (
                         <AssetCard
                             key={asset.id}

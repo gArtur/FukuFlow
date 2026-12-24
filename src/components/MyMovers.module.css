@@ -3,3 +3,81 @@
     color: var(--text-secondary);
     font-size: 13px;
 }
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 246px), 1fr));
+    gap: 16px;
+}
+.card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+.card .icon {
+    background: var(--bg-primary);
+    flex-shrink: 0;
+}
+.name {
+    background: none;
+    border: none;
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+.card :global(.mover-meta) {
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+}
+.card :global(.mover-body) {
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.card :global(.mover-sparkline) {
+    width: 36%;
+    height: 44px;
+}
+.card :global(.mover-value-section) {
+    overflow-wrap: anywhere;
+}
+.card :global(.mover-gain) {
+    font-size: 13px;
+}
+.table tbody td:first-child {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+    .header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+    }
+    .header :global(.movers-header-right) {
+        justify-content: space-between;
+        align-items: center;
+    }
+    .grid {
+        gap: 12px;
+    }
+    .table tbody td,
+    .table thead th {
+        padding: 8px 4px;
+        font-size: 12px;
+    }
+    .table .name {
+        font-size: 13px;
+    }
+}
+@media (pointer: coarse) {
+    .card :global(.snapshot-btn),
+    .table :global(.snapshot-btn) {
+        min-width: 44px;
+        min-height: 44px;
+    }
+}

@@ -53,7 +53,8 @@ export function usePortfolioPerformance(
         const portfolio = calculatePerformance(assets, startDate, endDate, timeRange !== 'MAX');
 
         return {
-            assetWindow: assetsFollowGeneral && timeRange ? { timeRange, startDate, endDate } : null,
+            assetWindow:
+                assetsFollowGeneral && timeRange ? { timeRange, startDate, endDate } : null,
             getAssetGain: (asset: Asset) => gains.get(asset.id) ?? computeAssetGain(asset, options),
             portfolio,
         };

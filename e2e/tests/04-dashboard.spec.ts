@@ -254,7 +254,10 @@ test('My Assets labels its effective Gain/Loss range in Cards and Table', async 
     let follow = true;
     await page.route('**/api/settings', async route => {
         const response = await route.fetch();
-        await route.fulfill({ response, json: { ...await response.json(), assetsFollowGeneral: follow, currency: 'USD' } });
+        await route.fulfill({
+            response,
+            json: { ...(await response.json()), assetsFollowGeneral: follow, currency: 'USD' },
+        });
     });
     await dashboard.goto();
     await dashboard.filterBy('Dashboard Alice');
@@ -283,41 +286,46 @@ test('My Assets labels its effective Gain/Loss range in Cards and Table', async 
     await expect(assets).not.toContainText('YTD');
 });
 
-test('five alphabetical cards fit the desktop and retain distinct keyboard actions at 320px', async ({ dashboard, request }) => {
+test('five alphabetical cards fit the desktop and retain distinct keyboard actions at 320px', async ({
+    dashboard,
+    request,
+}) => {
     const ownerId = await seedPerson(request, token, 'Card owner');
     const longName = 'International emerging markets retirement account';
     try {
-        for (const name of [longName,'Alpha','Zeta','Delta','Beta']) {
-            await seedAsset(request,token,{ ownerId, name });
+        for (const name of [longName, 'Alpha', 'Zeta', 'Delta', 'Beta']) {
+            await seedAsset(request, token, { ownerId, name });
         }
         const { page } = dashboard;
-        await page.setViewportSize({width:1440,height:940});
+        await page.setViewportSize({ width: 1440, height: 940 });
         await dashboard.goto();
         await dashboard.filterBy('Card owner');
         const cards = dashboard.assetCards;
         await expect(cards).toHaveCount(5);
         await expect(cards.first()).toContainText('Alpha');
         await expect(cards.last()).toContainText('Zeta');
-        const tops = await cards.evaluateAll(els => els.map(el=>el.getBoundingClientRect().top));
+        const tops = await cards.evaluateAll(els => els.map(el => el.getBoundingClientRect().top));
         expect(new Set(tops).size).toBe(1);
-        await page.setViewportSize({width:320,height:800});
+        await page.setViewportSize({ width: 320, height: 800 });
         const title = await page.getByRole('heading', { name: 'My Assets' }).boundingBox();
-        const actions = await page.getByRole('group',{ name: 'Asset view' }).boundingBox();
+        const actions = await page.getByRole('group', { name: 'Asset view' }).boundingBox();
         expect(actions!.y).toBeGreaterThanOrEqual(title!.y + title!.height);
-        expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+            320
+        );
         const card = dashboard.assetCard(longName);
-        const snapshot = card.getByRole('button',{name: /Add snapshot for/i});
+        const snapshot = card.getByRole('button', { name: /Add snapshot for/i });
         await snapshot.press('Enter');
         const modal = page.getByTestId('add-snapshot-modal');
         await expect(modal).toContainText(longName);
         await expect(page).toHaveURL('/');
-        await modal.getByRole('button',{name:'×'}).click();
+        await modal.getByRole('button', { name: '×' }).click();
         await page.getByTitle('Hide amounts', { exact: true }).click();
         await expect(snapshot).toBeDisabled();
         await expect(card).not.toContainText('$');
-        await card.getByRole('button',{name:'Open ' + longName}).press('Enter');
-        await expect(page.getByRole('heading',{name:longName})).toBeVisible();
+        await card.getByRole('button', { name: 'Open ' + longName }).press('Enter');
+        await expect(page.getByRole('heading', { name: longName })).toBeVisible();
     } finally {
-        await deletePerson(request,token,ownerId);
+        await deletePerson(request, token, ownerId);
     }
 });

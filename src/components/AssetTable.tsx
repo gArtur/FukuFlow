@@ -1,3 +1,4 @@
+import styles from './MyMovers.module.css';
 import type { Asset } from '../types';
 import type { AssetRow, AssetSortColumn, SortDirection } from '../utils/assetSort';
 import PersonBadge from './PersonBadge';
@@ -31,7 +32,7 @@ const COLUMNS: ColumnDef[] = [
     { key: 'owner', label: 'Owner', responsive: 'asset-col--lg' },
     { key: 'invested', label: 'Invested', numeric: true, responsive: 'asset-col--sm' },
     { key: 'value', label: 'Value', numeric: true },
-    { key: 'gain', label: 'Gain', numeric: true, responsive: 'asset-col--xs' },
+    { key: 'gain', label: 'Gain/Loss', numeric: true, responsive: 'asset-col--xs' },
     { key: 'gainPercent', label: '%', numeric: true },
 ];
 
@@ -52,7 +53,7 @@ export default function AssetTable({
 }: AssetTableProps) {
     return (
         <div className="asset-table-wrap">
-            <table className="asset-table">
+            <table className={'asset-table ' + styles.table}>
                 <thead>
                     <tr>
                         {COLUMNS.map(col => {
@@ -97,7 +98,15 @@ export default function AssetTable({
                             data-asset-name={row.name}
                             onClick={() => onRowClick(row.asset)}
                         >
-                            <td className="asset-cell-name">{row.name}</td>
+                            <td className="asset-cell-name">
+                                <button
+                                    type="button"
+                                    className={styles.name}
+                                    aria-label={'Open ' + row.name}
+                                >
+                                    {row.name}
+                                </button>
+                            </td>
                             <td className="asset-col--md">{row.categoryLabel}</td>
                             <td className="asset-col--lg">
                                 <PersonBadge name={row.ownerName} />
@@ -115,7 +124,8 @@ export default function AssetTable({
                             >
                                 {row.gain === null
                                     ? '—'
-                                    : (row.isPositive ? '+' : '') + formatAmount(row.gain)}
+                                    : (!isHidden && row.isPositive ? '+' : '') +
+                                      formatAmount(row.gain)}
                             </td>
                             <td
                                 className={`asset-th--num ${
