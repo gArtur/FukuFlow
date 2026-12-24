@@ -72,15 +72,13 @@ export default function Trends({
         <ChartCard label="Trends">
             <div className={chart.header}>
                 <h2>{{ Month: 'Monthly', Quarter: 'Quarterly', Year: 'Annual' }[unit]} Trends</h2>
+                <Link className={chart.portfolio} to="/heatmap">
+                    Portfolio Heatmap
+                </Link>
                 <ViewTabs label="History view" options={views} selected={view} onSelect={setView} />
             </div>
             <div className={styles.row}>
-                {view === 'Heatmap' && (
-                    <>
-                        <small>Sub-period Return</small>
-                        <Link to="/heatmap">Portfolio Heatmap</Link>
-                    </>
-                )}
+                {view === 'Heatmap' && <small>Sub-period Return</small>}
                 {view === 'Chart' && (
                     <>
                         <SegmentedControl

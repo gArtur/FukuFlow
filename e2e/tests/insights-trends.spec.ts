@@ -28,6 +28,7 @@ test('Trends keeps its range when selecting an earlier result on mobile', async 
         const period = page.getByLabel('Period', { exact: true });
         await period.selectOption('2025-02');
         const trends = page.getByRole('region', { name: 'Trends' });
+        await expect(trends.getByRole('link', { name: 'Portfolio Heatmap' })).toBeVisible();
         await trends.getByRole('button', { name: 'MAX' }).click();
         await trends.getByRole('button', { name: 'Flows + Gain/Loss' }).click();
         const month = trends.getByRole('button', { name: /January 2025.*100.*50/ });
@@ -104,4 +105,80 @@ test('Trends pages through visible columns independently of the selected period'
     const first = trends.getByRole('row').nth(1);
     await first.getByRole('button').last().press('Enter');
     await expect(first).toHaveAttribute('aria-current', 'true');
+});
+test('Portfolio Heatmap keeps missing months separate from zero and small changes', async ({
+    authedPage: page,
+    request,
+}) => {
+    const token = await getToken(request);
+    const ownerId = await seedPerson(request, token, 'Grid owner');
+    const id = await seedAsset(request, token, { ownerId, name: 'Retirement fund' });
+    try {
+        for (const [date, value] of [
+            ['2024-12-31', 100000],
+            ['2025-01-31', 100000],
+            ['2025-03-31', 100001],
+        ] as const)
+            await seedSnapshot(request, token, id, { date, value });
+        await page.goto('/heatmap');
+        await page.getByRole('button', { name: 'MAX', exact: true }).click();
+        await expect(page.getByRole('slider')).toHaveCount(0);
+        await page.getByRole('button', { name: 'Custom', exact: true }).click();
+        await expect(page.getByRole('slider')).toHaveCount(2);
+        const cell = (month: string) =>
+            page.getByRole('button', { name: new RegExp('Retirement fund.*' + month) });
+        await expect(cell('January 2025')).toContainText('0.0%');
+        await expect(cell('February 2025')).toContainText('—');
+        await expect(cell('March 2025')).toContainText('+<0.01%');
+        await cell('March 2025').focus();
+        await expect(page.getByRole('tooltip')).toContainText('March 2025');
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('tooltip')).toBeHidden();
+        await page.getByRole('button', { name: 'Value', exact: true }).click();
+        await expect(cell('March 2025')).toContainText('+1');
+        await page.getByTitle('Hide amounts').click();
+        await cell('March 2025').hover();
+        await expect(page.getByRole('tooltip')).not.toContainText('100,001');
+        await expect(cell('March 2025')).not.toHaveAccessibleName(/100,001/);
+    } finally {
+        await deleteAsset(request, token, id);
+        await deletePerson(request, token, ownerId);
+    }
+});
+test.describe('Heatmap on touch', () => {
+    test.use({ hasTouch: true, viewport: { width: 320, height: 780 } });
+    test('months expand inline and the same result is inspectable on the full grid', async ({
+        authedPage: page,
+        request,
+    }) => {
+        const token = await getToken(request);
+        const ownerId = await seedPerson(request, token, 'Month owner');
+        const id = await seedAsset(request, token, { ownerId, name: 'Retirement fund' });
+        try {
+            await seedSnapshot(request, token, id, { date: '2024-12-31', value: 100000 });
+            await seedSnapshot(request, token, id, { date: '2025-01-31', value: 100000.01 });
+            await page.goto('/heatmap');
+            await page.getByRole('button', { name: 'MAX', exact: true }).tap();
+            const card = page.getByRole('button', {
+                name: /View monthly detail for Retirement fund/,
+            });
+            await card.tap();
+            await expect(card).toHaveAttribute('aria-expanded', 'true');
+            const month = page.getByRole('button', { name: /Retirement fund.*January 2025/ });
+            await expect(month).toContainText('Jan 25');
+            await page.getByRole('button', { name: 'Value', exact: true }).tap();
+            await expect(month).toContainText('+0.01');
+            await page.getByRole('button', { name: 'Show full grid', exact: true }).tap();
+            await month.tap();
+            await expect(page.getByRole('tooltip')).toContainText('+$0.01');
+            await page.getByRole('button', { name: 'Close', exact: true }).tap();
+            await expect(page.getByRole('tooltip')).toBeHidden();
+            expect(
+                await page.evaluate(() => document.documentElement.scrollWidth)
+            ).toBeLessThanOrEqual(320);
+        } finally {
+            await deleteAsset(request, token, id);
+            await deletePerson(request, token, ownerId);
+        }
+    });
 });
