@@ -3771,16 +3771,8 @@
     background: rgba(255, 107, 107, 0.85);
 }
 
-.legend-cell.loss-low {
-    background: rgba(255, 107, 107, 0.25);
-}
-
 .legend-cell.neutral {
     background: var(--bg-secondary);
-}
-
-.legend-cell.gain-low {
-    background: rgba(0, 217, 165, 0.25);
 }
 
 .legend-cell.gain-medium {

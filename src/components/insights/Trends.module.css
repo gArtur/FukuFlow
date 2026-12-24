@@ -360,3 +360,10 @@
         max-width: 26px;
     }
 }
+
+.portfolio {
+    margin-right: auto;
+    padding-block: 6px;
+    font-weight: 500;
+    text-underline-offset: 3px;
+}
