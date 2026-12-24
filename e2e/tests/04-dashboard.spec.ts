@@ -39,7 +39,7 @@ test.beforeAll(async ({ request }) => {
     for (const [assetId, values] of [
         [etfId, [8500, 9000, 10000]],
         [cryptoId, [3500, 4000, 5000]],
-        [bondId, [7000, 7000, 7000]],
+        [bondId, [8000, 7000, 7000]],
     ] as [string, number[]][]) {
         for (let i = 0; i < dates.length; i++) {
             await seedSnapshot(request, token, assetId, { value: values[i], date: dates[i] });
@@ -142,5 +142,109 @@ test.describe('04 - Dashboard display', () => {
         await expect(dashboard.page.getByTestId('chart-metrics-row')).toBeVisible();
         await dashboard.selectTimeRange('MAX');
         await expect(dashboard.page.getByTestId('chart-metrics-row')).toBeVisible();
+    });
+});
+
+test('Dashboard labels the range and matches Period Return at the chart endpoint', async ({
+    dashboard,
+}) => {
+    await dashboard.goto();
+    await dashboard.filterBy('Dashboard Alice');
+    const chart = dashboard.totalWorthChart;
+    await dashboard.selectTimeRange('MAX');
+    await expect(chart.getByText('Invested Capital', { exact: true })).toBeVisible();
+    await chart.getByRole('button', { name: 'Performance' }).click();
+    await expect(chart.getByText('0% baseline')).toBeVisible();
+    const plot = chart.getByRole('img');
+    await expect(chart).toContainText('Period Return+25.00%');
+    await expect(plot).toHaveAccessibleName(/Period Return.*0\.00%.*\+25\.00%/);
+    await dashboard.selectTimeRange('Custom');
+    await chart.getByLabel('From', { exact: true }).fill('2024-06-02');
+    await chart.getByLabel('To', { exact: true }).fill('2024-09-01');
+    await expect(chart).toContainText('Jun 2, 2024 – Sep 1, 2024');
+    await expect(chart).toContainText('Gain/Loss+$1,000');
+    await expect(chart).toContainText('Period Return+8.33%');
+    await expect(plot).toHaveAccessibleName(/Period Return.*0\.00%.*\+8\.33%/);
+    await dashboard.filterBy('Dashboard Bob');
+    await expect(chart).toContainText('Gain/Loss-$1,000');
+    await expect(chart).toContainText('Period Return-12.50%');
+    await expect(plot).toHaveAccessibleName(/Period Return.*0\.00%.*-12\.50%/);
+    await chart.getByLabel('From', { exact: true }).fill('2024-06-01');
+    await expect(chart).toContainText('Gain/Loss—');
+    await expect(chart).toContainText('Period Return—');
+    await expect(
+        chart.getByText('Add an opening valuation to calculate performance.')
+    ).toBeVisible();
+    await chart.getByLabel('From', { exact: true }).fill('2024-06-02');
+    await dashboard.page.getByTitle('Hide amounts', { exact: true }).click();
+    await expect(chart).not.toContainText('$');
+    await chart.getByRole('button', { name: 'Total Worth' }).click();
+    await expect(plot).not.toHaveAccessibleName(/\$/);
+});
+
+test('Allocation links the chart and ordered legend with keyboard, pointer and Privacy', async ({
+    dashboard,
+}) => {
+    await dashboard.goto();
+    await dashboard.filterBy('Dashboard Alice');
+    const card = dashboard.allocationChart;
+    const center = card.getByRole('status');
+    await expect(center).toContainText('Total Worth');
+    const largest = card.getByRole('button', { name: /66\.7%/ });
+    await largest.hover();
+    await expect(center).toContainText('$10,000');
+    await expect(largest).toHaveAttribute('aria-pressed', 'true');
+    await card.getByRole('button', { name: 'Investments' }).click();
+    await expect(center).toContainText('Total Worth');
+    const etf = card.getByRole('button', { name: /Dashboard ETF/ });
+    await dashboard.page.keyboard.press('Tab');
+    await expect(etf).toBeFocused();
+    await expect(center).toContainText('Dashboard ETF');
+    await dashboard.page.keyboard.press('Tab');
+    await expect(center).toContainText('Dashboard Crypto');
+    await expect(center).toContainText('33.3%');
+    await dashboard.page.keyboard.press('Escape');
+    await expect(center).toContainText('Total Worth');
+    const chart = card.getByRole('img');
+    const bounds = (await chart.boundingBox())!;
+    await chart.hover({
+        position: {
+            x: bounds.width / 2 + Math.min(bounds.width, bounds.height) * 0.43,
+            y: bounds.height / 2,
+        },
+    });
+    await expect(etf).toHaveAttribute('aria-pressed', 'true');
+    await expect(center).toContainText('Dashboard ETF');
+    await dashboard.page.getByTitle('Hide amounts', { exact: true }).click();
+    await etf.click();
+    await expect(center).toContainText('66.7%');
+    await expect(card).not.toContainText('$');
+    await dashboard.filterBy('Dashboard Bob');
+    await expect(center).toContainText('Total Worth');
+    await expect(card).not.toContainText('Dashboard ETF');
+});
+
+test.describe('Allocation on touch screens', () => {
+    test.use({ hasTouch: true, viewport: { width: 320, height: 800 } });
+    test('tap a slice or a legend entry and tap again to clear', async ({ dashboard }) => {
+        await dashboard.goto();
+        await dashboard.filterBy('Dashboard Alice');
+        const card = dashboard.allocationChart;
+        const center = card.getByRole('status');
+        const slice = card.getByRole('img');
+        const box = (await slice.boundingBox())!;
+        const position = {
+            x: box.width / 2 + Math.min(box.width, box.height) * 0.43,
+            y: box.height / 2,
+        };
+        await slice.tap({ position });
+        await expect(center).toContainText('66.7%');
+        await slice.tap({ position });
+        await expect(center).toContainText('Total Worth');
+        const row = card.getByRole('button', { name: /33\.3%/ });
+        await row.tap();
+        await expect(center).toContainText('33.3%');
+        await row.tap();
+        await expect(center).toContainText('Total Worth');
     });
 });

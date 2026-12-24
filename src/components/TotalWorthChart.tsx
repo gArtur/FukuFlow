@@ -1,4 +1,5 @@
 import { cx } from '../utils/cx';
+import styles from './TotalWorthChart.module.css';
 import CustomDateRange from './CustomDateRange';
 import { getDateRangeFromTimeRange } from '../utils/dateUtils';
 import { tooltipColor } from './chartTooltip';
@@ -62,7 +63,6 @@ export default function TotalWorthChart({
     const chartRef = useRef<Chart<'line'>>(null);
 
     // Theme-based colors
-    // Theme-based colors
     const isHighContrast = theme === 'high-contrast';
     const textColor = theme === 'light' ? '#4B5563' : isHighContrast ? '#ffff00' : '#9CA3AF';
     const gridColor =
@@ -81,8 +81,6 @@ export default function TotalWorthChart({
             }
         };
     }, []);
-
-    // ... (logic remains same until options) ...
 
     // Performance comes from the shared PortfolioPerformance source, computed once
     // per (assets, window) and reused by the cards, the table, and this chart.
@@ -109,20 +107,32 @@ export default function TotalWorthChart({
     const valueData = isPerformance ? performanceData : history.map(h => h.value);
     const investedData = isPerformance ? history.map(() => 0) : history.map(h => h.invested);
 
-    // Gain/loss coloring: green where the Value line sits at/above the baseline,
-    // red where it dips below. Baseline = the Invested dataset (flat 0% in
-    // Performance view, the moving Invested line in Total Worth view).
     // One colour for the whole series, decided by the headline gain/loss: green
     // when up over the selected period, red when down (cyan in high-contrast).
     const isPositiveOverall = unavailable || displayGain >= 0;
     const lineColor = isHighContrast ? '#00FFFF' : isPositiveOverall ? '#00D9A5' : '#FF6B6B';
     const fillRgb = isPositiveOverall ? '0, 217, 165' : '255, 107, 107';
+    const referenceColor = isHighContrast ? '#FFFF00' : '#3B82F6';
+    const seriesLabel = isPerformance ? 'Period Return' : 'Total Worth';
+    const referenceLabel = isPerformance ? '0% baseline' : 'Invested Capital';
+    const { startDate, endDate } = getDateRangeFromTimeRange(
+        timeRange,
+        customStartDate,
+        customEndDate
+    );
+    const firstDate = timeRange === 'MAX' && history.length ? new Date(history[0].date) : startDate;
+    const range =
+        timeRange === 'MAX' && !history.length
+            ? 'All history'
+            : chartDate.format(firstDate) + ' – ' + chartDate.format(endDate);
+    const formatPoint = isPerformance ? formatPercent : formatAmount;
+    const tone = unavailable ? undefined : isPositiveOverall ? styles.gain : styles.loss;
 
     const data = {
         labels: history.map(h => chartDate.format(new Date(h.date))),
         datasets: [
             {
-                label: 'Value',
+                label: seriesLabel,
                 data: valueData,
                 borderColor: lineColor, // Cyan in HC; green/red by overall result
                 // Gradient fill from the line down to the bottom of the chart:
@@ -155,9 +165,9 @@ export default function TotalWorthChart({
                 borderWidth: isHighContrast ? 3 : 2,
             },
             {
-                label: 'Invested',
+                label: referenceLabel,
                 data: investedData,
-                borderColor: isHighContrast ? '#FFFF00' : '#3B82F6', // Yellow in HC
+                borderColor: referenceColor,
                 backgroundColor: 'transparent',
                 fill: false,
                 tension: 0.1,
@@ -165,7 +175,7 @@ export default function TotalWorthChart({
                 pointBackgroundColor: isHighContrast ? '#000' : undefined,
                 pointBorderWidth: isHighContrast ? 2 : 0,
                 pointHoverRadius: 6,
-                pointHoverBackgroundColor: isHighContrast ? '#FFFF00' : '#3B82F6',
+                pointHoverBackgroundColor: referenceColor,
                 pointHoverBorderColor: '#fff',
                 pointHoverBorderWidth: 2,
                 borderWidth: isHighContrast ? 3 : 2,
@@ -183,16 +193,7 @@ export default function TotalWorthChart({
         },
 
         plugins: {
-            legend: {
-                display: true,
-                position: 'bottom' as const,
-                labels: {
-                    color: textColor,
-                    padding: 20,
-                    usePointStyle: true,
-                    pointStyle: 'circle',
-                },
-            },
+            legend: { display: false },
             tooltip: {
                 enabled: true,
                 backgroundColor: tooltipColor('bg'),
@@ -220,12 +221,10 @@ export default function TotalWorthChart({
                         const item = history[index];
                         if (!item) return '';
                         if (context.datasetIndex === 0) {
-                            return isPerformance
-                                ? `Value: ${formatPercent(performanceData[index])}`
-                                : `Value: ${formatAmount(item.value)}`;
+                            return seriesLabel + ': ' + formatPoint(valueData[index]);
                         } else if (context.datasetIndex === 1) {
                             // Filtered out in Performance view; only reached in Total Worth.
-                            return `Invested: ${formatAmount(item.invested)}`;
+                            return referenceLabel + ': ' + formatAmount(item.invested);
                         }
                         return '';
                     },
@@ -234,7 +233,11 @@ export default function TotalWorthChart({
                         if (isHighContrast && context.datasetIndex === 0) return '#00FFFF';
                         return getComputedStyle(document.documentElement)
                             .getPropertyValue(
-                                context.datasetIndex === 0 ? '--text-gain' : '--text-flow'
+                                context.datasetIndex === 0
+                                    ? isPositiveOverall
+                                        ? '--text-gain'
+                                        : '--text-loss'
+                                    : '--text-flow'
                             )
                             .trim();
                     },
@@ -339,24 +342,6 @@ export default function TotalWorthChart({
                             v === 'Performance' ? 'view-performance' : 'view-total-worth'
                         }
                     />
-                    <div className="chart-value" data-testid="total-worth-value">
-                        {formatAmount(currentValue)}
-                    </div>
-                    {unavailable ? (
-                        <div className="chart-change">—</div>
-                    ) : (
-                        <div
-                            className={cx(
-                                'chart-change',
-                                displayGain >= 0 ? 'positive' : 'negative'
-                            )}
-                        >
-                            <span>{formatAmount(Math.abs(displayGain))}</span>
-                            <span className="chart-change-percent">
-                                {formatPercent(displayGainPercent)}
-                            </span>
-                        </div>
-                    )}
                 </div>
                 <div className="chart-header-right">
                     <SegmentedControl
@@ -390,6 +375,27 @@ export default function TotalWorthChart({
                     )}
                 </div>
             </div>
+            <div className={styles.range}>{range}</div>
+            <dl className={styles.results}>
+                <div>
+                    <dt>Total Worth</dt>
+                    <dd data-testid="total-worth-value">{formatAmount(currentValue)}</dd>
+                </div>
+                <div>
+                    <dt>Gain/Loss</dt>
+                    <dd className={tone}>
+                        {unavailable
+                            ? '—'
+                            : (!isHidden && displayGain > 0 ? '+' : '') + formatAmount(displayGain)}
+                    </dd>
+                </div>
+                <div>
+                    <dt>Period Return</dt>
+                    <dd className={tone}>
+                        {unavailable ? '—' : formatPercent(displayGainPercent)}
+                    </dd>
+                </div>
+            </dl>
             <div
                 className="line-chart-container"
                 onMouseLeave={() => {
@@ -405,7 +411,13 @@ export default function TotalWorthChart({
                         Add an opening valuation to calculate performance.
                     </div>
                 ) : history.length > 1 ? (
-                    <Line ref={chartRef} data={data} options={options} />
+                    <Line
+                        ref={chartRef}
+                        data={data}
+                        options={options}
+                        role="img"
+                        aria-label={`${seriesLabel}, ${range}, from ${formatPoint(valueData[0])} to ${formatPoint(valueData[valueData.length - 1])}`}
+                    />
                 ) : (
                     <div className="empty-state">
                         <p className="empty-text">
@@ -414,6 +426,18 @@ export default function TotalWorthChart({
                     </div>
                 )}
             </div>
+            {history.length > 1 && !(isPerformance && unavailable) && (
+                <div className={styles.legend} role="group" aria-label="Chart legend">
+                    <span>
+                        <i style={{ borderColor: lineColor }} />
+                        {seriesLabel}
+                    </span>
+                    <span>
+                        <i style={{ borderColor: referenceColor }} />
+                        {referenceLabel}
+                    </span>
+                </div>
+            )}
             <MetricRow testId="chart-metrics-row">
                 <div className="chart-metric">
                     <span

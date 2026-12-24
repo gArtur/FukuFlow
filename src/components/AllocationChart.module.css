@@ -1,0 +1,82 @@
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    flex-wrap: wrap;
+    margin-bottom: var(--space-md);
+}
+.header h3 {
+    font-size: 16px;
+    font-weight: 600;
+}
+.center {
+    position: absolute;
+    pointer-events: none;
+    text-align: center;
+    width: min(60%, 184px);
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+.center span {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.center strong {
+    display: block;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+    font-size: clamp(20px, 2vw, 26px);
+    line-height: 1.25;
+    letter-spacing: -0.035em;
+    margin-block: 4px;
+}
+.legend {
+    margin-top: var(--space-md);
+    display: grid;
+    grid-template-columns: 16px minmax(0, 1fr) max-content fit-content(45%);
+    column-gap: var(--space-sm);
+}
+.legend button {
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-column: 1/-1;
+    align-items: center;
+    min-height: 34px;
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-sm);
+    text-align: left;
+    padding: 5px 6px;
+    cursor: pointer;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+    font-size: 13px;
+}
+.legend button[aria-pressed='true'] {
+    background: var(--bg-card-hover);
+    box-shadow: inset 3px 0 var(--text-gold);
+}
+.legend button:focus-visible {
+    outline: 2px solid var(--text-primary);
+}
+.legend strong {
+    font-weight: 600;
+    text-align: right;
+}
+.percent {
+    text-align: right;
+    color: var(--text-secondary);
+}
+.dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+}
+@media (pointer: coarse) {
+    .legend button {
+        min-height: 44px;
+    }
+}
