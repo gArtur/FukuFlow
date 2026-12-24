@@ -5,7 +5,8 @@ import { usePrivacy } from '../../contexts/PrivacyContext';
 export function useReportFormat() {
     const { currency, formatAmount } = useSettings();
     const { isHidden } = usePrivacy();
-    function money(n: number, signed = false) {
+    function money(n: number | null, signed = false) {
+        if (n === null) return '—';
         return isHidden ? '••••' : (signed && n > 0 ? '+' : '') + formatAmount(n);
     }
     function percent(n: number | null) {

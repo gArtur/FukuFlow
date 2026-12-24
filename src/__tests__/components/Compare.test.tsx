@@ -60,3 +60,17 @@ it('compares with the previous month, excludes the selected month and handles in
     await user.click(toggle);
     expect(screen.queryByLabelText('Comparison period')).toBeNull();
 });
+
+it('does not subtract a carried valuation from a measured gain', async () => {
+    const user = userEvent.setup();
+    render(
+        <MemoryRouter>
+            <Insights assets={[{ ...fund, valuationFrequency: 'annual' }]} persons={[]} />
+        </MemoryRouter>
+    );
+    await user.selectOptions(screen.getByLabelText('Period'), '2024-04');
+    await user.click(screen.getByRole('button', { name: 'Compare' }));
+    const comparison = within(screen.getByRole('table', { name: 'Period comparison' }));
+    expect(comparison.getByText('No Snapshot')).toBeVisible();
+    expect(comparison.getByRole('row', { name: /Gain\/Loss/ })).toHaveTextContent('—-15—');
+});

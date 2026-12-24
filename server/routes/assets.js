@@ -8,7 +8,7 @@ const {
     validateSnapshotBulk,
     validateUuidParam,
 } = require('../validation/schemas');
-const { promisifyDb, withTransaction, reconcileAsset } = require('../db-helpers');
+const { insertAsset, promisifyDb, withTransaction, reconcileAsset } = require('../db-helpers');
 
 const ALLOWED_ASSET_UPDATE_FIELDS = Object.freeze(
     new Set(['name', 'category', 'ownerId', 'symbol', 'valuationFrequency'])
@@ -64,20 +64,16 @@ router.get('/', (req, res) => {
 });
 
 // POST create asset
-router.post('/', validateAsset, (req, res) => {
+router.post('/', validateAsset, async (req, res) => {
     const db = req.app.locals.db;
     const asset = req.body;
     const id = asset.id || uuidv4();
-    const { name, category, ownerId, purchaseAmount, purchaseDate, currentValue, symbol, valuationFrequency } = asset;
-
-    db.run(
-        `INSERT INTO assets (id, name, category, ownerId, purchaseAmount, purchaseDate, currentValue, symbol, valuationFrequency) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [id, name, category, ownerId, purchaseAmount, purchaseDate, currentValue, symbol, valuationFrequency],
-        function (err) {
-            if (err) return res.status(500).json({ error: 'Failed to create asset' });
-            res.status(201).json({ ...asset, id, valueHistory: [] });
-        }
-    );
+    try {
+        await insertAsset(promisifyDb(db), { ...asset, id });
+        res.status(201).json({ ...asset, id, valueHistory: [] });
+    } catch {
+        res.status(500).json({ error: 'Failed to create asset' });
+    }
 });
 
 // PUT update asset

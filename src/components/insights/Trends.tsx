@@ -1,5 +1,3 @@
-import { chartTooltipColors } from '../chartTooltip';
-import { useSettings } from '../../contexts/SettingsContext';
 import HistoryTable from './HistoryTable';
 import { ChartCard, ViewTabs, SegmentedControl } from '../ChartControls';
 import { useId, useMemo, useState, useRef, useLayoutEffect } from 'react';
@@ -140,32 +138,42 @@ function TrendChart({
     metric,
 }: Pick<Props, 'period' | 'select' | 'pair' | 'metric'> & { reports: Report[] }) {
     const { money, percent, isHidden, currency, tone } = useReportFormat();
-    const { theme } = useSettings();
-    const { tooltipBg, tooltipBorder, tooltipText } = chartTooltipColors(theme);
     const tooltipId = useId();
-    const [hover, setHover] = useState<{ period: string; left: number; below: boolean } | null>(
-        null
-    );
+    const [hover, setHover] = useState<{ period: string; button: HTMLButtonElement } | null>(null);
     const active = reports.find(r => r.period === hover?.period);
     const container = useRef<HTMLDivElement>(null);
     function reveal(button: HTMLButtonElement, key: string) {
-        if (!container.current) return;
-        const rect = button.getBoundingClientRect();
-        const bounds = container.current.getBoundingClientRect();
-        const width = Math.min(260, bounds.width);
-        const right = rect.right - bounds.left + 8;
-        const left = rect.left - bounds.left - width - 8;
-        const preferred =
-            right + width <= bounds.width ||
-            rect.left + rect.width / 2 < bounds.left + bounds.width / 2
-                ? right
-                : left;
-        setHover({
-            period: key,
-            below: bounds.top < 285 && window.innerHeight - bounds.bottom > 210,
-            left: Math.max(0, Math.min(preferred, bounds.width - width)),
-        });
+        setHover({ button, period: key });
     }
+    const tooltip = useRef<HTMLDivElement>(null);
+    useLayoutEffect(() => {
+        const popup = tooltip.current,
+            host = container.current;
+        if (!hover || !popup || !host) return;
+        const position = () => {
+            const rect = hover.button.getBoundingClientRect();
+            const bounds = host.getBoundingClientRect();
+            const width = popup.offsetWidth;
+            const right = rect.right - bounds.left + 8;
+            const left = rect.left - bounds.left - width - 8;
+            const preferred =
+                right + width <= bounds.width ||
+                rect.left + rect.width / 2 < bounds.left + bounds.width / 2
+                    ? right
+                    : left;
+            popup.dataset.below = String(
+                bounds.top < popup.offsetHeight + 6 &&
+                    window.innerHeight - bounds.bottom > bounds.top
+            );
+            popup.style.left = Math.max(0, Math.min(preferred, bounds.width - width)) + 'px';
+        };
+        position();
+        if (typeof ResizeObserver === 'undefined') return;
+        const observer = new ResizeObserver(position);
+        observer.observe(popup);
+        observer.observe(host);
+        return () => observer.disconnect();
+    }, [hover, active]);
     const selected = useRef<HTMLButtonElement>(null);
     useLayoutEffect(() => {
         const button = selected.current;
@@ -291,18 +299,7 @@ function TrendChart({
                     ))}
                 </div>
                 {active && hover && (
-                    <div
-                        id={tooltipId}
-                        role="tooltip"
-                        data-below={hover.below}
-                        className={chart.tooltip}
-                        style={{
-                            background: tooltipBg,
-                            color: tooltipText,
-                            borderColor: tooltipBorder,
-                            left: `min(${hover.left}px, max(0px, 100% - 260px))`,
-                        }}
-                    >
+                    <div id={tooltipId} role="tooltip" ref={tooltip} className={chart.tooltip}>
                         <strong>
                             {periodLabel(active.period, active.unit)}{' '}
                             {active.provisional ? '· Estimate' : ''}
@@ -370,7 +367,7 @@ function HistoryHeatmap({ reports, period, select }: HistoryProps) {
         <div className={chart.heat}>
             {reports.map(r => {
                 const value =
-                    r.periodReturn !== null
+                    r.periodReturn !== null && r.opening !== null
                         ? subPeriodReturn(r.opening, r.closing, r.net).returnPercent
                         : null;
                 return (

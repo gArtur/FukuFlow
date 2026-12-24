@@ -1,3 +1,4 @@
+import { cx } from '../utils/cx';
 import styles from './Header.module.css';
 import { usePrivacy } from '../contexts/PrivacyContext';
 
@@ -25,7 +26,7 @@ export default function Header({ onAddSnapshot }: HeaderProps) {
                         <span className="header-title">FukuFlow</span>
                     </div>
                 </div>
-                <div className={'header-actions ' + styles.navigation}>
+                <div className={cx('header-actions', styles.navigation)}>
                     <button
                         className="icon-btn"
                         onClick={() => navigate('/')}
@@ -92,7 +93,7 @@ export default function Header({ onAddSnapshot }: HeaderProps) {
                         </svg>
                     </button>
                     <button
-                        className={`icon-btn ${isHidden ? 'active' : ''}`}
+                        className={cx('icon-btn', isHidden && 'active')}
                         onClick={togglePrivacy}
                         title={isHidden ? 'Show amounts' : 'Hide amounts'}
                     >

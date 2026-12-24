@@ -96,7 +96,14 @@ it('does not count an unexplained initial balance as income after a later deposi
     expect(buildReport([imported], '2025-01')).toMatchObject({
         provisional: true,
         periodReturn: null,
-        assets: [{ estimated: true, periodReturn: null }],
+        opening: null,
+        change: null,
+        result: null,
+        net: 10,
+        closing: 110,
+        assets: [
+            { estimated: true, opening: null, change: null, result: null, periodReturn: null },
+        ],
     });
 });
 

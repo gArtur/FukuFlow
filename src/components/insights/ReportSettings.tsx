@@ -1,3 +1,4 @@
+import { cx } from '../../utils/cx';
 import { useState } from 'react';
 import { defaults, savePreferences, type Preferences } from './preferences';
 import styles from './Insights.module.css';
@@ -60,11 +61,17 @@ export default function ReportSettings({ preferences, update }: Props) {
                         ))}
                     </select>
                 </label>
-                <div className={styles.push + ' ' + styles.row}>
-                    <button className={styles.action + ' btn-secondary'} onClick={() => save(true)}>
+                <div className={cx(styles.push, styles.row)}>
+                    <button
+                        className={cx(styles.action, 'btn-secondary')}
+                        onClick={() => save(true)}
+                    >
                         Reset to defaults
                     </button>
-                    <button className={styles.action + ' btn-primary'} onClick={() => save(false)}>
+                    <button
+                        className={cx(styles.action, 'btn-primary')}
+                        onClick={() => save(false)}
+                    >
                         Save as default
                     </button>
                 </div>

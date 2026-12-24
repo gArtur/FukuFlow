@@ -1,4 +1,4 @@
-import { units, type Unit } from '../../utils/insights';
+import { shiftPeriod, units, type Unit } from '../../utils/insights';
 import type { HistoryView, Metric } from './Trends';
 import type { RankingUnit } from './Ranking';
 
@@ -7,6 +7,7 @@ export interface Preferences {
     offset: number;
     display: 'Summary' | 'Waterfall';
     compare: boolean;
+    pinned: string | null;
     view: HistoryView;
     metric: Metric;
     pair: boolean;
@@ -20,6 +21,7 @@ export const defaults: Preferences = {
     offset: 1,
     display: 'Summary',
     compare: false,
+    pinned: null,
     view: 'Chart',
     metric: 'result',
     pair: false,
@@ -49,6 +51,13 @@ export function loadPreferences(): Preferences {
         )
             return defaults;
         delete saved.personId;
+        const pin = saved.pinned;
+        saved.pinned =
+            typeof pin === 'string' &&
+            /^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(pin) &&
+            shiftPeriod(pin, 0, saved.unit) === pin
+                ? pin
+                : null;
         return saved;
     } catch {
         return defaults;

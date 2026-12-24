@@ -95,4 +95,12 @@ async function reconcileAsset(adb, assetId) {
     ]);
 }
 
-module.exports = { promisifyDb, withTransaction, reconcileAsset };
+function insertAsset(adb, asset) {
+    const { id, name, category, ownerId, purchaseAmount, purchaseDate, currentValue, symbol, valuationFrequency } = asset;
+    return adb.run(
+        'INSERT INTO assets (id, name, category, ownerId, purchaseAmount, purchaseDate, currentValue, symbol, valuationFrequency) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [id, name, category, ownerId, purchaseAmount, purchaseDate, currentValue, symbol, valuationFrequency]
+    );
+}
+
+module.exports = { insertAsset, promisifyDb, withTransaction, reconcileAsset };

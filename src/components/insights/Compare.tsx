@@ -1,21 +1,29 @@
 import { SegmentedControl } from '../ChartControls';
-import { useState } from 'react';
+
 import { periodLabel, shiftPeriod, type Report } from '../../utils/insights';
 import { useReportFormat } from './useReportFormat';
 import styles from './Compare.module.css';
 
 interface CompareProps {
     visible: boolean;
+    pinned: string | null;
+    setPinned: (value: string | null) => void;
     reportFor: (period: string) => Report;
     report: Report;
     periods: string[];
 }
 
-export default function Compare({ visible, reportFor, report, periods }: CompareProps) {
+export default function Compare({
+    pinned,
+    setPinned,
+    visible,
+    reportFor,
+    report,
+    periods,
+}: CompareProps) {
     const { unit, period } = report;
     const { money, percent } = useReportFormat();
     const previous = shiftPeriod(period, -1, unit);
-    const [pinned, setPinned] = useState<string | null>(null);
     if (!visible) return null;
     const selected = pinned && pinned !== period ? pinned : previous;
     const options = periods.filter(p => p !== period);
@@ -32,8 +40,7 @@ export default function Compare({ visible, reportFor, report, periods }: Compare
     function difference(key: (typeof rows)[number][1]) {
         const a = report[key],
             b = comparison[key];
-        if (!report.assets.length || !comparison.assets.length || a === null || b === null)
-            return '—';
+        if (!report.measured || !comparison.measured || a === null || b === null) return '—';
         return key === 'periodReturn' ? percent(a - b).replace('%', ' pp') : money(a - b, true);
     }
     return (
@@ -88,6 +95,8 @@ export default function Compare({ visible, reportFor, report, periods }: Compare
                                 )}
                                 {!r.assets.length ? (
                                     <small>No history</small>
+                                ) : !r.measured ? (
+                                    <small>No Snapshot</small>
                                 ) : r.provisional ? (
                                     <small>Provisional</small>
                                 ) : null}
@@ -102,7 +111,7 @@ export default function Compare({ visible, reportFor, report, periods }: Compare
                             <th scope="row">{name}</th>
                             {columns.map(r => (
                                 <td key={r.period}>
-                                    {r.assets.length
+                                    {r.measured
                                         ? key === 'periodReturn'
                                             ? percent(r[key])
                                             : money(r[key], true)

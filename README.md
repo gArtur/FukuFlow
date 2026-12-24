@@ -35,7 +35,7 @@ Dark | Light | High Contrast Themes
 
 ### Reading Insights
 
-Insights opens on the last completed month. Choose All or a person. Dashboard, Insights and Portfolio Heatmap share this choice until reload. Set the default person in Settings. Use the gear beside the filter to save a relative opening period and report options or reset them independently of the person and valuation schedules. Privacy masks amounts while keeping percentages visible.
+Insights opens on the last completed month. Choose All or a person. Dashboard, Insights and Portfolio Heatmap share this choice until reload. Set the default person in Settings. Use Report settings below Monthly Trends to save a relative opening period and report options or reset them independently of the person and valuation schedules. A saved custom comparison retains its calendar period until you change the period unit or reset preferences. Dashboard date ranges include changes on the first day. Insights shows a dash for gains without a known opening balance and for comparisons without a Snapshot. Privacy masks amounts while keeping percentages visible.
 
 The opening balance uses the last available Snapshots before the period. For example, an opening balance of 250,000 PLN, net contributions of 5,000 PLN and a closing balance of 258,420 PLN give an investment result of +3,420 PLN. **Period Return** uses the Dashboard calculation for the whole interval. The monthly heatmap shows **Sub-period Return** for each month.
 

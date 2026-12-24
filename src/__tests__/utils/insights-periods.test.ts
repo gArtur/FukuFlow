@@ -30,7 +30,7 @@ it('uses full calendar intervals for signed changes and Dashboard Period Return'
         const report = buildReport([asset], '2025-01', unit, '2026-02-01');
         expect(report).toMatchObject({ opening: 100, closing, net });
         expect(report.periodReturn).toBeCloseTo(
-            calculatePerformance([asset], new Date('2024-12-31'), new Date(end)).gainPercent
+            calculatePerformance([asset], new Date('2025-01-01'), new Date(end)).gainPercent
         );
     }
     expect(buildReport([asset], '2025-01', 'Year', '2025-02-15')).toMatchObject({

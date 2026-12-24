@@ -1,5 +1,9 @@
 /* LIGHT THEME */
 [data-theme='light'] {
+    --tooltip-body: var(--accent-green);
+    --tooltip-bg: #fff;
+    --tooltip-text: #111827;
+    --tooltip-border: rgba(0, 0, 0, 0.1);
     --flow-color: #2563eb;
     --bg-primary: #f3f4f6;
     --bg-secondary: #ffffff;

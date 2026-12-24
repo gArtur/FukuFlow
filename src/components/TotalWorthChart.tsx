@@ -1,6 +1,6 @@
 import CustomDateRange from './CustomDateRange';
-import { getDateRangeFromTimeRange, getTodayString } from '../utils/dateUtils';
-import { chartTooltipColors } from './chartTooltip';
+import { getDateRangeFromTimeRange } from '../utils/dateUtils';
+import { tooltipColor } from './chartTooltip';
 import { ChartCard, MetricRow, SegmentedControl, ViewTabs } from './ChartControls';
 import { usePrivacy } from '../contexts/PrivacyContext';
 import { useSettings } from '../contexts/SettingsContext';
@@ -64,7 +64,6 @@ export default function TotalWorthChart({
               ? 'rgba(255,255,255,0.2)'
               : 'rgba(255,255,255,0.05)';
 
-    const { tooltipBg, tooltipBorder, tooltipText } = chartTooltipColors(theme);
     // Cleanup chart on unmount to prevent tooltip persistence
     useEffect(() => {
         const chart = chartRef.current;
@@ -112,6 +111,7 @@ export default function TotalWorthChart({
         labels: history.map(h => {
             const d = new Date(h.date);
             return d.toLocaleDateString('en-US', {
+                timeZone: 'UTC',
                 month: 'short',
                 day: 'numeric',
                 year: 'numeric',
@@ -193,10 +193,10 @@ export default function TotalWorthChart({
             },
             tooltip: {
                 enabled: true,
-                backgroundColor: tooltipBg,
-                titleColor: tooltipText,
-                bodyColor: '#00D9A5',
-                borderColor: tooltipBorder,
+                backgroundColor: tooltipColor('bg'),
+                titleColor: tooltipColor('text'),
+                bodyColor: tooltipColor('body'),
+                borderColor: tooltipColor('border'),
                 borderWidth: 1,
                 padding: 12,
                 cornerRadius: 8,
@@ -211,6 +211,7 @@ export default function TotalWorthChart({
                         if (!tooltipItems || !tooltipItems.length) return '';
                         const d = new Date(history[tooltipItems[0].dataIndex].date);
                         return d.toLocaleDateString('en-US', {
+                            timeZone: 'UTC',
                             month: 'short',
                             day: 'numeric',
                             year: 'numeric',
@@ -365,15 +366,13 @@ export default function TotalWorthChart({
                         selected={timeRange}
                         onSelect={range => {
                             if (range === 'Custom' && !customStartDate) {
-                                const { startDate } = getDateRangeFromTimeRange(timeRange);
+                                const { startDate, endDate } = getDateRangeFromTimeRange(timeRange);
                                 const start =
                                     timeRange === 'MAX'
-                                        ? (history[0]?.date ?? getTodayString())
-                                        : timeRange === 'YTD'
-                                          ? startDate.getFullYear() + '-01-01'
-                                          : startDate.toISOString().slice(0, 10);
+                                        ? (history[0]?.date ?? endDate.toISOString().slice(0, 10))
+                                        : startDate.toISOString().slice(0, 10);
                                 setCustomStartDate(start);
-                                setCustomEndDate(getTodayString());
+                                setCustomEndDate(endDate.toISOString().slice(0, 10));
                             }
                             setTimeRange(range);
                         }}

@@ -55,3 +55,20 @@ it('keeps the active person when report preferences reset', () => {
     click('Reset to defaults');
     expect(screen.getByRole('button', { name: 'Owner' })).toHaveAttribute('aria-pressed', 'true');
 });
+
+it('persists the pinned comparison and clears it on reset', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2025, 5, 10));
+    const first = open();
+    click('Compare');
+    fireEvent.change(screen.getByLabelText('Comparison period'), { target: { value: '2025-01' } });
+    click('Report settings');
+    click('Save as default');
+    first.unmount();
+    open();
+    expect(screen.getByLabelText('Comparison period')).toHaveValue('2025-01');
+    click('Report settings');
+    click('Reset to defaults');
+    click('Compare');
+    expect(screen.getByLabelText('Comparison period')).toHaveValue('2025-04');
+});

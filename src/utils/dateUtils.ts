@@ -116,6 +116,19 @@ export function getCurrentMonth(): string {
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 }
 
+export function reportDate() {
+    const now = new Date();
+    return [
+        now.getFullYear(),
+        String(now.getMonth() + 1).padStart(2, '0'),
+        String(now.getDate()).padStart(2, '0'),
+    ].join('-');
+}
+
+export function previousDay(day: string) {
+    return new Date(Date.parse(day) - 86400000).toISOString().slice(0, 10);
+}
+
 /**
  * Calculate the start date and end date for a given TimeRange.
  */
@@ -124,16 +137,16 @@ export function getDateRangeFromTimeRange(
     customStartDate?: string,
     customEndDate?: string
 ): { startDate: Date; endDate: Date } {
-    const now = new Date();
+    const now = new Date(reportDate());
     let startDate = new Date('2000-01-01');
-    let endDate = new Date();
+    let endDate = now;
 
     if (timeRange === '1Y') {
         startDate = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000);
     } else if (timeRange === '5Y') {
         startDate = new Date(now.getTime() - 5 * 365 * 24 * 60 * 60 * 1000);
     } else if (timeRange === 'YTD') {
-        startDate = new Date(now.getFullYear(), 0, 1);
+        startDate = new Date(Date.UTC(now.getUTCFullYear(), 0, 1));
     } else if (timeRange === 'Custom' && customStartDate) {
         startDate = new Date(customStartDate);
         if (customEndDate) endDate = new Date(customEndDate);

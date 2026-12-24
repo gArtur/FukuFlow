@@ -1,3 +1,4 @@
+import { previousDay, reportDate } from './dateUtils';
 import type { Asset } from '../types';
 import { monthlyReturns } from './subPeriodReturn';
 
@@ -54,8 +55,6 @@ export function calculatePerformance(
     });
 
     const allDates = new Set<string>();
-    const nowStr = new Date().toISOString().split('T')[0];
-    allDates.add(nowStr);
 
     // Add all snapshot dates
     assets.forEach(asset => {
@@ -65,15 +64,13 @@ export function calculatePerformance(
     });
 
     const startDateStr = startDate.toISOString().split('T')[0];
-    if (includeStartInTimeline) {
-        allDates.add(startDateStr);
-    }
-
-    const sortedDates = Array.from(allDates).sort();
-    const filteredDates = sortedDates.filter(d => {
-        const dateObj = new Date(d);
-        return dateObj >= startDate && dateObj <= endDate;
-    });
+    const endDateStr = endDate.toISOString().slice(0, 10);
+    // A snapshot on day one is already a closing balance. Start from the preceding close.
+    const needsOpening = includeStartInTimeline && allDates.has(startDateStr);
+    allDates.add(reportDate());
+    if (includeStartInTimeline) allDates.add(startDateStr);
+    const filteredDates = [...allDates].filter(d => d >= startDateStr && d <= endDateStr).sort();
+    if (needsOpening && filteredDates.length) filteredDates.unshift(previousDay(startDateStr));
 
     const findLatestEntryIndex = (history: { dateStr: string }[], targetDate: string): number => {
         let left = 0,

@@ -1,5 +1,5 @@
 import type { Asset, ValueEntry, ValuationFrequency } from '../types';
-import { formatFullMonthYear, getCurrentMonth } from './dateUtils';
+import { formatFullMonthYear, getCurrentMonth, reportDate, previousDay } from './dateUtils';
 import { toPeriodReturnSeries } from './performance';
 
 export const units = ['Month', 'Quarter', 'Year'] as const;
@@ -26,11 +26,11 @@ export function periodLabel(period: string, unit: Unit = 'Month') {
 }
 
 interface Metrics {
-    opening: number;
+    opening: number | null;
     closing: number;
     net: number;
-    result: number;
-    change: number;
+    result: number | null;
+    change: number | null;
     periodReturn: number | null;
 }
 export interface AssetResult extends Metrics {
@@ -77,12 +77,14 @@ function countValuation(
 }
 
 function metrics(
-    opening: number,
+    opening: number | null,
     closing: number,
     net: number,
     start: string,
     end: string
 ): Metrics {
+    if (opening === null)
+        return { opening, closing, net, change: null, result: null, periodReturn: null };
     const change = closing - opening;
     // Use the Dashboard calculation with invested capital rebased to the opening date.
     const periodReturn =
@@ -95,14 +97,7 @@ function metrics(
     return { opening, closing, net, change, result: change - net, periodReturn };
 }
 
-export function reportDate() {
-    const now = new Date();
-    return [
-        now.getFullYear(),
-        String(now.getMonth() + 1).padStart(2, '0'),
-        String(now.getDate()).padStart(2, '0'),
-    ].join('-');
-}
+export { reportDate } from './dateUtils';
 
 export function createReportLookup(assets: Asset[], unit: Unit, today = reportDate()) {
     const cache = new Map<string, Report>();
@@ -127,7 +122,7 @@ export function buildReport(
 ): Report {
     const start = period + '-01';
     const next = shiftPeriod(period, 1, unit) + '-01';
-    const end = new Date(Date.parse(next) - 86400000).toISOString().slice(0, 10);
+    const end = previousDay(next);
     const through = today < end ? today : end;
     const rows: AssetResult[] = [];
     const missingAssets: Asset[] = [];
@@ -176,14 +171,20 @@ export function buildReport(
         const closingFresh = countValuation(closingStatus, closingMonth, asset, closingSnapshot);
         const initial = openingSnapshot?.value ?? 0;
         const measured = closingSnapshot.date.slice(0, 10) >= start;
-        const values = metrics(initial, closingSnapshot.value, flow, start, through);
+        const values = metrics(
+            unknownOpening ? null : initial,
+            closingSnapshot.value,
+            flow,
+            start,
+            through
+        );
         rows.push({
             asset,
             estimated: !openingFresh || !closingFresh,
             openingSnapshot,
             closingSnapshot,
             ...values,
-            periodReturn: measured && !unknownOpening ? values.periodReturn : null,
+            periodReturn: measured ? values.periodReturn : null,
         });
         opening += initial;
         closing += closingSnapshot.value;
@@ -195,7 +196,7 @@ export function buildReport(
         openingStatus.updated < openingStatus.expected ||
         closingStatus.updated < closingStatus.expected;
     const measured = rows.some(row => row.closingSnapshot.date.slice(0, 10) >= start);
-    const values = metrics(opening, closing, net, start, through);
+    const values = metrics(missingBasis ? null : opening, closing, net, start, through);
     return {
         measured,
         missingAssets,
@@ -207,7 +208,7 @@ export function buildReport(
         openingStatus,
         closingStatus,
         ...values,
-        periodReturn: measured && !missingBasis ? values.periodReturn : null,
+        periodReturn: measured ? values.periodReturn : null,
     };
 }
 

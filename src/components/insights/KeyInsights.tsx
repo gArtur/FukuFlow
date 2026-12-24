@@ -32,6 +32,8 @@ function observations(
     if (!report.assets.length) return ['Add a Snapshot to start tracking this period.'];
     if (!report.measured && !report.provisional)
         return ['No Snapshot in this period. Balances use the last known valuations.'];
+    if (report.opening === null || report.result === null || report.change === null)
+        return ['Add an opening valuation to calculate gains and returns.'];
     if (report.provisional) {
         return [
             report.ongoing
@@ -61,7 +63,7 @@ function observations(
     if (
         complete &&
         milestone > report.opening &&
-        history.every(r => r.closing < milestone && r.opening < milestone)
+        history.every(r => r.closing < milestone && r.opening !== null && r.opening < milestone)
     ) {
         notes.push(
             <>
@@ -85,7 +87,13 @@ function observations(
     }
     const ranked = rankAssets(assets);
     const top = ranked[0];
-    if (ranked.length > 1 && top.result > 0 && top.result > ranked[1].result) {
+    if (
+        ranked.length > 1 &&
+        top.result !== null &&
+        ranked[1].result !== null &&
+        top.result > 0 &&
+        top.result > ranked[1].result
+    ) {
         notes.push(
             <>
                 <strong>{top.asset.name}</strong> contributed the most to gains at{' '}
@@ -97,7 +105,7 @@ function observations(
     function streak(key: 'result' | 'net') {
         let count = 0;
         for (const r of [report, ...history]) {
-            if (r.provisional || r[key] <= 0) break;
+            if (r.provisional || r[key] === null || r[key] <= 0) break;
             count++;
         }
         return count;

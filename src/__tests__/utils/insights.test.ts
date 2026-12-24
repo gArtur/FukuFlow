@@ -30,7 +30,7 @@ it('reconciles all January changes with the Dashboard over the same boundaries',
         change: 8420,
     });
     expect(report.periodReturn).toBeCloseTo(
-        calculatePerformance([fund], new Date('2024-12-31'), new Date('2025-01-31')).gainPercent
+        calculatePerformance([fund], new Date('2025-01-01'), new Date('2025-01-31')).gainPercent
     );
 });
 
@@ -40,4 +40,21 @@ it('recomputes the result from edited Snapshots and ignores derived asset totals
     );
     expect(buildReport([{ ...fund, valueHistory }], '2025-01').result).toBe(-7000);
     expect(buildReport([{ ...fund, valueHistory: [] }], '2025-01').periodReturn).toBeNull();
+});
+
+it('includes the first trading day in both the Dashboard and Insights', () => {
+    const asset = {
+        ...fund,
+        valueHistory: [
+            { date: '2024-12-31', value: 100, investmentChange: 100 },
+            { date: '2025-01-01', value: 110 },
+            { date: '2025-01-31', value: 121 },
+        ],
+    };
+    expect(buildReport([asset], '2025-01').periodReturn).toBeCloseTo(21);
+    for (const start of ['2025-01-01', '2025-01-01T14:00:00Z']) {
+        const dashboard = calculatePerformance([asset], new Date(start), new Date('2025-01-31'));
+        expect(dashboard.startValue).toBe(100);
+        expect(dashboard.gainPercent).toBeCloseTo(21);
+    }
 });

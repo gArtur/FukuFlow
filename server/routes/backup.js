@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { validateBackupRestore } = require('../validation/schemas');
-const { promisifyDb, withTransaction } = require('../db-helpers');
+const { insertAsset, promisifyDb, withTransaction } = require('../db-helpers');
 
 // GET backup
 router.get('/', (req, res) => {
@@ -69,10 +69,7 @@ router.post('/restore', validateBackupRestore, async (req, res) => {
             }
 
             for (const a of backup.assets) {
-                await adb.run(
-                    `INSERT INTO assets (id, name, category, ownerId, purchaseAmount, purchaseDate, currentValue, symbol, valuationFrequency) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-                    [a.id, a.name, a.category, a.ownerId, a.purchaseAmount, a.purchaseDate, a.currentValue, a.symbol, a.valuationFrequency]
-                );
+                await insertAsset(adb, a);
             }
 
             for (const h of backup.history) {

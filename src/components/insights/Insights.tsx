@@ -115,7 +115,7 @@ export default function Insights({
                         options={units}
                         selected={unit}
                         onSelect={value => {
-                            if (value !== unit) update({ unit: value, offset: 1 });
+                            if (value !== unit) update({ unit: value, offset: 1, pinned: null });
                         }}
                     />
                 </div>
@@ -188,6 +188,8 @@ export default function Insights({
                     )}
                     <ValuationStatus report={report} />
                     <Compare
+                        pinned={preferences.pinned}
+                        setPinned={pinned => update({ pinned })}
                         visible={compare}
                         key={unit}
                         reportFor={reportFor}

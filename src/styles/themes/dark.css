@@ -1,4 +1,8 @@
 :root {
+    --tooltip-body: var(--accent-green);
+    --tooltip-bg: #1a1a22;
+    --tooltip-text: #fff;
+    --tooltip-border: rgba(255, 255, 255, 0.1);
     --flow-color: #3b82f6;
     /* DEFAULT DARK THEME (Base) */
     --bg-primary: #0a0a0c;

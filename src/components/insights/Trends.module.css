@@ -209,11 +209,13 @@
     text-align: right;
 }
 .tooltip {
+    background: var(--tooltip-bg);
+    color: var(--tooltip-text);
     position: absolute;
     top: 0;
     z-index: 3;
     pointer-events: none;
-    border: 1px solid;
+    border: 1px solid var(--tooltip-border);
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-lg);
     width: min(260px, 100%);
