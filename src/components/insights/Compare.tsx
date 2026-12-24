@@ -1,4 +1,4 @@
-import { SegmentedControl } from '../ChartControls';
+import { ChartCard, SegmentedControl } from '../ChartControls';
 
 import { periodLabel, shiftPeriod, type Report } from '../../utils/insights';
 import { useReportFormat } from './useReportFormat';
@@ -22,7 +22,7 @@ export default function Compare({
     periods,
 }: CompareProps) {
     const { unit, period } = report;
-    const { money, percent } = useReportFormat();
+    const { money, percent, tone } = useReportFormat();
     const previous = shiftPeriod(period, -1, unit);
     if (!visible) return null;
     const selected = pinned && pinned !== period ? pinned : previous;
@@ -32,7 +32,7 @@ export default function Compare({
     const comparison = reportFor(selected);
     const columns = [report, comparison];
     const rows = [
-        ['Net Investment Changes', 'net'],
+        ['Investment Changes', 'net'],
         ['Gain/Loss', 'result'],
         ['Period Return', 'periodReturn'],
         ['Change in Total Worth', 'change'],
@@ -44,8 +44,9 @@ export default function Compare({
         return key === 'periodReturn' ? percent(a - b).replace('%', ' pp') : money(a - b, true);
     }
     return (
-        <div className={styles.comparison}>
+        <ChartCard label="Compare periods" className={styles.comparison}>
             <div className={styles.actions}>
+                <h2>Compare periods</h2>
                 <SegmentedControl
                     label="Comparison mode"
                     options={['Previous period', 'Custom period']}
@@ -112,7 +113,14 @@ export default function Compare({
                         <tr key={name}>
                             <th scope="row">{name}</th>
                             {columns.map(r => (
-                                <td key={r.period}>
+                                <td
+                                    key={r.period}
+                                    className={
+                                        r.measured && (key === 'periodReturn' || key === 'result')
+                                            ? tone(r[key])
+                                            : undefined
+                                    }
+                                >
                                     {r.measured
                                         ? key === 'periodReturn'
                                             ? percent(r[key])
@@ -125,6 +133,6 @@ export default function Compare({
                     ))}
                 </tbody>
             </table>
-        </div>
+        </ChartCard>
     );
 }
