@@ -1,3 +1,4 @@
+import styles from './SnapshotHistory.module.css';
 import { useMemo, useState } from 'react';
 import type { ValueEntry, Asset, Person } from '../types';
 import { usePrivacy } from '../contexts/PrivacyContext';
@@ -28,7 +29,7 @@ export default function SnapshotHistory({
 
     // Pagination state
     const [currentPage, setCurrentPage] = useState(1);
-    const ITEMS_PER_PAGE = 10;
+    const [size, setSize] = useState(10);
 
     // Sort state (defaults to most-recent-first, matching the raw history order)
     const [sortBy, setSortBy] = useState<SnapshotSortColumn>('date');
@@ -56,13 +57,10 @@ export default function SnapshotHistory({
     };
 
     // Pagination logic
-    const totalPages = Math.ceil(sortedHistory.length / ITEMS_PER_PAGE);
-
-    const paginatedHistory = sortedHistory.slice(
-        (currentPage - 1) * ITEMS_PER_PAGE,
-        currentPage * ITEMS_PER_PAGE
-    );
-
+    const perPage = size || Math.max(1, sortedHistory.length);
+    const totalPages = Math.max(1, Math.ceil(sortedHistory.length / perPage));
+    const page = Math.min(currentPage, totalPages);
+    const paginatedHistory = sortedHistory.slice((page - 1) * perPage, page * perPage);
     // CSV Export
     const handleExportCSV = () => {
         exportSnapshotsToCsv(enhancedHistory, asset.name, owner?.name);
@@ -80,11 +78,27 @@ export default function SnapshotHistory({
     };
 
     return (
-        <section className="movers-section snapshot-history-section">
-            <div className="movers-header">
+        <section aria-label="Snapshot History" className="movers-section snapshot-history-section">
+            <div className={styles.bar}>
                 <div className="movers-header-left">
                     <h2 className="movers-title">Snapshot History</h2>
                 </div>
+                <label className={styles.size}>
+                    Rows per page
+                    <select
+                        value={size}
+                        onChange={event => {
+                            setSize(Number(event.target.value));
+                            setCurrentPage(1);
+                        }}
+                    >
+                        {[10, 25, 50, 0].map(value => (
+                            <option key={value} value={value}>
+                                {value || 'All'}
+                            </option>
+                        ))}
+                    </select>
+                </label>
                 <div className="movers-header-right">
                     <div className="history-actions-group">
                         <button
@@ -109,6 +123,7 @@ export default function SnapshotHistory({
                 </div>
             </div>
 
+            {!sortedHistory.length && <p>No Snapshots yet.</p>}
             <AssetHistoryTable
                 history={paginatedHistory}
                 isHidden={isHidden}
@@ -129,7 +144,7 @@ export default function SnapshotHistory({
             />
 
             <PaginationControls
-                currentPage={currentPage}
+                currentPage={page}
                 totalPages={totalPages}
                 onPageChange={setCurrentPage}
             />
