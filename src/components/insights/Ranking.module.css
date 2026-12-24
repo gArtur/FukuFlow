@@ -1,0 +1,126 @@
+.heading {
+    margin-right: auto;
+}
+.list {
+    list-style: none;
+    padding: 0;
+    margin-top: var(--space-md);
+}
+@media (min-width: 1024px) {
+    .list {
+        max-height: 360px;
+        overflow-y: auto;
+    }
+}
+.asset {
+    display: grid;
+    width: 100%;
+    grid-template-columns: minmax(0, 38fr) minmax(0, 41fr) minmax(0, 21fr);
+    align-items: center;
+    text-align: left;
+    background: none;
+    border: 0;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font: inherit;
+    color: inherit;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+    gap: 6px;
+    padding-inline: clamp(6px, 1vw, 14px);
+}
+.name {
+    font-weight: 500;
+    position: relative;
+    padding-right: 14px;
+}
+.name::after {
+    content: '';
+    position: absolute;
+    right: 2px;
+    bottom: 0.4em;
+    width: 5px;
+    height: 5px;
+    border: solid var(--text-secondary);
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+}
+.asset[aria-expanded='true'] .name::after {
+    transform: translateY(2px) rotate(225deg);
+    border-color: var(--accent-primary);
+}
+.list li + li {
+    border-top: 1px solid var(--border-color);
+}
+.asset:hover,
+.asset:focus-visible {
+    background: var(--bg-card-hover);
+}
+.asset:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: -2px;
+}
+.asset[aria-expanded='true'] {
+    background: var(--insights-selected-bg);
+    box-shadow: inset 3px 0 var(--accent-primary);
+}
+.asset strong {
+    text-align: right;
+}
+.asset small {
+    display: block;
+}
+.axis {
+    position: relative;
+    align-self: stretch;
+    min-height: 60px;
+}
+.axis::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    height: 100%;
+    border-left: 1px solid var(--text-secondary);
+}
+.axis span {
+    position: absolute;
+    height: 12px;
+    top: calc(50% - 6px);
+    border-radius: 2px;
+}
+.detail {
+    grid-column: 1/-1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.detail h2 {
+    margin-right: auto;
+}
+.detail > div:first-child {
+    margin-bottom: var(--space-sm);
+}
+@media (max-width: 480px) {
+    .asset {
+        font-size: 0.8125rem;
+        grid-template-columns: minmax(0, 46fr) minmax(0, 30fr) minmax(0, 24fr);
+    }
+}
+.dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--text-secondary);
+    margin-right: 4px;
+}
+.asset > span:first-child {
+    padding-block: 5px;
+}
+.asset :global(.person-badge) {
+    max-width: 100%;
+    white-space: normal;
+}
+
+.owner {
+    display: block;
+}

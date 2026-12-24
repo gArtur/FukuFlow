@@ -134,23 +134,16 @@ describe('getDateRangeFromTimeRange', () => {
 
     it('YTD returns Jan 1 of the current year', () => {
         const { startDate } = getDateRangeFromTimeRange('YTD');
-        expect(startDate.getFullYear()).toBe(2025);
-        expect(startDate.getMonth()).toBe(0); // January
-        expect(startDate.getDate()).toBe(1);
+        expect(startDate.toISOString()).toBe('2025-01-01T00:00:00.000Z');
     });
 
-    it('1Y returns approximately 365 days ago', () => {
-        const { startDate } = getDateRangeFromTimeRange('1Y');
-        const diffMs = FIXED_NOW.getTime() - startDate.getTime();
-        const diffDays = Math.round(diffMs / (24 * 60 * 60 * 1000));
-        expect(diffDays).toBe(365);
-    });
-
-    it('5Y returns approximately 5×365 days ago', () => {
-        const { startDate } = getDateRangeFromTimeRange('5Y');
-        const diffMs = FIXED_NOW.getTime() - startDate.getTime();
-        const diffDays = Math.round(diffMs / (24 * 60 * 60 * 1000));
-        expect(diffDays).toBe(5 * 365);
+    it.each([
+        ['1Y', '2024-06-15'],
+        ['5Y', '2020-06-16'],
+    ] as const)('%s uses the same calendar days as Custom', (range, from) => {
+        expect(getDateRangeFromTimeRange(range)).toEqual(
+            getDateRangeFromTimeRange('Custom', from, '2025-06-15')
+        );
     });
 
     it('Custom uses the provided start and end dates', () => {

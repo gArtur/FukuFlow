@@ -1,5 +1,10 @@
 /* HIGH CONTRAST THEME */
 [data-theme='high-contrast'] {
+    --tooltip-body: var(--accent-green);
+    --tooltip-bg: #000;
+    --tooltip-text: #fff;
+    --tooltip-border: #fff;
+    --flow-color: #ffff00;
     --bg-primary: #000000;
     --bg-secondary: #000000;
     --bg-card: #000000;

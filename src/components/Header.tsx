@@ -1,6 +1,8 @@
+import { cx } from '../utils/cx';
+import styles from './Header.module.css';
 import { usePrivacy } from '../contexts/PrivacyContext';
 
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 
 export interface HeaderProps {
     onAddSnapshot: () => void;
@@ -9,6 +11,7 @@ export interface HeaderProps {
 export default function Header({ onAddSnapshot }: HeaderProps) {
     const { isHidden, togglePrivacy } = usePrivacy();
     const navigate = useNavigate();
+    const { pathname } = useLocation();
 
     return (
         <header className="header">
@@ -23,8 +26,13 @@ export default function Header({ onAddSnapshot }: HeaderProps) {
                         <span className="header-title">FukuFlow</span>
                     </div>
                 </div>
-                <div className="header-actions">
-                    <button className="icon-btn" onClick={() => navigate('/')} title="Dashboard">
+                <div className={cx('header-actions', styles.navigation)}>
+                    <button
+                        className="icon-btn"
+                        onClick={() => navigate('/')}
+                        aria-current={pathname === '/' ? 'page' : undefined}
+                        title="Dashboard"
+                    >
                         <svg
                             width="20"
                             height="20"
@@ -44,8 +52,11 @@ export default function Header({ onAddSnapshot }: HeaderProps) {
 
                     <button
                         className="icon-btn"
-                        onClick={() => navigate('/heatmap')}
-                        title="Portfolio Heatmap"
+                        onClick={() => navigate('/insights')}
+                        aria-current={
+                            ['/heatmap', '/insights'].includes(pathname) ? 'page' : undefined
+                        }
+                        title="Insights"
                     >
                         <svg
                             width="20"
@@ -57,21 +68,14 @@ export default function Header({ onAddSnapshot }: HeaderProps) {
                             strokeLinecap="round"
                             strokeLinejoin="round"
                         >
-                            <rect x="3" y="3" width="5" height="5" rx="1"></rect>
-                            <rect x="10" y="3" width="5" height="5" rx="1"></rect>
-                            <rect x="17" y="3" width="4" height="5" rx="1"></rect>
-                            <rect x="3" y="10" width="5" height="5" rx="1"></rect>
-                            <rect x="10" y="10" width="5" height="5" rx="1"></rect>
-                            <rect x="17" y="10" width="4" height="5" rx="1"></rect>
-                            <rect x="3" y="17" width="5" height="4" rx="1"></rect>
-                            <rect x="10" y="17" width="5" height="4" rx="1"></rect>
-                            <rect x="17" y="17" width="4" height="4" rx="1"></rect>
+                            <path d="M3 3v18h18M8 16v-5m5 5V5m5 11V8" />
                         </svg>
                     </button>
 
                     <button
                         className="icon-btn"
                         onClick={() => navigate('/settings')}
+                        aria-current={pathname === '/settings' ? 'page' : undefined}
                         title="Settings"
                     >
                         <svg
@@ -89,7 +93,7 @@ export default function Header({ onAddSnapshot }: HeaderProps) {
                         </svg>
                     </button>
                     <button
-                        className={`icon-btn ${isHidden ? 'active' : ''}`}
+                        className={cx('icon-btn', isHidden && 'active')}
                         onClick={togglePrivacy}
                         title={isHidden ? 'Show amounts' : 'Hide amounts'}
                     >

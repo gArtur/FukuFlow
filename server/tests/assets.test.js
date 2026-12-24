@@ -29,6 +29,59 @@ describe('Assets routes', () => {
         };
     }
 
+    it('upgrades existing assets once without changing their Snapshot history', async () => {
+        const { initSchema } = require('../db');
+        const { promisifyDb } = require('../db-helpers');
+        const auth = authHeader(token);
+        const asset = await request(app).post('/api/assets').set(auth).send(validAsset());
+        const url = '/api/assets/' + asset.body.id;
+        await request(app)
+            .post(url + '/snapshot')
+            .set(auth)
+            .send({ value: 1234 })
+            .expect(200);
+        const read = async () =>
+            (await request(app).get('/api/assets').set(auth)).body.find(
+                a => a.id === asset.body.id
+            );
+        const before = await read();
+
+        // Simulate the schema shipped before valuation schedules.
+        await promisifyDb(db).run('ALTER TABLE assets DROP COLUMN valuationFrequency');
+        await initSchema(db);
+        expect(await read()).toEqual({ ...before, valuationFrequency: 'monthly' });
+        await request(app).put(url).set(auth).send({ valuationFrequency: 'annual' }).expect(200);
+        await initSchema(db);
+        expect(await read()).toEqual({ ...before, valuationFrequency: 'annual' });
+    });
+
+    it('keeps valuation schedules independent across owners and rejects invalid changes', async () => {
+        const auth = authHeader(token);
+        const bob = await request(app).post('/api/persons').set(auth).send({ name: 'Bob' });
+        const create = data => request(app).post('/api/assets').set(auth).send(validAsset(data));
+        const first = await create({ valuationFrequency: 'quarterly' });
+        const second = await create({ ownerId: bob.body.id, valuationFrequency: 'annual' });
+        const update = data =>
+            request(app)
+                .put('/api/assets/' + first.body.id)
+                .set(auth)
+                .send(data);
+        const list = async () => (await request(app).get('/api/assets').set(auth)).body;
+        expect(await list()).toContainEqual(
+            expect.objectContaining({ id: first.body.id, valuationFrequency: 'quarterly' })
+        );
+        await update({ valuationFrequency: 'semiannual' }).expect(200);
+        await update({ name: 'New name' }).expect(200);
+        await update({ valuationFrequency: 'weekly' }).expect(400);
+        await create({ valuationFrequency: 'weekly' }).expect(400);
+        expect(await list()).toEqual(
+            expect.arrayContaining([
+                expect.objectContaining({ id: first.body.id, valuationFrequency: 'semiannual' }),
+                expect.objectContaining({ id: second.body.id, valuationFrequency: 'annual' }),
+            ])
+        );
+    });
+
     describe('GET /api/assets', () => {
         it('returns an array with valueHistory arrays', async () => {
             const res = await request(app).get('/api/assets').set(authHeader(token));
@@ -48,6 +101,7 @@ describe('Assets routes', () => {
                 .send(validAsset());
             expect(res.status).toBe(201);
             expect(res.body.name).toBe('Test ETF');
+            expect(res.body.valuationFrequency).toBe('monthly');
             expect(res.body.valueHistory).toEqual([]);
         });
 
@@ -119,9 +173,7 @@ describe('Assets routes', () => {
 
     describe('DELETE /api/assets/:id', () => {
         it('returns 400 for invalid UUID in :id param', async () => {
-            const res = await request(app)
-                .delete('/api/assets/not-a-uuid')
-                .set(authHeader(token));
+            const res = await request(app).delete('/api/assets/not-a-uuid').set(authHeader(token));
             expect(res.status).toBe(400);
         });
 
@@ -156,10 +208,14 @@ describe('Assets routes', () => {
             await request(app).delete(`/api/assets/${assetId}`).set(authHeader(token));
 
             const historyCount = await new Promise((resolve, reject) => {
-                db.get('SELECT COUNT(*) as count FROM asset_history WHERE assetId = ?', [assetId], (err, row) => {
-                    if (err) reject(err);
-                    else resolve(row.count);
-                });
+                db.get(
+                    'SELECT COUNT(*) as count FROM asset_history WHERE assetId = ?',
+                    [assetId],
+                    (err, row) => {
+                        if (err) reject(err);
+                        else resolve(row.count);
+                    }
+                );
             });
             expect(historyCount).toBe(0);
         });

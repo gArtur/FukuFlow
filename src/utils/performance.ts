@@ -1,4 +1,5 @@
-import type { Asset } from '../types';
+import { previousDay, reportDate } from './dateUtils';
+import type { Asset, ValueEntry } from '../types';
 import { monthlyReturns } from './subPeriodReturn';
 
 export interface PerformanceDatum {
@@ -13,8 +14,12 @@ export interface PerformanceStats {
     startInvested: number;
     currentValue: number;
     currentInvested: number;
-    calculatedGain: number;
-    gainPercent: number;
+    calculatedGain: number | null;
+    gainPercent: number | null;
+}
+
+export function lacksOpeningBasis(first: ValueEntry) {
+    return first.value > 0 && (first.investmentChange ?? 0) <= 0;
 }
 
 export function calculatePerformance(
@@ -54,8 +59,6 @@ export function calculatePerformance(
     });
 
     const allDates = new Set<string>();
-    const nowStr = new Date().toISOString().split('T')[0];
-    allDates.add(nowStr);
 
     // Add all snapshot dates
     assets.forEach(asset => {
@@ -65,15 +68,13 @@ export function calculatePerformance(
     });
 
     const startDateStr = startDate.toISOString().split('T')[0];
-    if (includeStartInTimeline) {
-        allDates.add(startDateStr);
-    }
-
-    const sortedDates = Array.from(allDates).sort();
-    const filteredDates = sortedDates.filter(d => {
-        const dateObj = new Date(d);
-        return dateObj >= startDate && dateObj <= endDate;
-    });
+    const endDateStr = endDate.toISOString().slice(0, 10);
+    // A snapshot on day one is already a closing balance. Start from the preceding close.
+    const needsOpening = includeStartInTimeline && allDates.has(startDateStr);
+    allDates.add(reportDate());
+    if (includeStartInTimeline) allDates.add(startDateStr);
+    const filteredDates = [...allDates].filter(d => d >= startDateStr && d <= endDateStr).sort();
+    if (needsOpening && filteredDates.length) filteredDates.unshift(previousDay(startDateStr));
 
     const findLatestEntryIndex = (history: { dateStr: string }[], targetDate: string): number => {
         let left = 0,
@@ -113,6 +114,18 @@ export function calculatePerformance(
     const startValue = historyTimeline.length > 0 ? historyTimeline[0].value : 0;
     const startInvested = historyTimeline.length > 0 ? historyTimeline[0].invested : 0;
 
+    const missingBasis =
+        includeStartInTimeline &&
+        processedAssets.some(({ sortedHistory }) => {
+            const first = sortedHistory[0];
+            return (
+                first &&
+                first.dateStr >= startDateStr &&
+                first.dateStr <= endDateStr &&
+                lacksOpeningBasis(first)
+            );
+        });
+
     const startTotalGain = startValue - startInvested;
     const endTotalGain = currentValue - currentInvested;
     const calculatedGain = endTotalGain - startTotalGain;
@@ -128,8 +141,8 @@ export function calculatePerformance(
         startInvested,
         currentValue,
         currentInvested,
-        calculatedGain,
-        gainPercent,
+        calculatedGain: missingBasis ? null : calculatedGain,
+        gainPercent: missingBasis ? null : gainPercent,
     };
 }
 

@@ -16,9 +16,10 @@ vi.mock('../../hooks/useMediaQuery', () => ({
     useIsTouchDevice: () => false,
 }));
 
+const privacy = { enabled: false };
 vi.mock('../../contexts/PrivacyContext', () => ({
     usePrivacy: () => ({
-        isHidden: false,
+        isHidden: privacy.enabled,
         togglePrivacy: vi.fn(),
         formatAmount: (v: number) => `$${v}`,
     }),
@@ -95,6 +96,18 @@ describe('PortfolioHeatmap TOTAL PORTFOLIO row', () => {
             { date: '2024-03-15', value: 6000, investmentChange: 0 },
         ]),
     ];
+
+    it('retains percentages and hides money in Privacy', async () => {
+        privacy.enabled = true;
+        try {
+            render(<PortfolioHeatmap assets={assets} persons={[PERSON]} />);
+            await userEvent.hover(monthCells('Alpha')[1]);
+            expect(document.body).toHaveTextContent(/\d%(?! Change)/);
+            expect(document.body).not.toHaveTextContent(/\$11000/);
+        } finally {
+            privacy.enabled = false;
+        }
+    });
 
     it('range total equals the sum of the per-asset range totals', async () => {
         render(<PortfolioHeatmap assets={assets} persons={[PERSON]} />);

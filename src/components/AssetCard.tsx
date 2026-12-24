@@ -1,3 +1,4 @@
+import { cx } from '../utils/cx';
 import { useState } from 'react';
 import { Line } from 'react-chartjs-2';
 import {
@@ -35,7 +36,7 @@ export default function AssetCard({ asset, persons, onCardClick, onAddSnapshot }
         isPositive,
         history: historyToUse,
     } = getAssetGain(asset);
-    const gainPercent = gainPercentValue.toFixed(1);
+    const gainPercent = gainPercentValue?.toFixed(1);
 
     const owner = persons.find(p => p.id === asset.ownerId);
     const ownerName = owner?.name || 'Unknown';
@@ -208,14 +209,18 @@ export default function AssetCard({ asset, persons, onCardClick, onAddSnapshot }
                             )}
                         </span>
                     </div>
-                    <div className={`mover-gain ${isPositive ? 'positive' : 'negative'}`}>
-                        {isPositive ? '+' : ''}
-                        {formatAmount(gain)}
-                        <span className="mover-percent">
+                    {gain === null ? (
+                        <div className="mover-gain">—</div>
+                    ) : (
+                        <div className={cx('mover-gain', isPositive ? 'positive' : 'negative')}>
                             {isPositive ? '+' : ''}
-                            {gainPercent}%
-                        </span>
-                    </div>
+                            {formatAmount(gain)}
+                            <span className="mover-percent">
+                                {isPositive ? '+' : ''}
+                                {gainPercent}%
+                            </span>
+                        </div>
+                    )}
                 </div>
                 <div className="mover-sparkline">
                     <Line data={sparklineData} options={sparklineOptions} />

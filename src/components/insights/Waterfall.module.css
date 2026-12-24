@@ -1,0 +1,56 @@
+.figure {
+    margin: var(--space-md) 0 0;
+}
+.step {
+    display: grid;
+    grid-template-columns: minmax(0, 26%) minmax(0, 1fr) minmax(0, 28%);
+    align-items: center;
+    gap: 12px;
+    min-height: 38px;
+    overflow-wrap: anywhere;
+    font-size: 0.875rem;
+}
+.step span {
+    color: var(--text-secondary);
+}
+.step strong {
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+.track {
+    position: relative;
+    align-self: stretch;
+}
+.bar,
+.track::before {
+    position: absolute;
+    top: calc(50% - 9px);
+    height: 18px;
+    border-radius: 3px;
+}
+.track::before {
+    content: '';
+    inset-inline: 0;
+    background:
+        repeating-linear-gradient(to right, var(--border-color) 0 1px, transparent 1px 25%),
+        var(--bg-tertiary);
+}
+.connector {
+    position: absolute;
+    top: calc(50% + 9px);
+    height: calc(100% - 18px);
+    border-left: 1px dashed var(--text-secondary);
+}
+.figure figcaption {
+    justify-content: space-between;
+    margin-top: var(--space-sm);
+}
+@media (max-width: 720px) {
+    .step {
+        grid-template-columns: 29% minmax(0, 1fr) 30%;
+        gap: 6px;
+        min-height: 66px;
+        font-size: 0.78rem;
+        overflow-wrap: anywhere;
+    }
+}

@@ -1,0 +1,152 @@
+import PersonBadge from '../PersonBadge';
+import { Link } from 'react-router-dom';
+import { generateAssetUrl } from '../../utils/navigation';
+import { useSettings } from '../../contexts/SettingsContext';
+import { ChartCard, SegmentedControl } from '../ChartControls';
+import { useState, useRef, useEffect } from 'react';
+import { rankAssets, type Report } from '../../utils/insights';
+import type { Person } from '../../types';
+import AssetHeatmap from '../AssetHeatmap';
+import { useReportFormat } from './useReportFormat';
+import shared from './Insights.module.css';
+import styles from './Ranking.module.css';
+
+export type RankingUnit = 'currency' | 'percent';
+interface RankingProps {
+    showOwner: boolean;
+    report: Report;
+    persons: Person[];
+    ranking: RankingUnit;
+    setRanking: (unit: RankingUnit) => void;
+}
+
+export default function Ranking({ showOwner, report, persons, ranking, setRanking }: RankingProps) {
+    const { categories = [] } = useSettings();
+    const { money, percent, currency, tone } = useReportFormat();
+    const [assetId, setAssetId] = useState<string | null>(null);
+    const detail = useRef<HTMLElement>(null);
+    const pendingFocus = useRef(false);
+    const trigger = useRef<HTMLButtonElement>(null);
+    const selected = report.assets.find(row => row.asset.id === assetId)?.asset;
+    const selectedOwner = persons.find(p => p.id === selected?.ownerId);
+    const selectedId = selected?.id;
+    useEffect(() => {
+        if (selectedId && pendingFocus.current) {
+            pendingFocus.current = false;
+            detail.current?.focus({ preventScroll: true });
+            const rect = detail.current?.getBoundingClientRect();
+            if (rect && (rect.top < 0 || rect.bottom > window.innerHeight))
+                detail.current?.scrollIntoView?.({ block: 'nearest' });
+        }
+    }, [selectedId]);
+
+    const monetary = ranking === 'currency';
+    const rows = rankAssets(report.assets, monetary ? 'result' : 'periodReturn').map(row => ({
+        ...row,
+        amount: monetary ? row.result : row.periodReturn,
+    }));
+    const max = Math.max(0, ...rows.map(row => Math.abs(row.amount ?? 0))) || 1;
+
+    return (
+        <>
+            <ChartCard label="Performance by Asset">
+                <div className={shared.row}>
+                    <h2 className={styles.heading}>Performance by Asset</h2>
+                    <SegmentedControl
+                        label="Ranking unit"
+                        options={[currency, '%']}
+                        selected={monetary ? currency : '%'}
+                        onSelect={v => setRanking(v === '%' ? 'percent' : 'currency')}
+                    />
+                </div>
+                {!rows.length ? (
+                    <p>No assets in this period.</p>
+                ) : (
+                    <>
+                        <ol className={styles.list}>
+                            {rows.map(({ asset, estimated, amount, result }) => {
+                                const category = categories.find(c => c.key === asset.category);
+                                const owner = persons.find(person => person.id === asset.ownerId);
+                                const value = amount ?? 0;
+
+                                return (
+                                    <li key={asset.id}>
+                                        <button
+                                            className={styles.asset}
+                                            aria-expanded={assetId === asset.id}
+                                            onClick={event => {
+                                                trigger.current = event.currentTarget;
+                                                pendingFocus.current = assetId !== asset.id;
+                                                setAssetId(asset.id === assetId ? null : asset.id);
+                                            }}
+                                        >
+                                            <span>
+                                                <span
+                                                    className={styles.dot}
+                                                    title={category?.label ?? asset.category}
+                                                    style={{ backgroundColor: category?.color }}
+                                                />
+                                                <span className={styles.name}>{asset.name}</span>
+                                                {showOwner && owner && (
+                                                    <span className={styles.owner}>
+                                                        <PersonBadge name={owner.name} />
+                                                    </span>
+                                                )}
+                                                {estimated && <small>Estimated</small>}
+                                            </span>
+                                            <span className={styles.axis} aria-hidden="true">
+                                                <span
+                                                    style={{
+                                                        width: (Math.abs(value) / max) * 50 + '%',
+                                                        left: value >= 0 ? '50%' : undefined,
+                                                        right: value < 0 ? '50%' : undefined,
+                                                        backgroundColor:
+                                                            value < 0
+                                                                ? 'var(--accent-red)'
+                                                                : 'var(--accent-green)',
+                                                    }}
+                                                />
+                                            </span>
+                                            <strong className={tone(value)}>
+                                                {monetary ? money(result, true) : percent(amount)}
+                                            </strong>
+                                        </button>
+                                    </li>
+                                );
+                            })}
+                        </ol>
+                    </>
+                )}
+            </ChartCard>
+            {selected && (
+                <section
+                    className={styles.detail}
+                    tabIndex={-1}
+                    ref={detail}
+                    aria-label="Asset heatmap"
+                >
+                    <div className={shared.row}>
+                        <h2>{selected.name}</h2>
+                        {selectedOwner && (
+                            <Link to={generateAssetUrl(selectedOwner.name, selected.name)}>
+                                View asset details
+                            </Link>
+                        )}
+                        <div>
+                            <button
+                                className={shared.action}
+                                onClick={() => {
+                                    setAssetId(null);
+                                    trigger.current?.focus();
+                                }}
+                            >
+                                Close heatmap
+                            </button>
+                        </div>
+                    </div>
+                    <AssetHeatmap asset={selected} />
+                </section>
+            )}
+        </>
+    );
+}

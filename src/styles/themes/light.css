@@ -1,5 +1,10 @@
 /* LIGHT THEME */
 [data-theme='light'] {
+    --tooltip-body: var(--accent-green);
+    --tooltip-bg: #fff;
+    --tooltip-text: #111827;
+    --tooltip-border: rgba(0, 0, 0, 0.1);
+    --flow-color: #2563eb;
     --bg-primary: #f3f4f6;
     --bg-secondary: #ffffff;
     --bg-card: #ffffff;
@@ -31,14 +36,11 @@
     --input-border: rgba(0, 0, 0, 0.15);
 
     /* Button/Tab Variables Overrides */
-    /* Use a dark pill for active chart tabs in light mode */
-    --tab-active-bg: #111827;
-    --tab-active-text: #ffffff;
-
-    /* Use a dark pill for active filter tabs in light mode */
-    --filter-active-bg: #111827;
-    --filter-active-text: #ffffff;
-    --filter-active-border: #111827;
+    --tab-active-bg: #e5c044;
+    --tab-active-text: #241c05;
+    --filter-active-bg: var(--tab-active-bg);
+    --filter-active-text: var(--tab-active-text);
+    --filter-active-border: #d2ab27;
 
     --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.1);
     --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);

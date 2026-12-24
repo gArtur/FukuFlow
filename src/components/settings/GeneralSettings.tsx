@@ -1,6 +1,6 @@
 import type { Person } from '../../types';
 import type { TimeRange } from '../../types';
-import { cx } from '../../utils';
+import { SegmentedControl } from '../ChartControls';
 import { CURRENCY_OPTIONS, THEME_OPTIONS } from '../../constants/settingsOptions';
 import CustomSelect from './CustomSelect';
 import styles from './Settings.module.css';
@@ -82,21 +82,13 @@ export default function GeneralSettings({
                 </div>
                 <div className={styles.settingsRow} style={{ marginTop: '20px' }}>
                     <div className={styles.settingsGroup}>
-                        <label className={styles.settingsLabel}>Default Date Range</label>
-                        <div className={styles.dateRangePills}>
-                            {DATE_RANGE_OPTIONS.map(range => (
-                                <button
-                                    key={range}
-                                    className={cx(
-                                        styles.datePill,
-                                        defaultDateRange === range && styles.active
-                                    )}
-                                    onClick={() => setDefaultDateRange(range)}
-                                >
-                                    {range}
-                                </button>
-                            ))}
-                        </div>
+                        <span className={styles.settingsLabel}>Default Date Range</span>
+                        <SegmentedControl
+                            label="Default Date Range"
+                            options={DATE_RANGE_OPTIONS}
+                            selected={defaultDateRange}
+                            onSelect={setDefaultDateRange}
+                        />
                     </div>
                     <div className={styles.settingsGroup}>
                         <label className={styles.settingsLabel}>Show Asset Details Heatmap</label>

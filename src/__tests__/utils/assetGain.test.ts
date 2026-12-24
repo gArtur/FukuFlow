@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { assert, describe, it, expect } from 'vitest';
 import { computeAssetGain } from '../../utils/assetGain';
 import { getDateRangeFromTimeRange } from '../../utils/dateUtils';
 import { calculatePerformance } from '../../utils/performance';
@@ -96,6 +96,8 @@ describe('computeAssetGain - time-range behaviour', () => {
             customStartDate: '2024-01-01',
             customEndDate: '2024-12-31',
         });
+        assert.isNumber(expected.calculatedGain);
+        assert.isNumber(expected.gainPercent);
         expect(result.gain).toBeCloseTo(expected.calculatedGain, 6);
         expect(result.gainPercent).toBeCloseTo(expected.gainPercent, 6);
     });

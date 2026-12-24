@@ -21,6 +21,7 @@ import EditSnapshotModal from './components/EditSnapshotModal';
 import ImportCSVModal from './components/ImportCSVModal';
 import AssetDetail from './components/AssetDetail';
 import Settings from './components/Settings';
+import Insights from './components/insights/Insights';
 import PortfolioHeatmap from './components/PortfolioHeatmap';
 import { ApiClient } from './lib/apiClient';
 import MigrationTool from './components/MigrationTool';
@@ -87,16 +88,19 @@ function AppContent() {
     const [customStartDate, setCustomStartDate] = useState<string>('');
     const [customEndDate, setCustomEndDate] = useState<string>('');
 
-    // Set filter and time range based on settings (initial load and updates)
+    const preferredOwner = persons.some(p => p.id === defaultFilter) ? defaultFilter : 'all';
+    useEffect(() => {
+        if (!settingsLoading && !personsLoading) setSelectedOwner(preferredOwner);
+    }, [settingsLoading, personsLoading, preferredOwner, setSelectedOwner]);
+
     useEffect(() => {
         if (!settingsLoading) {
-            setSelectedOwner(defaultFilter || 'all');
             if (defaultDateRange) {
                 // eslint-disable-next-line react-hooks/set-state-in-effect
                 setTimeRange(defaultDateRange);
             }
         }
-    }, [settingsLoading, defaultFilter, defaultDateRange, setSelectedOwner]);
+    }, [settingsLoading, defaultDateRange]);
 
     // Navigation handlers
     const handleCardClick = (asset: Asset) => {
@@ -391,12 +395,33 @@ function AppContent() {
                 />
 
                 <Route
+                    path="/insights"
+                    element={
+                        <div className="app">
+                            <Header {...headerProps} />
+                            <main className="main-content">
+                                <Insights
+                                    assets={allAssets}
+                                    persons={persons}
+                                    owner={selectedOwner}
+                                    onOwner={setSelectedOwner}
+                                />
+                            </main>
+                        </div>
+                    }
+                />
+                <Route
                     path="/heatmap"
                     element={
                         <div className="app">
                             <Header {...headerProps} />
                             <main className="main-content">
-                                <PortfolioHeatmap assets={allAssets} persons={persons} />
+                                <PortfolioHeatmap
+                                    owner={selectedOwner}
+                                    onOwner={setSelectedOwner}
+                                    assets={allAssets}
+                                    persons={persons}
+                                />
                             </main>
                         </div>
                     }

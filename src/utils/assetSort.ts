@@ -8,8 +8,8 @@ export interface AssetRow {
     ownerName: string;
     invested: number;
     value: number;
-    gain: number;
-    gainPercent: number;
+    gain: number | null;
+    gainPercent: number | null;
     isPositive: boolean;
 }
 
@@ -60,6 +60,7 @@ export function sortAssetRows(
     return [...rows].sort((a, b) => {
         const av = a[key];
         const bv = b[key];
+        if (av === null || bv === null) return Number(av === null) - Number(bv === null);
         let cmp: number;
         if (typeof av === 'number' && typeof bv === 'number') {
             cmp = av - bv;

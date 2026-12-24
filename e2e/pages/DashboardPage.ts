@@ -12,6 +12,8 @@ export class DashboardPage {
         await this.page.goto('/');
         await this.page.waitForURL('/');
         await this.page.waitForLoadState('networkidle');
+        const dismiss = this.page.getByTestId('get-started-dismiss');
+        if (await dismiss.isVisible()) await dismiss.click();
         return this;
     }
 

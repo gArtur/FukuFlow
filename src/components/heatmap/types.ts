@@ -37,10 +37,10 @@ export interface TooltipData {
     owner: string;
 }
 
-export interface PortfolioHeatmapProps {
+export type PortfolioHeatmapProps = import('../FamilyFilter').OwnerSelection & {
     assets: Asset[];
     persons: Person[];
-}
+};
 
 export type ViewMode = 'percent' | 'value';
 export type SortDirection = 'asc' | 'desc' | null;

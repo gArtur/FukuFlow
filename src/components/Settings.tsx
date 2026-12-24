@@ -77,28 +77,29 @@ export default function Settings({
     // Active Section State
     const [activeSection, setActiveSection] = useState<string>('general');
 
-    // Scroll Spy Effect
+    // Highlight the section at the sticky header, even when several sections fit.
+    const sectionOffset = 100;
     useEffect(() => {
-        const observer = new IntersectionObserver(
-            entries => {
-                entries.forEach(entry => {
-                    if (entry.isIntersecting) {
-                        setActiveSection(entry.target.id);
-                    }
-                });
-            },
-            {
-                root: null,
-                rootMargin: '-20% 0px -60% 0px', // Trigger when section is near top
-                threshold: 0,
-            }
+        const sections = Array.from(
+            document.querySelectorAll<HTMLElement>(`.${styles.settingsSection}`)
         );
-
-        const sections = document.querySelectorAll(`.${styles.settingsSection}`);
-        sections.forEach(section => observer.observe(section));
-
+        function syncSection() {
+            const bottom =
+                window.scrollY > 0 &&
+                window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1;
+            const visible = bottom
+                ? sections.at(-1)
+                : sections
+                      .filter(section => section.getBoundingClientRect().top <= sectionOffset + 1)
+                      .at(-1);
+            setActiveSection(visible?.id ?? 'general');
+        }
+        syncSection();
+        window.addEventListener('scroll', syncSection, { passive: true });
+        window.addEventListener('resize', syncSection);
         return () => {
-            sections.forEach(section => observer.unobserve(section));
+            window.removeEventListener('scroll', syncSection);
+            window.removeEventListener('resize', syncSection);
         };
     }, []);
 
@@ -106,8 +107,13 @@ export default function Settings({
         const element = document.getElementById(id);
         if (element) {
             // Offset for sticky header if needed, though scrollIntoView usually handles it
-            const y = element.getBoundingClientRect().top + window.pageYOffset - 100;
-            window.scrollTo({ top: y, behavior: 'smooth' });
+            const y = element.getBoundingClientRect().top + window.pageYOffset - sectionOffset;
+            window.scrollTo({
+                top: y,
+                behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+                    ? 'instant'
+                    : 'smooth',
+            });
             setActiveSection(id);
         }
     };
@@ -134,6 +140,7 @@ export default function Settings({
                             styles.settingsTab,
                             activeSection === 'general' && styles.active
                         )}
+                        aria-current={activeSection === 'general' ? 'location' : undefined}
                         onClick={() => scrollToSection('general')}
                     >
                         General
@@ -143,6 +150,7 @@ export default function Settings({
                             styles.settingsTab,
                             activeSection === 'people' && styles.active
                         )}
+                        aria-current={activeSection === 'people' ? 'location' : undefined}
                         onClick={() => scrollToSection('people')}
                     >
                         People
@@ -152,6 +160,7 @@ export default function Settings({
                             styles.settingsTab,
                             activeSection === 'categories' && styles.active
                         )}
+                        aria-current={activeSection === 'categories' ? 'location' : undefined}
                         onClick={() => scrollToSection('categories')}
                     >
                         Categories
@@ -161,6 +170,7 @@ export default function Settings({
                             styles.settingsTab,
                             activeSection === 'backup' && styles.active
                         )}
+                        aria-current={activeSection === 'backup' ? 'location' : undefined}
                         onClick={() => scrollToSection('backup')}
                     >
                         Backup
@@ -170,21 +180,11 @@ export default function Settings({
                             styles.settingsTab,
                             activeSection === 'security' && styles.active
                         )}
+                        aria-current={activeSection === 'security' ? 'location' : undefined}
                         onClick={() => scrollToSection('security')}
                     >
                         Security
                     </button>
-                    <div
-                        style={{
-                            marginTop: 'auto',
-                            padding: '1rem',
-                            textAlign: 'center',
-                            color: 'var(--text-muted)',
-                            fontSize: '0.7rem',
-                        }}
-                    >
-                        {__APP_VERSION__}
-                    </div>
                 </nav>
 
                 {/* Content Area */}
@@ -237,6 +237,7 @@ export default function Settings({
                     <div className={styles.sectionDivider}></div>
 
                     <SecuritySettings />
+                    <footer className={styles.version}>FukuFlow {__APP_VERSION__}</footer>
                 </div>
             </div>
 

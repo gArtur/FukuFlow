@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { assert, describe, it, expect } from 'vitest';
 import {
     calculatePerformance,
     calculateCAGR,
@@ -61,6 +61,22 @@ describe('calculatePerformance - single asset, history outside range', () => {
 // ─── Single asset, 2 snapshots in range ───────────────────────────────────────
 
 describe('calculatePerformance - single asset with snapshots in range', () => {
+    it('withholds gain when an initial valuation has no recorded contribution', () => {
+        const imported = makeAsset([
+            { date: '2024-01-01', value: 100 },
+            { date: '2024-01-31', value: 110, investmentChange: 10 },
+        ]);
+        expect(calculatePerformance([imported], START, END)).toMatchObject({
+            currentValue: 110,
+            calculatedGain: null,
+            gainPercent: null,
+        });
+        expect(calculatePerformance([imported], new Date('2024-01-02'), END)).toMatchObject({
+            calculatedGain: 0,
+            gainPercent: 0,
+        });
+    });
+
     it('currentValue equals the value at the last date in the timeline', () => {
         const asset = makeAsset([
             { date: '2024-03-01', value: 1000, investmentChange: 1000 },
@@ -191,6 +207,7 @@ describe('toPeriodReturnSeries', () => {
             new Date('2024-12-31')
         );
         const series = toPeriodReturnSeries(result.history);
+        assert.isNumber(result.gainPercent);
         expect(series[series.length - 1]).toBeCloseTo(result.gainPercent, 6);
     });
 

@@ -1,3 +1,8 @@
+import { cx } from '../utils/cx';
+import CustomDateRange from './CustomDateRange';
+import { getDateRangeFromTimeRange } from '../utils/dateUtils';
+import { tooltipColor } from './chartTooltip';
+import { ChartCard, MetricRow, SegmentedControl, ViewTabs } from './ChartControls';
 import { usePrivacy } from '../contexts/PrivacyContext';
 import { useSettings } from '../contexts/SettingsContext';
 import type { TimeRange } from '../types';
@@ -34,6 +39,13 @@ import {
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Filler, Tooltip);
 
+const chartDate = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'UTC',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+});
+
 export default function TotalWorthChart({
     timeRange,
     setTimeRange,
@@ -60,21 +72,6 @@ export default function TotalWorthChart({
               ? 'rgba(255,255,255,0.2)'
               : 'rgba(255,255,255,0.05)';
 
-    // Tooltip colors
-    const tooltipBg =
-        theme === 'light'
-            ? 'rgba(255, 255, 255, 0.95)'
-            : isHighContrast
-              ? '#000000'
-              : 'rgba(26, 26, 34, 0.95)';
-    const tooltipText = theme === 'light' ? '#111827' : isHighContrast ? '#ffffff' : '#fff';
-    const tooltipBorder =
-        theme === 'light'
-            ? 'rgba(0,0,0,0.1)'
-            : isHighContrast
-              ? '#ffffff'
-              : 'rgba(255,255,255,0.1)';
-
     // Cleanup chart on unmount to prevent tooltip persistence
     useEffect(() => {
         const chart = chartRef.current;
@@ -96,6 +93,9 @@ export default function TotalWorthChart({
     const displayGain = calculatedGain;
     const displayGainPercent = calculatedGainPercent;
 
+    const unavailable = displayGain === null || displayGainPercent === null;
+    const cagr =
+        unavailable || history.length < 2 ? null : calculateCAGR(history, displayGainPercent);
     const formatPercent = (value: number) => {
         const sign = value >= 0 ? '+' : '';
         return `${sign}${value.toFixed(2)}%`;
@@ -104,7 +104,7 @@ export default function TotalWorthChart({
     // Performance view: value line = period return rebased to 0% at the range start,
     // invested line = flat 0% baseline. Total Worth view: both lines in absolute
     // currency. Privacy masks figures separately.
-    const performanceData = toPeriodReturnSeries(history);
+    const performanceData = unavailable ? [] : toPeriodReturnSeries(history);
     const baseGain = history.length > 0 ? history[0].value - history[0].invested : 0;
     const valueData = isPerformance ? performanceData : history.map(h => h.value);
     const investedData = isPerformance ? history.map(() => 0) : history.map(h => h.invested);
@@ -114,19 +114,12 @@ export default function TotalWorthChart({
     // Performance view, the moving Invested line in Total Worth view).
     // One colour for the whole series, decided by the headline gain/loss: green
     // when up over the selected period, red when down (cyan in high-contrast).
-    const isPositiveOverall = displayGain >= 0;
+    const isPositiveOverall = unavailable || displayGain >= 0;
     const lineColor = isHighContrast ? '#00FFFF' : isPositiveOverall ? '#00D9A5' : '#FF6B6B';
     const fillRgb = isPositiveOverall ? '0, 217, 165' : '255, 107, 107';
 
     const data = {
-        labels: history.map(h => {
-            const d = new Date(h.date);
-            return d.toLocaleDateString('en-US', {
-                month: 'short',
-                day: 'numeric',
-                year: 'numeric',
-            });
-        }),
+        labels: history.map(h => chartDate.format(new Date(h.date))),
         datasets: [
             {
                 label: 'Value',
@@ -203,10 +196,10 @@ export default function TotalWorthChart({
             },
             tooltip: {
                 enabled: true,
-                backgroundColor: tooltipBg,
-                titleColor: tooltipText,
-                bodyColor: '#00D9A5',
-                borderColor: tooltipBorder,
+                backgroundColor: tooltipColor('bg'),
+                titleColor: tooltipColor('text'),
+                bodyColor: tooltipColor('body'),
+                borderColor: tooltipColor('border'),
                 borderWidth: 1,
                 padding: 12,
                 cornerRadius: 8,
@@ -219,12 +212,7 @@ export default function TotalWorthChart({
                     // eslint-disable-next-line @typescript-eslint/no-explicit-any
                     title: (tooltipItems: any) => {
                         if (!tooltipItems || !tooltipItems.length) return '';
-                        const d = new Date(history[tooltipItems[0].dataIndex].date);
-                        return d.toLocaleDateString('en-US', {
-                            month: 'short',
-                            day: 'numeric',
-                            year: 'numeric',
-                        });
+                        return chartDate.format(new Date(history[tooltipItems[0].dataIndex].date));
                     },
                     // eslint-disable-next-line @typescript-eslint/no-explicit-any
                     label: (context: any) => {
@@ -259,7 +247,7 @@ export default function TotalWorthChart({
                         if (!tooltipItems || !tooltipItems.length) return '';
                         const index = tooltipItems[0].dataIndex;
                         const item = history[index];
-                        if (!item) return '';
+                        if (!item || unavailable) return '';
 
                         // Performance view is period-relative: gain since the range start.
                         // Gate the amount on the same basis as toPeriodReturnSeries so the
@@ -346,74 +334,66 @@ export default function TotalWorthChart({
     };
 
     return (
-        <div className="chart-card total-worth-card" data-testid="total-worth-chart">
+        <ChartCard className="total-worth-card" testId="total-worth-chart">
             <div className="chart-header">
                 <div className="chart-header-left">
-                    <div className="view-toggle" role="group" aria-label="Chart view">
-                        <button
-                            className={`view-tab ${!isPerformance ? 'active' : ''}`}
-                            onClick={() => setView('totalWorth')}
-                            aria-pressed={!isPerformance}
-                            data-testid="view-total-worth"
-                        >
-                            Total Worth
-                        </button>
-                        <button
-                            className={`view-tab ${isPerformance ? 'active' : ''}`}
-                            onClick={() => setView('performance')}
-                            aria-pressed={isPerformance}
-                            data-testid="view-performance"
-                        >
-                            Performance
-                        </button>
-                    </div>
+                    <ViewTabs
+                        label="Chart view"
+                        options={['Total Worth', 'Performance'] as const}
+                        selected={isPerformance ? 'Performance' : 'Total Worth'}
+                        onSelect={v => setView(v === 'Performance' ? 'performance' : 'totalWorth')}
+                        optionId={v =>
+                            v === 'Performance' ? 'view-performance' : 'view-total-worth'
+                        }
+                    />
                     <div className="chart-value" data-testid="total-worth-value">
                         {formatAmount(currentValue)}
                     </div>
-                    <div className={`chart-change ${displayGain >= 0 ? 'positive' : 'negative'}`}>
-                        <span>{formatAmount(Math.abs(displayGain))}</span>
-                        <span className="chart-change-percent">
-                            {formatPercent(displayGainPercent)}
-                        </span>
-                    </div>
+                    {unavailable ? (
+                        <div className="chart-change">—</div>
+                    ) : (
+                        <div
+                            className={cx(
+                                'chart-change',
+                                displayGain >= 0 ? 'positive' : 'negative'
+                            )}
+                        >
+                            <span>{formatAmount(Math.abs(displayGain))}</span>
+                            <span className="chart-change-percent">
+                                {formatPercent(displayGainPercent)}
+                            </span>
+                        </div>
+                    )}
                 </div>
                 <div className="chart-header-right">
-                    <div className="time-range-tabs" data-testid="time-range-tabs">
-                        {(['YTD', '1Y', '5Y', 'MAX', 'Custom'] as TimeRange[]).map(range => (
-                            <button
-                                key={range}
-                                className={`time-tab ${timeRange === range ? 'active' : ''}`}
-                                onClick={() => setTimeRange(range)}
-                                data-testid={`time-range-${range}`}
-                                aria-pressed={timeRange === range}
-                            >
-                                {range}
-                            </button>
-                        ))}
-                    </div>
+                    <SegmentedControl
+                        label="Time range"
+                        options={['YTD', '1Y', '5Y', 'MAX', 'Custom'] as TimeRange[]}
+                        selected={timeRange}
+                        onSelect={range => {
+                            if (range === 'Custom' && !customStartDate) {
+                                const { startDate, endDate } = getDateRangeFromTimeRange(timeRange);
+                                const start =
+                                    timeRange === 'MAX'
+                                        ? (history[0]?.date ?? endDate.toISOString().slice(0, 10))
+                                        : startDate.toISOString().slice(0, 10);
+                                setCustomStartDate(start);
+                                setCustomEndDate(endDate.toISOString().slice(0, 10));
+                            }
+                            setTimeRange(range);
+                        }}
+                        testId="time-range-tabs"
+                        optionId={v => 'time-range-' + v}
+                    />
                     {timeRange === 'Custom' && (
-                        <div className="custom-date-range">
-                            <div className="date-input-group">
-                                <label htmlFor="start-date">From:</label>
-                                <input
-                                    type="date"
-                                    id="start-date"
-                                    value={customStartDate}
-                                    onChange={e => setCustomStartDate(e.target.value)}
-                                    className="date-input"
-                                />
-                            </div>
-                            <div className="date-input-group">
-                                <label htmlFor="end-date">To:</label>
-                                <input
-                                    type="date"
-                                    id="end-date"
-                                    value={customEndDate}
-                                    onChange={e => setCustomEndDate(e.target.value)}
-                                    className="date-input"
-                                />
-                            </div>
-                        </div>
+                        <CustomDateRange
+                            start={customStartDate}
+                            end={customEndDate}
+                            onChange={(from, to) => {
+                                setCustomStartDate(from);
+                                setCustomEndDate(to);
+                            }}
+                        />
                     )}
                 </div>
             </div>
@@ -427,7 +407,11 @@ export default function TotalWorthChart({
                     }
                 }}
             >
-                {history.length > 1 ? (
+                {isPerformance && unavailable ? (
+                    <div className="empty-state">
+                        Add an opening valuation to calculate performance.
+                    </div>
+                ) : history.length > 1 ? (
                     <Line ref={chartRef} data={data} options={options} />
                 ) : (
                     <div className="empty-state">
@@ -437,7 +421,7 @@ export default function TotalWorthChart({
                     </div>
                 )}
             </div>
-            <div className="chart-metrics-row" data-testid="chart-metrics-row">
+            <MetricRow testId="chart-metrics-row">
                 <div className="chart-metric">
                     <span
                         className="chart-metric-label"
@@ -446,11 +430,12 @@ export default function TotalWorthChart({
                         CAGR
                     </span>
                     <span
-                        className={`chart-metric-value ${calculateCAGR(history, displayGainPercent) >= 0 ? 'positive' : 'negative'}`}
+                        className={cx(
+                            'chart-metric-value',
+                            cagr !== null && (cagr >= 0 ? 'positive' : 'negative')
+                        )}
                     >
-                        {history.length < 2
-                            ? '-'
-                            : formatPercent(calculateCAGR(history, displayGainPercent))}
+                        {cagr === null ? '—' : formatPercent(cagr)}
                     </span>
                 </div>
                 <div className="chart-metric">
@@ -463,7 +448,7 @@ export default function TotalWorthChart({
                     </span>
                     <span className="chart-metric-value negative">
                         {(() => {
-                            const dd = calculateMaxDrawdown(history);
+                            const dd = unavailable ? null : calculateMaxDrawdown(history);
                             return dd === null ? '-' : `${dd.toFixed(1)}%`;
                         })()}
                     </span>
@@ -476,12 +461,12 @@ export default function TotalWorthChart({
                         Volatility
                     </span>
                     <span className="chart-metric-value risk">
-                        {history.length < 2
+                        {unavailable || history.length < 2
                             ? '-'
                             : `${calculateVolatilityFromHistory(history).toFixed(1)}%`}
                     </span>
                 </div>
-            </div>
-        </div>
+            </MetricRow>
+        </ChartCard>
     );
 }

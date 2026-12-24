@@ -1,0 +1,25 @@
+.notes {
+    border-top: 1px solid var(--border-color);
+    margin-top: var(--space-md);
+    padding-top: var(--space-md);
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+.notes h2,
+.notes strong {
+    color: var(--text-primary);
+}
+.notes > h2 ~ p {
+    margin-top: var(--space-sm);
+    padding-left: 14px;
+    position: relative;
+}
+
+.notes p::before {
+    content: '•';
+    position: absolute;
+    left: 0;
+    color: var(--text-muted);
+}

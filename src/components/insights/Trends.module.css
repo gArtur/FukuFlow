@@ -1,0 +1,307 @@
+.plot {
+    position: relative;
+    display: flex;
+    overflow-x: auto;
+}
+.plot button {
+    background: none;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex: 1 0 44px;
+    padding: 0 0 6px;
+    font: inherit;
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+.plot button:hover,
+.plot button:focus-visible {
+    background: var(--bg-card-hover);
+    color: var(--text-primary);
+}
+.plot button:focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: -2px;
+}
+.plot button[aria-pressed='true'] {
+    background: var(--insights-selected-bg);
+    border-bottom-color: var(--accent-primary);
+    color: var(--text-primary);
+    font-weight: 600;
+}
+.plot button > span:last-child {
+    line-height: 1.35;
+}
+.area {
+    width: 100%;
+    height: 185px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    position: relative;
+}
+.area::before {
+    content: '';
+    position: absolute;
+    left: -1px;
+    right: -1px;
+    border-top: 1px solid var(--text-secondary);
+    box-shadow:
+        0 44px var(--border-color),
+        0 -44px var(--border-color),
+        0 89px var(--border-color),
+        0 -89px var(--border-color);
+}
+.area span {
+    width: 34%;
+    max-width: 36px;
+    border-radius: 3px;
+}
+.gain {
+    background: var(--accent-green);
+}
+.loss {
+    background: var(--accent-red);
+}
+.flow {
+    background: var(--flow-color);
+}
+@media (max-width: 600px) {
+    .plot button {
+        flex-basis: calc(100% / 6);
+        text-align: center;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+}
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+    margin-bottom: var(--space-sm);
+}
+.tableWrap,
+.heat {
+    margin: var(--space-md) 0;
+}
+.tableWrap table {
+    width: 100%;
+    font-size: 0.875rem;
+    text-align: right;
+    border-spacing: 0;
+}
+.tableWrap tbody tr {
+    cursor: pointer;
+}
+.tableWrap tbody tr:hover,
+.tableWrap tr:has([aria-pressed='true']) {
+    background: var(--bg-secondary);
+}
+.tableWrap th,
+.tableWrap td {
+    padding: 10px 6px;
+    border-bottom: 1px solid var(--border-color);
+}
+.tableWrap th:first-child {
+    text-align: left;
+    background: var(--bg-card);
+    border-right: 1px solid var(--border-color);
+}
+/* On narrow phones the app header can wrap onto two lines. */
+@media (min-width: 481px) {
+    .tableWrap thead th {
+        position: sticky;
+        /* Header padding, navigation button and bottom border. */
+        top: calc(2 * var(--space-md) + 36px + 1px);
+        z-index: 1;
+    }
+}
+.tableWrap td,
+.tableWrap button {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    padding-inline: 2px;
+}
+.tableWrap button {
+    color: inherit;
+    background: transparent;
+    border: 0;
+    font: inherit;
+    cursor: pointer;
+}
+.tableWrap button[aria-pressed='true'] {
+    color: var(--accent-primary);
+}
+.legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+    margin-top: var(--space-sm);
+}
+.legend span::before {
+    content: '';
+    display: inline-block;
+    width: 0.65rem;
+    height: 0.65rem;
+    margin-right: var(--space-xs);
+    border-radius: 2px;
+    background: var(--flow-color);
+}
+.legend span + span::before {
+    background: linear-gradient(90deg, var(--accent-green) 50%, var(--accent-red) 50%);
+}
+.heat {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(103px, 100%), 1fr));
+    gap: var(--space-xs);
+}
+.heat button {
+    padding: 10px 3px;
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.8125rem;
+    color: var(--text-primary);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-color);
+    background: var(--bg-secondary);
+}
+.heat button:hover,
+.heat button[aria-pressed='true'] {
+    border-color: var(--accent-primary);
+    box-shadow: inset 0 0 0 1px var(--accent-primary);
+}
+.heat strong {
+    display: block;
+    font-size: 0.95rem;
+}
+.heat .up {
+    background: color-mix(in srgb, var(--accent-green) 14%, var(--bg-card));
+}
+.heat .down {
+    background: color-mix(in srgb, var(--accent-red) 14%, var(--bg-card));
+}
+
+.chart {
+    position: relative;
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    margin: var(--space-md) 0;
+    gap: 6px;
+}
+.axis {
+    position: relative;
+    height: 185px;
+    font-size: 11px;
+    color: var(--text-secondary);
+    display: grid;
+}
+.axis span {
+    position: relative;
+    grid-area: 1/1;
+    align-self: start;
+    transform: translateY(-50%);
+    text-align: right;
+}
+.tooltip {
+    background: var(--tooltip-bg);
+    color: var(--tooltip-text);
+    position: absolute;
+    top: 0;
+    z-index: 3;
+    pointer-events: none;
+    border: 1px solid var(--tooltip-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+    width: min(260px, 100%);
+    font-size: 13px;
+    line-height: 1.55;
+    padding: 12px 14px;
+    overflow-wrap: anywhere;
+}
+.tooltip strong {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 14px;
+    font-weight: 600;
+}
+.tooltip div {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    color: var(--text-secondary);
+}
+.tooltip b {
+    text-align: right;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+.tooltip div:nth-last-child(2) {
+    border-top: 1px solid var(--border-color);
+    margin-top: 6px;
+    padding-top: 6px;
+}
+@media (max-width: 540px) {
+    .tooltip {
+        top: auto;
+        bottom: calc(100% + 6px);
+    }
+    .tooltip[data-below='true'] {
+        top: calc(100% + 6px);
+        bottom: auto;
+    }
+}
+.mobile {
+    display: none;
+}
+.tableWrap thead th {
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    font-weight: 500;
+    font-size: 12px;
+}
+.tableWrap tbody th {
+    font-weight: 500;
+}
+@media (max-width: 640px) {
+    .secondary {
+        display: none;
+    }
+    .tableWrap tr.mobile {
+        display: table-row;
+    }
+    .tableWrap button.mobile {
+        display: inline-block;
+        width: 24px;
+        min-height: 32px;
+        color: var(--accent-primary);
+    }
+    .tableWrap table {
+        font-size: 12px;
+        table-layout: fixed;
+    }
+    .tableWrap th:first-child {
+        width: 42%;
+    }
+    .tableWrap th,
+    .tableWrap td {
+        padding: 6px 2px;
+    }
+    .tableWrap tbody button:not(.mobile) {
+        max-width: calc(100% - 24px);
+        vertical-align: middle;
+    }
+    .plot button {
+        font-size: 11px;
+    }
+}
+@media (max-width: 360px) {
+    .plot button > span:last-child {
+        max-width: 26px;
+    }
+}

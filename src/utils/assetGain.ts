@@ -12,9 +12,9 @@ export interface AssetGainOptions {
 
 export interface AssetGain {
     /** Absolute gain in currency. */
-    gain: number;
+    gain: number | null;
     /** Gain as a percentage (0 when the capital basis is non-positive). */
-    gainPercent: number;
+    gainPercent: number | null;
     isPositive: boolean;
     /** Value series for the sparkline (date + value), matching the active window. */
     history: { date: string; value: number }[];
@@ -30,8 +30,9 @@ export interface AssetGain {
 export function computeAssetGain(asset: Asset, options: AssetGainOptions = {}): AssetGain {
     const { assetsFollowGeneral, timeRange, customStartDate, customEndDate } = options;
 
-    let gain = asset.currentValue - asset.purchaseAmount;
-    let gainPercent = asset.purchaseAmount > 0 ? (gain / asset.purchaseAmount) * 100 : 0;
+    let gain: number | null = asset.currentValue - asset.purchaseAmount;
+    let gainPercent: number | null =
+        asset.purchaseAmount > 0 ? (gain / asset.purchaseAmount) * 100 : 0;
     let history: { date: string; value: number }[] = (asset.valueHistory || []).map(h => ({
         date: h.date,
         value: h.value,
@@ -49,5 +50,5 @@ export function computeAssetGain(asset: Asset, options: AssetGainOptions = {}): 
         history = perf.history.map(h => ({ date: h.date, value: h.value }));
     }
 
-    return { gain, gainPercent, isPositive: gain >= 0, history };
+    return { gain, gainPercent, isPositive: gain === null || gain >= 0, history };
 }
