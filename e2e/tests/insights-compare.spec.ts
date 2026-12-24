@@ -26,9 +26,12 @@ test('Compare flags stale valuations separately and permits another distinct mon
         const comparison = page.getByLabel('Comparison period');
         await expect(comparison).toHaveValue('2025-02');
         const table = page.getByRole('table', { name: 'Period comparison' });
-        await expect(table.getByRole('columnheader', { name: /March 2025/ })).toContainText(
-            'Provisional'
-        );
+        const march = table.getByRole('columnheader', { name: /March 2025/ });
+        await expect(march).toContainText('Provisional');
+        await expect(march).toContainText('No Snapshot');
+        const gains = table.getByRole('row', { name: /Gain\/Loss/ }).getByRole('cell');
+        await expect(gains.first()).toHaveText('—');
+        await expect(gains.last()).toHaveText('—');
         await expect(table.getByRole('columnheader', { name: /February 2025/ })).not.toContainText(
             'Provisional'
         );

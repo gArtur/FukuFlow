@@ -95,11 +95,13 @@ export default function Compare({
                                 )}
                                 {!r.assets.length ? (
                                     <small>No history</small>
-                                ) : !r.measured ? (
-                                    <small>No Snapshot</small>
-                                ) : r.provisional ? (
-                                    <small>Provisional</small>
-                                ) : null}
+                                ) : (
+                                    <>
+                                        {' '}
+                                        {!r.measured && <small>No Snapshot</small>}
+                                        {r.provisional && <small>Provisional</small>}
+                                    </>
+                                )}
                             </th>
                         ))}
                         <th scope="col">Difference</th>
