@@ -1,0 +1,64 @@
+.range,
+.results dt,
+.legend {
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 500;
+}
+.range {
+    margin-bottom: var(--space-sm);
+}
+.results {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px clamp(20px, 3vw, 44px);
+    align-items: baseline;
+    overflow-wrap: anywhere;
+}
+.results dd {
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+    margin-top: 6px;
+}
+.results > div:first-child dd {
+    font-size: clamp(28px, 2.4vw, 34px);
+    letter-spacing: -0.035em;
+    font-weight: 650;
+    margin-top: 0;
+}
+.gain {
+    color: var(--text-gain);
+}
+.loss {
+    color: var(--text-loss);
+}
+.legend {
+    margin-top: var(--space-sm);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px var(--space-md);
+    font-size: 12px;
+}
+.legend span {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+.legend i {
+    width: 22px;
+    border-top: 3px solid;
+}
+.legend span + span i {
+    border-top-style: dashed;
+}
+@media (max-width: 640px) {
+    .results > div:first-child {
+        width: 100%;
+    }
+    .results dd {
+        margin-top: 0;
+    }
+}

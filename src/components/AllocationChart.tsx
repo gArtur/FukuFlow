@@ -1,7 +1,9 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { Doughnut } from 'react-chartjs-2';
 import { Chart as ChartJS, ArcElement } from 'chart.js';
-import type { Chart, ChartEvent, ActiveElement } from 'chart.js';
+import type { Chart } from 'chart.js';
+import { SegmentedControl } from './ChartControls';
+import styles from './AllocationChart.module.css';
 import type { PortfolioStats, AssetCategory, Asset, Person } from '../types';
 import { usePrivacy } from '../contexts/PrivacyContext';
 import { useSettings } from '../contexts/SettingsContext';
@@ -24,7 +26,7 @@ export default function AllocationChart({
     const { formatAmount } = usePrivacy();
     const { categories: categoryConfig, theme } = useSettings();
     const [viewMode, setViewMode] = useState<ViewMode>('category');
-    const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+    const [inspected, setInspected] = useState<{ key: string; pinned: boolean } | null>(null);
 
     // Auto-generate colors for investments
     const getInvestmentColor = useCallback(
@@ -161,15 +163,34 @@ export default function AllocationChart({
 
     const chartRef = useRef<Chart<'doughnut'>>(null);
 
-    // Cleanup chart on unmount to prevent tooltip persistence
+    const activeIndex = chartData.items.findIndex(item => item.key === inspected?.key);
+    const active = chartData.items[activeIndex];
+    function preview(index: number) {
+        const key = chartData.items[index]?.key;
+        if (key !== inspected?.key) setInspected(key ? { key, pinned: false } : null);
+    }
+    function toggle(index: number) {
+        const key = chartData.items[index]?.key;
+        setInspected(
+            !key || (inspected?.pinned && inspected.key === key) ? null : { key, pinned: true }
+        );
+    }
+    function sliceAt(event: MouseEvent) {
+        return (
+            chartRef.current?.getElementsAtEventForMode(
+                event,
+                'point',
+                { intersect: true },
+                false
+            )[0]?.index ?? -1
+        );
+    }
     useEffect(() => {
         const chart = chartRef.current;
-        return () => {
-            if (chart) {
-                chart.destroy();
-            }
-        };
-    }, []);
+        if (!chart) return;
+        chart.setActiveElements(activeIndex < 0 ? [] : [{ datasetIndex: 0, index: activeIndex }]);
+        chart.update('none');
+    }, [activeIndex, chartData]);
 
     // specific border colors matching card backgrounds
     const borderColor =
@@ -197,20 +218,18 @@ export default function AllocationChart({
             responsive: true,
             maintainAspectRatio: false,
             cutout: '76%',
+            // A shared selection drives both canvas and keyboard-accessible legend.
+            events: [],
+            animation: false as const,
             plugins: {
                 legend: { display: false },
                 // Tooltip is registered globally by other charts; disable it here so the
                 // hovered segment's details show only in the doughnut center.
                 tooltip: { enabled: false },
             },
-            onHover: (_event: ChartEvent, elements: ActiveElement[]) => {
-                setHoveredIndex(elements.length > 0 ? elements[0].index : null);
-            },
         }),
         []
     );
-
-    const hoveredItem = hoveredIndex != null ? chartData.items[hoveredIndex] : undefined;
 
     if (chartData.items.length === 0) {
         return (
@@ -228,77 +247,63 @@ export default function AllocationChart({
 
     return (
         <div className="chart-card allocation-card" data-testid="allocation-chart">
-            <div
-                className="chart-header"
-                style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
-            >
-                <h3 className="chart-title">Allocation</h3>
-                <div className="time-range-tabs">
-                    <button
-                        className={`time-tab ${viewMode === 'category' ? 'active' : ''}`}
-                        onClick={() => {
-                            setViewMode('category');
-                            setHoveredIndex(null);
-                        }}
-                    >
-                        Type
-                    </button>
-                    <button
-                        className={`time-tab ${viewMode === 'investment' ? 'active' : ''}`}
-                        onClick={() => {
-                            setViewMode('investment');
-                            setHoveredIndex(null);
-                        }}
-                    >
-                        Investments
-                    </button>
+            <div className={styles.header}>
+                <h3>Allocation</h3>
+                <SegmentedControl
+                    label="Allocation view"
+                    options={['Type', 'Investments'] as const}
+                    selected={viewMode === 'category' ? 'Type' : 'Investments'}
+                    onSelect={option => {
+                        setViewMode(option === 'Type' ? 'category' : 'investment');
+                        setInspected(null);
+                    }}
+                />
+            </div>
+            <div className="doughnut-container">
+                <Doughnut
+                    ref={chartRef}
+                    data={data}
+                    options={options}
+                    role="img"
+                    aria-label="Allocation by share"
+                    onPointerMove={event => {
+                        if (event.pointerType === 'mouse') preview(sliceAt(event.nativeEvent));
+                    }}
+                    onPointerLeave={event => {
+                        if (event.pointerType === 'mouse') setInspected(null);
+                    }}
+                    onClick={event => toggle(sliceAt(event.nativeEvent))}
+                />
+                <div className={styles.center} role="status">
+                    <span>{active?.label ?? 'Total Worth'}</span>
+                    <strong>{formatAmount(active?.value ?? stats.totalValue)}</strong>
+                    {active && <span>{active.percentage}%</span>}
                 </div>
             </div>
-            <div
-                className="doughnut-container"
-                onMouseLeave={() => {
-                    setHoveredIndex(null);
-                    if (chartRef.current) {
-                        chartRef.current.setActiveElements([]);
-                        chartRef.current.update();
-                    }
-                }}
-            >
-                <Doughnut ref={chartRef} data={data} options={options} />
-                <div className="doughnut-center">
-                    {hoveredItem ? (
-                        <>
-                            <div className="doughnut-center-label" title={hoveredItem.label}>
-                                {hoveredItem.label}
-                            </div>
-                            <div className="doughnut-center-value">
-                                {formatAmount(hoveredItem.value)}
-                            </div>
-                            <div className="doughnut-center-percent">{hoveredItem.percentage}%</div>
-                        </>
-                    ) : (
-                        <>
-                            <div className="doughnut-center-label">Total</div>
-                            <div className="doughnut-center-value">
-                                {formatAmount(stats.totalValue)}
-                            </div>
-                        </>
-                    )}
-                </div>
-            </div>
-            <div className="allocation-legend">
-                {chartData.items.map(item => (
-                    <div key={item.key} className="allocation-legend-item">
-                        <span
-                            className="allocation-legend-dot"
-                            style={{ backgroundColor: item.color }}
-                        />
-                        <span className="allocation-legend-label" title={item.label}>
-                            {item.label}
-                        </span>
-                        <span className="allocation-legend-percent">{item.percentage}%</span>
-                        <span className="allocation-legend-value">{formatAmount(item.value)}</span>
-                    </div>
+            <div className={styles.legend}>
+                {chartData.items.map((item, index) => (
+                    <button
+                        key={item.key}
+                        type="button"
+                        aria-pressed={index === activeIndex}
+                        onPointerEnter={event => {
+                            if (event.pointerType === 'mouse') preview(index);
+                        }}
+                        onPointerLeave={event => {
+                            if (event.pointerType === 'mouse') setInspected(null);
+                        }}
+                        onFocus={() => preview(index)}
+                        onBlur={() => setInspected(null)}
+                        onClick={() => toggle(index)}
+                        onKeyDown={event => {
+                            if (event.key === 'Escape') setInspected(null);
+                        }}
+                    >
+                        <span className={styles.dot} style={{ backgroundColor: item.color }} />
+                        <span>{item.label}</span>
+                        <span className={styles.percent}>{item.percentage}%</span>
+                        <strong>{formatAmount(item.value)}</strong>
+                    </button>
                 ))}
             </div>
         </div>
