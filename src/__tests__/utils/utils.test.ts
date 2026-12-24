@@ -105,6 +105,10 @@ describe('formatCurrency', () => {
         expect(result).toContain('€');
     });
 
+    it('groups four-digit PLN amounts while preserving the sign', () => {
+        expect(formatCurrency(-1280, 'PLN')).toMatch(/^-1\s280\szł$/);
+    });
+
     it('formats PLN', () => {
         const result = formatCurrency(500, 'PLN');
         expect(result).toContain('zł');

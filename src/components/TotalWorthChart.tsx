@@ -188,7 +188,6 @@ export default function TotalWorthChart({
                 position: 'bottom' as const,
                 labels: {
                     color: textColor,
-                    font: { size: 11 },
                     padding: 20,
                     usePointStyle: true,
                     pointStyle: 'circle',
@@ -232,15 +231,12 @@ export default function TotalWorthChart({
                     },
                     // eslint-disable-next-line @typescript-eslint/no-explicit-any
                     labelTextColor: (context: any) => {
-                        if (theme === 'light') {
-                            if (context.datasetIndex === 0) return '#059669'; // Darker Green for Value
-                            if (context.datasetIndex === 1) return '#2563EB'; // Darker Blue for Invested
-                        }
-                        if (isHighContrast) {
-                            if (context.datasetIndex === 0) return '#00FFFF'; // Cyan
-                            if (context.datasetIndex === 1) return '#FFFF00'; // Yellow
-                        }
-                        return context.dataset.borderColor;
+                        if (isHighContrast && context.datasetIndex === 0) return '#00FFFF';
+                        return getComputedStyle(document.documentElement)
+                            .getPropertyValue(
+                                context.datasetIndex === 0 ? '--text-gain' : '--text-flow'
+                            )
+                            .trim();
                     },
                     // eslint-disable-next-line @typescript-eslint/no-explicit-any
                     footer: (tooltipItems: any) => {
@@ -285,10 +281,9 @@ export default function TotalWorthChart({
                     const isPositive = isPerformance
                         ? item.value - item.invested - baseGain >= 0
                         : item.value >= item.invested;
-                    if (isHighContrast) {
-                        return isPositive ? '#00FF00' : '#FF0000'; // Neon Green/Red
-                    }
-                    return isPositive ? '#10B981' : '#EF4444'; // Standard Green/Red
+                    return getComputedStyle(document.documentElement)
+                        .getPropertyValue(isPositive ? '--text-gain' : '--text-loss')
+                        .trim();
                 },
                 footerFont: {
                     weight: 'bold' as const,
@@ -301,7 +296,6 @@ export default function TotalWorthChart({
                 grid: { display: false },
                 ticks: {
                     color: textColor,
-                    font: { size: 10 },
                     maxTicksLimit: 6,
                 },
                 border: { display: false },
@@ -314,7 +308,6 @@ export default function TotalWorthChart({
                 },
                 ticks: {
                     color: textColor,
-                    font: { size: 10 },
                     callback: (value: number | string) => {
                         const num = typeof value === 'string' ? parseFloat(value) : value;
                         if (isPerformance) {
