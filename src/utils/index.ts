@@ -63,6 +63,7 @@ export function formatCurrency(
     return new Intl.NumberFormat(CURRENCY_LOCALES[currency], {
         style: 'currency',
         currency,
+        useGrouping: true,
         minimumFractionDigits: decimals,
         maximumFractionDigits: decimals,
     }).format(value);

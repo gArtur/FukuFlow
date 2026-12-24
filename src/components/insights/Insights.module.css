@@ -1,10 +1,14 @@
 .report {
-    --insights-selected-bg: color-mix(in srgb, var(--accent-primary) 10%, var(--bg-card));
+    --insights-selected-bg: color-mix(
+        in srgb,
+        var(--accent-primary) var(--selection-tint),
+        var(--bg-card)
+    );
     font-variant-numeric: tabular-nums;
     min-width: 0;
 }
 .report h2 {
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 600;
     letter-spacing: -0.015em;
     line-height: 1.5;
@@ -84,7 +88,7 @@
     overflow-wrap: anywhere;
 }
 .amount {
-    font-size: clamp(26px, 2.4vw, 32px);
+    font-size: clamp(28px, 2.4vw, 34px);
     font-weight: 650;
     line-height: 1.2;
     letter-spacing: -0.035em;
@@ -148,17 +152,17 @@
     line-height: 1.6;
 }
 .warning {
-    color: var(--accent-amber);
+    color: var(--text-warning);
 }
 .current {
-    color: var(--accent-green);
+    color: var(--text-gain);
 }
 .report small {
     color: var(--text-secondary);
     font-size: 13px;
 }
 .report a {
-    color: var(--accent-primary);
+    color: var(--text-gold);
     font-size: 13px;
 }
 .report select,
@@ -213,7 +217,7 @@
 }
 .report select:hover,
 .compare:hover {
-    border-color: var(--accent-primary);
+    border-color: var(--text-secondary);
 }
 .controls button:disabled {
     opacity: 0.45;
@@ -237,13 +241,13 @@
     min-width: 0;
 }
 .report .positive {
-    color: var(--accent-green);
+    color: var(--text-gain);
 }
 .report .negative {
-    color: var(--accent-red);
+    color: var(--text-loss);
 }
 .report .flow {
-    color: var(--flow-color);
+    color: var(--text-flow);
 }
 .overview {
     display: grid;

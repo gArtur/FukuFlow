@@ -1,6 +1,10 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
+import { Chart } from 'chart.js';
+
+Chart.defaults.font.family = 'Inter, sans-serif';
+Chart.defaults.font.size = 12;
 
 // Simple telemetry to catch errors early
 const sendLog = (level: string, message: string, details?: unknown) => {
