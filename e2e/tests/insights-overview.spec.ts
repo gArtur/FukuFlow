@@ -93,7 +93,7 @@ for (const theme of ['dark', 'light', 'high-contrast']) {
                     ).toBeLessThanOrEqual(width);
                 }
                 await view('Table');
-                await view('24');
+                await view('24 months');
                 const table = trends.getByRole('table');
                 await expect(table).toBeVisible();
                 for (const width of [1440, 320]) {
@@ -117,7 +117,7 @@ for (const theme of ['dark', 'light', 'high-contrast']) {
                 }
                 await trends.getByRole('button', { name: 'More metrics' }).first().click();
                 await expect(
-                    trends.getByRole('cell', { name: /Net changes.*Total change/ })
+                    trends.getByRole('cell', { name: /Investment Changes.*Total change/ })
                 ).toBeVisible();
                 await trends.getByRole('button', { name: /February 2025/ }).click();
                 await expect(period).toHaveValue('2025-02');

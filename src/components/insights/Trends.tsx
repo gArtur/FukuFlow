@@ -9,8 +9,8 @@ import styles from './Insights.module.css';
 import chart from './Trends.module.css';
 
 const metrics = {
-    result: 'Investment result',
-    net: 'Net Investment Changes',
+    result: 'Gain/Loss',
+    net: 'Investment Changes',
     change: 'Change in Total Worth',
     periodReturn: 'Period Return',
 };
@@ -63,6 +63,7 @@ export default function Trends({
         const keys = range ? periods.slice(start, start + range) : periods;
         return keys.map(reportFor).reverse();
     }, [reportFor, periods, range, start]);
+    const rangeLabel = (n: number) => (n ? n + ' ' + unit.toLowerCase() + 's' : 'MAX');
     function pick(key: string) {
         setEnd(periods[start]);
         select(key);
@@ -84,9 +85,9 @@ export default function Trends({
                     <>
                         <SegmentedControl
                             label="Bar mode"
-                            options={['Single', 'Pair']}
-                            selected={pair ? 'Pair' : 'Single'}
-                            onSelect={v => setPair(v === 'Pair')}
+                            options={['One metric', 'Flows + Gain/Loss']}
+                            selected={pair ? 'Flows + Gain/Loss' : 'One metric'}
+                            onSelect={v => setPair(v === 'Flows + Gain/Loss')}
                         />
                         {!pair && (
                             <select
@@ -103,15 +104,21 @@ export default function Trends({
                         )}
                     </>
                 )}
-                <div className={styles.push}>
+                <div className={styles.push + ' ' + chart.ranges}>
                     <SegmentedControl
                         label="History"
-                        options={['6', '12', '24', 'MAX']}
-                        selected={range ? String(range) : 'MAX'}
-                        onSelect={v => setRange(v === 'MAX' ? 0 : Number(v))}
+                        options={[6, 12, 24, 0].map(rangeLabel)}
+                        selected={rangeLabel(range)}
+                        onSelect={v => setRange(v === 'MAX' ? 0 : parseInt(v, 10))}
                     />
                 </div>
             </div>
+            {view !== 'Chart' && (
+                <small className={chart.window}>
+                    {periodLabel(reports[0].period, unit)} –{' '}
+                    {periodLabel(reports[reports.length - 1].period, unit)}
+                </small>
+            )}
             {view === 'Heatmap' ? (
                 <HistoryHeatmap reports={reports} period={period} select={pick} />
             ) : view === 'Table' ? (
@@ -175,21 +182,54 @@ function TrendChart({
         return () => observer.disconnect();
     }, [hover, active]);
     const selected = useRef<HTMLButtonElement>(null);
+    const plot = useRef<HTMLDivElement>(null);
+    const [windowRange, setWindowRange] = useState({ first: 0, last: reports.length - 1 });
+    function measureWindow() {
+        const el = plot.current;
+        if (!el || !el.scrollWidth) return;
+        const step = el.scrollWidth / el.childElementCount;
+        const first = Math.max(0, Math.round(el.scrollLeft / step));
+        const last = Math.min(
+            el.childElementCount - 1,
+            Math.round((el.scrollLeft + el.clientWidth) / step) - 1
+        );
+        setWindowRange(current =>
+            current.first === first && current.last === last ? current : { first, last }
+        );
+    }
+    function pageBy(direction: number) {
+        const el = plot.current;
+        if (!el) return;
+        el.scrollLeft += direction * el.clientWidth;
+    }
     useLayoutEffect(() => {
         const button = selected.current;
-        const scroller = button?.parentElement;
+        const scroller = plot.current;
         if (!button || !scroller) return;
         const revealSelection = () => {
+            // Page by whole periods, including at the narrowest phone widths.
+            const width = scroller.clientWidth;
+            const count = Math.max(1, Math.floor(width / (width < 400 ? 44 : 52)));
+            scroller.style.setProperty('--period-count', String(count));
             const right = button.offsetLeft + button.offsetWidth;
             if (button.offsetLeft < scroller.scrollLeft) scroller.scrollLeft = button.offsetLeft;
             else if (right > scroller.scrollLeft + scroller.clientWidth)
                 scroller.scrollLeft = right - scroller.clientWidth;
+            measureWindow();
         };
         revealSelection();
         if (typeof ResizeObserver === 'undefined') return;
-        const observer = new ResizeObserver(revealSelection);
+        // Changing the column width can wrap the date labels and resize the plot.
+        let frame = 0;
+        const observer = new ResizeObserver(() => {
+            cancelAnimationFrame(frame);
+            frame = requestAnimationFrame(revealSelection);
+        });
         observer.observe(scroller);
-        return () => observer.disconnect();
+        return () => {
+            cancelAnimationFrame(frame);
+            observer.disconnect();
+        };
     }, [period, reports]);
     const series: Metric[] = pair ? ['net', 'result'] : [metric];
     const columns = reports.map(r => {
@@ -224,16 +264,45 @@ function TrendChart({
                     (r.assets.length ? 'No Snapshot' : 'No history')),
         };
     });
+    const first = columns[windowRange.first] ?? columns[0];
+    const last = columns[windowRange.last] ?? columns[columns.length - 1];
+    const scrollable = first !== columns[0] || last !== columns[columns.length - 1];
     const max =
         columns.reduce((m, c) => Math.max(m, ...c.bars.map(b => Math.abs(b.value ?? 0))), 0) || 1;
     return (
         <>
             {pair && (
                 <small className={chart.legend}>
-                    <span>Net Investment Changes</span>
-                    <span>Investment result</span>
+                    <span>Investment Changes</span>
+                    <span>Gain/Loss</span>
                 </small>
             )}
+            <div className={chart.window}>
+                {scrollable && (
+                    <button
+                        className={styles.action}
+                        disabled={first === columns[0]}
+                        aria-label="Earlier periods"
+                        onClick={() => pageBy(-1)}
+                    >
+                        ←
+                    </button>
+                )}
+                <span role="status" aria-label="Visible periods">
+                    {periodLabel(first.key, reports[0].unit)} –{' '}
+                    {periodLabel(last.key, reports[0].unit)}
+                </span>
+                {scrollable && (
+                    <button
+                        className={styles.action}
+                        disabled={last === columns[columns.length - 1]}
+                        aria-label="Later periods"
+                        onClick={() => pageBy(1)}
+                    >
+                        →
+                    </button>
+                )}
+            </div>
             <div ref={container} className={chart.chart} onMouseLeave={() => setHover(null)}>
                 <div className={chart.axis} aria-hidden="true">
                     {[1, 0.5, 0, -0.5, -1].map(n => (
@@ -249,7 +318,14 @@ function TrendChart({
                         </span>
                     ))}
                 </div>
-                <div className={chart.plot} onScroll={() => setHover(null)}>
+                <div
+                    ref={plot}
+                    className={chart.plot}
+                    onScroll={() => {
+                        setHover(null);
+                        measureWindow();
+                    }}
+                >
                     {columns.map(c => (
                         <button
                             key={c.key}
@@ -309,9 +385,13 @@ function TrendChart({
                                 {(
                                     [
                                         ['Opening', money(active.opening), undefined],
-                                        ['Net changes', money(active.net, true), styles.flow],
                                         [
-                                            'Gain / Loss',
+                                            'Investment Changes',
+                                            money(active.net, true),
+                                            styles.flow,
+                                        ],
+                                        [
+                                            'Gain/Loss',
                                             money(active.result, true),
                                             tone(active.result),
                                         ],

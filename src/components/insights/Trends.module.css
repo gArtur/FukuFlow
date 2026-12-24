@@ -2,6 +2,7 @@
     position: relative;
     display: flex;
     overflow-x: auto;
+    scroll-snap-type: x mandatory;
 }
 .plot button {
     background: none;
@@ -11,7 +12,9 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    flex: 1 0 44px;
+    flex: 1 0 calc(100% / var(--period-count, 6));
+    scroll-snap-align: start;
+    min-width: 0;
     padding: 0 0 6px;
     font: inherit;
     font-size: 0.75rem;
@@ -72,7 +75,6 @@
 }
 @media (max-width: 600px) {
     .plot button {
-        flex-basis: calc(100% / 6);
         text-align: center;
         min-width: 0;
         overflow-wrap: anywhere;
@@ -99,10 +101,59 @@
 .tableWrap tbody tr {
     cursor: pointer;
 }
-.tableWrap tbody tr:hover,
-.tableWrap tr:has([aria-pressed='true']) {
-    background: var(--bg-secondary);
+.tableWrap tbody tr:hover {
+    background: var(--bg-card-hover);
 }
+.tableWrap tbody tr[aria-current='true'] {
+    background: var(--insights-selected-bg);
+}
+.tableWrap tbody tr.year-start > * {
+    border-top: 2px solid var(--text-muted);
+}
+.tableWrap tbody th:first-child {
+    background: inherit;
+}
+.ranges > div {
+    flex-wrap: wrap;
+}
+.window {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 12px;
+    color: var(--text-secondary);
+    font-size: 13px;
+    text-align: center;
+}
+.window button {
+    min-width: 36px;
+}
+.window button:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+@media (pointer: coarse) {
+    .window button {
+        min-width: 44px;
+        min-height: 44px;
+    }
+}
+@media (max-width: 480px) {
+    .ranges {
+        margin-inline: 0;
+        width: 100%;
+    }
+    .ranges > div {
+        justify-content: space-between;
+    }
+    .ranges button {
+        flex-grow: 1;
+        font-size: 12px;
+        padding-inline: 5px;
+    }
+}
+
 .tableWrap th,
 .tableWrap td {
     padding: 10px 6px;

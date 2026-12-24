@@ -11,6 +11,7 @@ import { useReportFormat } from './useReportFormat';
 import shared from './Insights.module.css';
 import styles from './Ranking.module.css';
 
+const previewCount = 5;
 export type RankingUnit = 'currency' | 'percent';
 interface RankingProps {
     showOwner: boolean;
@@ -23,6 +24,7 @@ interface RankingProps {
 export default function Ranking({ showOwner, report, persons, ranking, setRanking }: RankingProps) {
     const { categories = [] } = useSettings();
     const { money, percent, currency, tone } = useReportFormat();
+    const [expanded, setExpanded] = useState(false);
     const [assetId, setAssetId] = useState<string | null>(null);
     const detail = useRef<HTMLElement>(null);
     const pendingFocus = useRef(false);
@@ -45,6 +47,8 @@ export default function Ranking({ showOwner, report, persons, ranking, setRankin
         ...row,
         amount: monetary ? row.result : row.periodReturn,
     }));
+    const showingAll = expanded || rows.slice(previewCount).some(row => row.asset.id === assetId);
+    const visibleRows = showingAll ? rows : rows.slice(0, previewCount);
     const max = Math.max(0, ...rows.map(row => Math.abs(row.amount ?? 0))) || 1;
 
     return (
@@ -63,8 +67,12 @@ export default function Ranking({ showOwner, report, persons, ranking, setRankin
                     <p>No assets in this period.</p>
                 ) : (
                     <>
+                        <small className={styles.scope}>
+                            {rows.length} {rows.length === 1 ? 'asset' : 'assets'} · Highest to
+                            lowest
+                        </small>
                         <ol className={styles.list}>
-                            {rows.map(({ asset, estimated, amount, result }) => {
+                            {visibleRows.map(({ asset, estimated, amount, result }) => {
                                 const category = categories.find(c => c.key === asset.category);
                                 const owner = persons.find(person => person.id === asset.ownerId);
                                 const value = amount ?? 0;
@@ -115,6 +123,24 @@ export default function Ranking({ showOwner, report, persons, ranking, setRankin
                                 );
                             })}
                         </ol>
+                        {rows.length > previewCount && (
+                            <button
+                                className={shared.action}
+                                aria-expanded={showingAll}
+                                onClick={() => {
+                                    if (
+                                        showingAll &&
+                                        rows
+                                            .slice(previewCount)
+                                            .some(row => row.asset.id === assetId)
+                                    )
+                                        setAssetId(null);
+                                    setExpanded(!showingAll);
+                                }}
+                            >
+                                {showingAll ? 'Show fewer' : 'Show all ' + rows.length + ' assets'}
+                            </button>
+                        )}
                     </>
                 )}
             </ChartCard>

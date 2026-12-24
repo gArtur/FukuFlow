@@ -7,8 +7,8 @@ import styles from './Insights.module.css';
 
 const columns = {
     period: 'Period',
-    net: 'Net changes',
-    result: 'Gain / Loss',
+    net: 'Investment Changes',
+    result: 'Gain/Loss',
     periodReturn: 'Period Return',
     change: 'Total change',
 };
@@ -69,9 +69,20 @@ export default function HistoryTable({
                     </tr>
                 </thead>
                 <tbody>
-                    {rows.map(r => (
+                    {rows.map((r, index) => (
                         <Fragment key={r.period}>
-                            <tr onClick={() => select(r.period)}>
+                            <tr
+                                aria-current={r.period === period ? 'true' : undefined}
+                                className={
+                                    sort.key === 'period' &&
+                                    index > 0 &&
+                                    r.unit !== 'Year' &&
+                                    r.period.slice(0, 4) !== rows[index - 1].period.slice(0, 4)
+                                        ? chart.yearStart
+                                        : undefined
+                                }
+                                onClick={() => select(r.period)}
+                            >
                                 <th scope="row">
                                     {r.measured && (
                                         <button
@@ -111,9 +122,12 @@ export default function HistoryTable({
                                 )}
                             </tr>
                             {expanded === r.period && r.measured && (
-                                <tr className={chart.mobile}>
+                                <tr
+                                    aria-current={r.period === period ? 'true' : undefined}
+                                    className={chart.mobile}
+                                >
                                     <td colSpan={3}>
-                                        Net changes {money(r.net, true)} · Total change{' '}
+                                        Investment Changes {money(r.net, true)} · Total change{' '}
                                         {money(r.change, true)}
                                     </td>
                                 </tr>
