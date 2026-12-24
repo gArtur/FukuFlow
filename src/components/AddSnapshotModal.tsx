@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import styles from './AddSnapshotModal.module.css';
+import { useState, useEffect, useRef, useLayoutEffect } from 'react';
 import type { Asset, Person } from '../types';
 import { parseValue, handleNumberInput, formatCurrency as formatCurrencyUtil } from '../utils';
 import { useSettings } from '../contexts/SettingsContext';
@@ -35,6 +36,26 @@ export default function AddSnapshotModal({
     // Initial search query based on incoming asset or empty
     const [searchQuery, setSearchQuery] = useState<string>(asset?.name || '');
     const [showSuggestions, setShowSuggestions] = useState(false);
+    const [highlighted, setHighlighted] = useState(-1);
+    const dialog = useRef<HTMLDialogElement>(null);
+    const initialField = useRef<HTMLInputElement>(null);
+    useLayoutEffect(() => {
+        const modal = dialog.current;
+        if (!isOpen || !modal) return;
+        const trigger = document.activeElement;
+        modal.showModal?.();
+        initialField.current?.focus();
+        return () => {
+            modal.close?.();
+            if (trigger instanceof HTMLElement) trigger.focus({ preventScroll: true });
+        };
+    }, [isOpen]);
+    useEffect(() => {
+        if (showSuggestions && highlighted >= 0)
+            document
+                .getElementById('snapshot-option-' + highlighted)
+                ?.scrollIntoView?.({ block: 'nearest' });
+    }, [highlighted, showSuggestions]);
 
     const [value, setValue] = useState('');
     const [investmentChange, setInvestmentChange] = useState('');
@@ -62,6 +83,7 @@ export default function AddSnapshotModal({
             setInvestmentChange('');
             setNotes('');
             setDate(new Date().toISOString().split('T')[0]);
+            setHighlighted(-1);
             setShowSuggestions(false);
         }
     }, [isOpen, asset]);
@@ -100,7 +122,7 @@ export default function AddSnapshotModal({
     const filteredAssets =
         isGlobalMode && assets
             ? (isExactMatch
-                  ? assets
+                  ? [...assets]
                   : assets.filter(a => {
                         const ownerName = persons?.find(p => p.id === a.ownerId)?.name || '';
                         const searchLower = searchQuery.toLowerCase();
@@ -116,6 +138,7 @@ export default function AddSnapshotModal({
         setSelectedAssetId(selectedAsset.id);
         setSearchQuery(getAssetDisplayName(selectedAsset));
         setValue('');
+        setHighlighted(-1);
         setShowSuggestions(false);
     };
 
@@ -148,11 +171,23 @@ export default function AddSnapshotModal({
     };
 
     return (
-        <div className="modal-overlay" onClick={onClose} data-testid="add-snapshot-modal">
+        <dialog
+            className={'modal-overlay ' + styles.overlay}
+            ref={dialog}
+            aria-labelledby="snapshot-heading"
+            onCancel={event => {
+                event.preventDefault();
+                onClose();
+            }}
+            onClick={onClose}
+            data-testid="add-snapshot-modal"
+        >
             <div className="modal" onClick={e => e.stopPropagation()}>
                 <div className="modal-header">
-                    <h2 className="modal-title">Add Snapshot</h2>
-                    <button className="modal-close" onClick={onClose}>
+                    <h2 className="modal-title" id="snapshot-heading">
+                        Add Snapshot
+                    </h2>
+                    <button className="modal-close" title="Close" onClick={onClose}>
                         ×
                     </button>
                 </div>
@@ -160,23 +195,61 @@ export default function AddSnapshotModal({
                 <form onSubmit={handleSubmit} className="modal-form">
                     {isGlobalMode && (
                         <div className="form-group">
-                            <label>Select Asset</label>
+                            <label htmlFor="snapshot-asset">Select Asset</label>
                             <div className="combobox-container">
                                 <input
                                     type="text"
+                                    id="snapshot-asset"
+                                    role="combobox"
+                                    aria-expanded={showSuggestions && filteredAssets.length > 0}
+                                    aria-autocomplete="list"
+                                    aria-controls={
+                                        showSuggestions && filteredAssets.length
+                                            ? 'snapshot-options'
+                                            : undefined
+                                    }
+                                    aria-activedescendant={
+                                        showSuggestions && filteredAssets[highlighted]
+                                            ? 'snapshot-option-' + highlighted
+                                            : undefined
+                                    }
+                                    ref={initialField}
+                                    onBlur={() => {
+                                        setShowSuggestions(false);
+                                        setHighlighted(-1);
+                                    }}
+                                    onKeyDown={event => {
+                                        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                                            event.preventDefault();
+                                            setShowSuggestions(true);
+                                            setHighlighted(
+                                                event.key === 'ArrowDown'
+                                                    ? Math.min(
+                                                          filteredAssets.length - 1,
+                                                          highlighted + 1
+                                                      )
+                                                    : highlighted <= 0
+                                                      ? filteredAssets.length - 1
+                                                      : highlighted - 1
+                                            );
+                                        } else if (event.key === 'Enter' && showSuggestions) {
+                                            event.preventDefault();
+                                            if (filteredAssets[highlighted])
+                                                handleAssetSelect(filteredAssets[highlighted]);
+                                        } else if (event.key === 'Escape' && showSuggestions) {
+                                            event.preventDefault();
+                                            setShowSuggestions(false);
+                                            setHighlighted(-1);
+                                        }
+                                    }}
                                     value={searchQuery}
                                     onChange={e => {
                                         setSearchQuery(e.target.value);
+                                        setHighlighted(-1);
                                         setShowSuggestions(true);
-                                        // Clear selection if user is typing something new
-                                        // We check if the current input matches the selected asset's formatted string or name
-                                        // But easier is just: if we are typing, we are likely searching or clearing.
-                                        if (activeAsset) {
-                                            // Ideally we want to clear if the user changes the text meaningfully,
-                                            // but for now clearing on any change while active is safer/simpler or we need better logic.
-                                            setSelectedAssetId('');
-                                        }
+                                        if (activeAsset) setSelectedAssetId('');
                                     }}
+                                    onClick={() => setShowSuggestions(true)}
                                     onFocus={e => {
                                         setShowSuggestions(true);
                                         e.target.select();
@@ -186,10 +259,20 @@ export default function AddSnapshotModal({
                                     autoComplete="off"
                                 />
                                 {showSuggestions && filteredAssets.length > 0 && (
-                                    <ul className="combobox-suggestions">
-                                        {filteredAssets.map(a => (
+                                    <ul
+                                        id="snapshot-options"
+                                        role="listbox"
+                                        aria-label="Assets"
+                                        className="combobox-suggestions"
+                                    >
+                                        {filteredAssets.map((a, index) => (
                                             <li
                                                 key={a.id}
+                                                role="option"
+                                                aria-selected={a.id === selectedAssetId}
+                                                id={'snapshot-option-' + index}
+                                                data-highlighted={index === highlighted}
+                                                onMouseDown={event => event.preventDefault()}
                                                 className={`combobox-option ${a.id === selectedAssetId ? 'selected' : ''}`}
                                                 onClick={() => handleAssetSelect(a)}
                                             >
@@ -240,8 +323,9 @@ export default function AddSnapshotModal({
                     )}
 
                     <div className="form-group">
-                        <label>Date</label>
+                        <label htmlFor="snapshot-date">Date</label>
                         <input
+                            id="snapshot-date"
                             type="date"
                             value={date}
                             onChange={e => setDate(e.target.value)}
@@ -251,8 +335,9 @@ export default function AddSnapshotModal({
                     </div>
 
                     <div className="form-group">
-                        <label>Current Value</label>
+                        <label htmlFor="snapshot-value">Current Value</label>
                         <input
+                            id="snapshot-value"
                             type="text"
                             inputMode="decimal"
                             value={value}
@@ -262,7 +347,7 @@ export default function AddSnapshotModal({
                             // Specific-asset mode (opened via an asset's "+"): focus the value
                             // field so the user can type immediately. In global mode the asset
                             // search field is the entry point, so don't steal focus from it.
-                            autoFocus={!isGlobalMode}
+                            ref={isGlobalMode ? undefined : initialField}
                             data-testid="snapshot-value"
                         />
                         {value && (
@@ -283,8 +368,11 @@ export default function AddSnapshotModal({
                     </div>
 
                     <div className="form-group">
-                        <label>Investment Change (+ add / - withdraw)</label>
+                        <label htmlFor="snapshot-investment">
+                            Investment Change (+ add / - withdraw)
+                        </label>
                         <input
+                            id="snapshot-investment"
                             type="text"
                             inputMode="decimal"
                             value={investmentChange}
@@ -321,8 +409,9 @@ export default function AddSnapshotModal({
                     </div>
 
                     <div className="form-group">
-                        <label>Notes (optional)</label>
+                        <label htmlFor="snapshot-notes">Notes (optional)</label>
                         <textarea
+                            id="snapshot-notes"
                             value={notes}
                             onChange={e => setNotes(e.target.value)}
                             placeholder="e.g., Bonus at work, Monthly contribution..."
@@ -340,6 +429,6 @@ export default function AddSnapshotModal({
                     </div>
                 </form>
             </div>
-        </div>
+        </dialog>
     );
 }
