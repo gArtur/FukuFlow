@@ -248,3 +248,76 @@ test.describe('Allocation on touch screens', () => {
         await expect(center).toContainText('Total Worth');
     });
 });
+
+test('My Assets labels its effective Gain/Loss range in Cards and Table', async ({ dashboard }) => {
+    const { page } = dashboard;
+    let follow = true;
+    await page.route('**/api/settings', async route => {
+        const response = await route.fetch();
+        await route.fulfill({ response, json: { ...await response.json(), assetsFollowGeneral: follow, currency: 'USD' } });
+    });
+    await dashboard.goto();
+    await dashboard.filterBy('Dashboard Alice');
+    await dashboard.selectTimeRange('Custom');
+    await page.getByLabel('From', { exact: true }).fill('2024-06-02');
+    await page.getByLabel('To', { exact: true }).fill('2024-09-01');
+    const assets = page.getByRole('region', { name: 'My Assets' });
+    const dates = 'Jun 2, 2024 – Sep 1, 2024';
+    await expect(assets).toContainText(dates);
+    await expect(dashboard.assetCard('Dashboard ETF')).toContainText('+$500');
+    await assets.getByRole('button', { name: 'Table' }).click();
+    await expect(assets).toContainText(dates);
+    const value = assets.getByRole('button', { name: /^Value/ });
+    await value.click();
+    await expect(assets.getByTestId('asset-row').first()).toContainText('Dashboard ETF');
+    await value.click();
+    await expect(assets.getByTestId('asset-row').first()).toContainText('Dashboard Crypto');
+    await dashboard.selectTimeRange('MAX');
+    await expect(assets).toContainText('All history');
+    follow = false;
+    await page.reload();
+    await dashboard.selectTimeRange('YTD');
+    await expect(assets).toContainText('All history');
+    await assets.getByRole('button', { name: 'Cards' }).click();
+    await expect(assets).toContainText('All history');
+    await expect(assets).not.toContainText('YTD');
+});
+
+test('five alphabetical cards fit the desktop and retain distinct keyboard actions at 320px', async ({ dashboard, request }) => {
+    const ownerId = await seedPerson(request, token, 'Card owner');
+    const longName = 'International emerging markets retirement account';
+    try {
+        for (const name of [longName,'Alpha','Zeta','Delta','Beta']) {
+            await seedAsset(request,token,{ ownerId, name });
+        }
+        const { page } = dashboard;
+        await page.setViewportSize({width:1440,height:940});
+        await dashboard.goto();
+        await dashboard.filterBy('Card owner');
+        const cards = dashboard.assetCards;
+        await expect(cards).toHaveCount(5);
+        await expect(cards.first()).toContainText('Alpha');
+        await expect(cards.last()).toContainText('Zeta');
+        const tops = await cards.evaluateAll(els => els.map(el=>el.getBoundingClientRect().top));
+        expect(new Set(tops).size).toBe(1);
+        await page.setViewportSize({width:320,height:800});
+        const title = await page.getByRole('heading', { name: 'My Assets' }).boundingBox();
+        const actions = await page.getByRole('group',{ name: 'Asset view' }).boundingBox();
+        expect(actions!.y).toBeGreaterThanOrEqual(title!.y + title!.height);
+        expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+        const card = dashboard.assetCard(longName);
+        const snapshot = card.getByRole('button',{name: /Add snapshot for/i});
+        await snapshot.press('Enter');
+        const modal = page.getByTestId('add-snapshot-modal');
+        await expect(modal).toContainText(longName);
+        await expect(page).toHaveURL('/');
+        await modal.getByRole('button',{name:'×'}).click();
+        await page.getByTitle('Hide amounts', { exact: true }).click();
+        await expect(snapshot).toBeDisabled();
+        await expect(card).not.toContainText('$');
+        await card.getByRole('button',{name:'Open ' + longName}).press('Enter');
+        await expect(page.getByRole('heading',{name:longName})).toBeVisible();
+    } finally {
+        await deletePerson(request,token,ownerId);
+    }
+});

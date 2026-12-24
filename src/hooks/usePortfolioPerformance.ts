@@ -14,6 +14,8 @@ export interface PerformanceWindow {
 }
 
 export interface PortfolioPerformance {
+    /** Null when per-asset results cover all history, independently of the chart. */
+    assetWindow: { timeRange: TimeRange; startDate: Date; endDate: Date } | null;
     /** Per-asset gain over the active window - identical to computeAssetGain(asset, window). */
     getAssetGain: (asset: Asset) => AssetGain;
     /** Portfolio performance series over the active window, as the Total Worth chart plots it. */
@@ -51,6 +53,7 @@ export function usePortfolioPerformance(
         const portfolio = calculatePerformance(assets, startDate, endDate, timeRange !== 'MAX');
 
         return {
+            assetWindow: assetsFollowGeneral && timeRange ? { timeRange, startDate, endDate } : null,
             getAssetGain: (asset: Asset) => gains.get(asset.id) ?? computeAssetGain(asset, options),
             portfolio,
         };
