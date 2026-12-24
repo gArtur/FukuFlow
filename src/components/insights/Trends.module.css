@@ -65,7 +65,7 @@
     background: var(--accent-green);
 }
 .loss {
-    background: var(--accent-red);
+    background: var(--text-loss);
 }
 .flow {
     background: var(--flow-color);
@@ -154,7 +154,7 @@
     background: var(--flow-color);
 }
 .legend span + span::before {
-    background: linear-gradient(90deg, var(--accent-green) 50%, var(--accent-red) 50%);
+    background: linear-gradient(90deg, var(--accent-green) 50%, var(--text-loss) 50%);
 }
 .heat {
     display: grid;
@@ -191,7 +191,7 @@
     background: color-mix(in srgb, var(--accent-green) 14%, var(--bg-card));
 }
 .heat .down {
-    background: color-mix(in srgb, var(--accent-red) 14%, var(--bg-card));
+    background: color-mix(in srgb, var(--text-loss) 14%, var(--bg-card));
 }
 
 .chart {

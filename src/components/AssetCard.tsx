@@ -1,3 +1,4 @@
+import { lossColor } from './chartTooltip';
 import { cx } from '../utils/cx';
 import { useState } from 'react';
 import { Line } from 'react-chartjs-2';
@@ -48,7 +49,7 @@ export default function AssetCard({ asset, persons, onCardClick, onAddSnapshot }
 
     // In High Contrast, use Cyan for everything. In normal modes, use Green/Red.
     const positiveColor = isHighContrast ? '#00FFFF' : isLight ? '#10B981' : '#00D9A5';
-    const negativeColor = isHighContrast ? '#00FFFF' : isLight ? '#EF4444' : '#FF6B6B';
+    const negativeColor = isHighContrast ? '#00FFFF' : lossColor();
 
     const sparklineData = {
         labels: historyToUse.map((_, i) => i.toString()),
@@ -69,30 +70,8 @@ export default function AssetCard({ asset, persons, onCardClick, onAddSnapshot }
                     );
                     const color = isPositive ? positiveColor : negativeColor;
 
-                    // Convert hex to rgba for gradient
-                    const hexToRgb = (hex: string) => {
-                        const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-                        return result
-                            ? `${parseInt(result[1], 16)}, ${parseInt(result[2], 16)}, ${parseInt(result[3], 16)}`
-                            : null;
-                    };
-
-                    const rgb = hexToRgb(color);
-
-                    if (rgb) {
-                        gradient.addColorStop(0, `rgba(${rgb}, ${isHighContrast ? 0.6 : 0.3})`); // Stronger fill in HC
-                        gradient.addColorStop(1, `rgba(${rgb}, 0)`);
-                    } else {
-                        gradient.addColorStop(
-                            0,
-                            isPositive ? 'rgba(0, 217, 165, 0.3)' : 'rgba(255, 107, 107, 0.3)'
-                        );
-                        gradient.addColorStop(
-                            1,
-                            isPositive ? 'rgba(0, 217, 165, 0)' : 'rgba(255, 107, 107, 0)'
-                        );
-                    }
-
+                    gradient.addColorStop(0, color + (isHighContrast ? '99' : '4d'));
+                    gradient.addColorStop(1, color + '00');
                     return gradient;
                 },
                 borderWidth: isHighContrast ? 2.5 : 1.5,

@@ -57,7 +57,7 @@
 }
 .legend button[aria-pressed='true'] {
     background: var(--bg-card-hover);
-    box-shadow: inset 3px 0 var(--text-gold);
+    font-weight: 600;
 }
 .legend button:focus-visible {
     outline: 2px solid var(--text-primary);

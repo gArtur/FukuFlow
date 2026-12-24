@@ -102,7 +102,7 @@ export default function Ranking({ showOwner, report, persons, ranking, setRankin
                                                         right: value < 0 ? '50%' : undefined,
                                                         backgroundColor:
                                                             value < 0
-                                                                ? 'var(--accent-red)'
+                                                                ? 'var(--text-loss)'
                                                                 : 'var(--accent-green)',
                                                     }}
                                                 />

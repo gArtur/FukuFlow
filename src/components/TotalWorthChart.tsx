@@ -2,7 +2,7 @@ import { cx } from '../utils/cx';
 import styles from './TotalWorthChart.module.css';
 import CustomDateRange from './CustomDateRange';
 import { chartDate, formatPortfolioRange, getDateRangeFromTimeRange } from '../utils/dateUtils';
-import { tooltipColor } from './chartTooltip';
+import { lossColor, tooltipColor } from './chartTooltip';
 import { ChartCard, MetricRow, SegmentedControl, ViewTabs } from './ChartControls';
 import { usePrivacy } from '../contexts/PrivacyContext';
 import { useSettings } from '../contexts/SettingsContext';
@@ -103,8 +103,7 @@ export default function TotalWorthChart({
     // One colour for the whole series, decided by the headline gain/loss: green
     // when up over the selected period, red when down (cyan in high-contrast).
     const isPositiveOverall = unavailable || displayGain >= 0;
-    const lineColor = isHighContrast ? '#00FFFF' : isPositiveOverall ? '#00D9A5' : '#FF6B6B';
-    const fillRgb = isPositiveOverall ? '0, 217, 165' : '255, 107, 107';
+    const lineColor = isHighContrast ? '#00FFFF' : isPositiveOverall ? '#00D9A5' : lossColor();
     const referenceColor = isHighContrast ? '#FFFF00' : '#3B82F6';
     const seriesLabel = isPerformance ? 'Period Return' : 'Total Worth';
     const referenceLabel = isPerformance ? '0% baseline' : 'Invested Capital';
@@ -141,8 +140,8 @@ export default function TotalWorthChart({
                         0,
                         chartArea.bottom
                     );
-                    gradient.addColorStop(0, `rgba(${fillRgb}, 0.3)`);
-                    gradient.addColorStop(1, `rgba(${fillRgb}, 0)`);
+                    gradient.addColorStop(0, lineColor + '4d');
+                    gradient.addColorStop(1, lineColor + '00');
                     return gradient;
                 },
                 // Fill from the line down to the bottom of the chart area.

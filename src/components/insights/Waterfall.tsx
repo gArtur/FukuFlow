@@ -62,7 +62,7 @@ export default function Waterfall({ report }: { report: Balances }) {
                                     : index === 1
                                       ? 'var(--flow-color)'
                                       : value < 0
-                                        ? 'var(--accent-red)'
+                                        ? 'var(--text-loss)'
                                         : 'var(--accent-green)',
                             }}
                         />

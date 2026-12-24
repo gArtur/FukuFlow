@@ -5,3 +5,8 @@ export function tooltipColor(token: 'body' | 'bg' | 'text' | 'border') {
             .getPropertyValue('--tooltip-' + token)
             .trim();
 }
+
+// Canvas gradients use the same six-digit theme colour as the signed amount.
+export function lossColor() {
+    return getComputedStyle(document.documentElement).getPropertyValue('--text-loss').trim();
+}
