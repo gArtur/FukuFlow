@@ -1,4 +1,5 @@
 .report {
+    --insights-selected-bg: color-mix(in srgb, var(--accent-primary) 10%, var(--bg-card));
     font-variant-numeric: tabular-nums;
     min-width: 0;
 }

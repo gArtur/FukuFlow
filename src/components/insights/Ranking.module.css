@@ -47,24 +47,22 @@
 }
 .asset[aria-expanded='true'] .name::after {
     transform: translateY(2px) rotate(225deg);
+    border-color: var(--accent-primary);
 }
 .list li + li {
     border-top: 1px solid var(--border-color);
 }
 .asset:hover,
 .asset:focus-visible {
-    background: color-mix(in srgb, var(--accent-primary) 8%, var(--bg-card));
+    background: var(--bg-card-hover);
 }
 .asset:focus-visible {
-    outline: 2px solid var(--accent-primary);
+    outline: 2px solid var(--text-primary);
     outline-offset: -2px;
 }
 .asset[aria-expanded='true'] {
-    background: color-mix(in srgb, var(--accent-primary) 13%, var(--bg-card));
+    background: var(--insights-selected-bg);
     box-shadow: inset 3px 0 var(--accent-primary);
-}
-.asset:is(:hover, :focus-visible, [aria-expanded='true']) .name::after {
-    border-color: var(--accent-primary);
 }
 .asset strong {
     text-align: right;

@@ -27,7 +27,7 @@
     outline-offset: -2px;
 }
 .plot button[aria-pressed='true'] {
-    background: color-mix(in srgb, var(--accent-primary) 10%, var(--bg-card));
+    background: var(--insights-selected-bg);
     border-bottom-color: var(--accent-primary);
     color: var(--text-primary);
     font-weight: 600;
