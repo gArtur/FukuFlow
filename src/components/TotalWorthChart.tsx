@@ -1,3 +1,4 @@
+import { cx } from '../utils/cx';
 import CustomDateRange from './CustomDateRange';
 import { getDateRangeFromTimeRange } from '../utils/dateUtils';
 import { tooltipColor } from './chartTooltip';
@@ -37,6 +38,13 @@ import {
 } from 'chart.js';
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Filler, Tooltip);
+
+const chartDate = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'UTC',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+});
 
 export default function TotalWorthChart({
     timeRange,
@@ -85,6 +93,9 @@ export default function TotalWorthChart({
     const displayGain = calculatedGain;
     const displayGainPercent = calculatedGainPercent;
 
+    const unavailable = displayGain === null || displayGainPercent === null;
+    const cagr =
+        unavailable || history.length < 2 ? null : calculateCAGR(history, displayGainPercent);
     const formatPercent = (value: number) => {
         const sign = value >= 0 ? '+' : '';
         return `${sign}${value.toFixed(2)}%`;
@@ -93,7 +104,7 @@ export default function TotalWorthChart({
     // Performance view: value line = period return rebased to 0% at the range start,
     // invested line = flat 0% baseline. Total Worth view: both lines in absolute
     // currency. Privacy masks figures separately.
-    const performanceData = toPeriodReturnSeries(history);
+    const performanceData = unavailable ? [] : toPeriodReturnSeries(history);
     const baseGain = history.length > 0 ? history[0].value - history[0].invested : 0;
     const valueData = isPerformance ? performanceData : history.map(h => h.value);
     const investedData = isPerformance ? history.map(() => 0) : history.map(h => h.invested);
@@ -103,20 +114,12 @@ export default function TotalWorthChart({
     // Performance view, the moving Invested line in Total Worth view).
     // One colour for the whole series, decided by the headline gain/loss: green
     // when up over the selected period, red when down (cyan in high-contrast).
-    const isPositiveOverall = displayGain >= 0;
+    const isPositiveOverall = unavailable || displayGain >= 0;
     const lineColor = isHighContrast ? '#00FFFF' : isPositiveOverall ? '#00D9A5' : '#FF6B6B';
     const fillRgb = isPositiveOverall ? '0, 217, 165' : '255, 107, 107';
 
     const data = {
-        labels: history.map(h => {
-            const d = new Date(h.date);
-            return d.toLocaleDateString('en-US', {
-                timeZone: 'UTC',
-                month: 'short',
-                day: 'numeric',
-                year: 'numeric',
-            });
-        }),
+        labels: history.map(h => chartDate.format(new Date(h.date))),
         datasets: [
             {
                 label: 'Value',
@@ -209,13 +212,7 @@ export default function TotalWorthChart({
                     // eslint-disable-next-line @typescript-eslint/no-explicit-any
                     title: (tooltipItems: any) => {
                         if (!tooltipItems || !tooltipItems.length) return '';
-                        const d = new Date(history[tooltipItems[0].dataIndex].date);
-                        return d.toLocaleDateString('en-US', {
-                            timeZone: 'UTC',
-                            month: 'short',
-                            day: 'numeric',
-                            year: 'numeric',
-                        });
+                        return chartDate.format(new Date(history[tooltipItems[0].dataIndex].date));
                     },
                     // eslint-disable-next-line @typescript-eslint/no-explicit-any
                     label: (context: any) => {
@@ -250,7 +247,7 @@ export default function TotalWorthChart({
                         if (!tooltipItems || !tooltipItems.length) return '';
                         const index = tooltipItems[0].dataIndex;
                         const item = history[index];
-                        if (!item) return '';
+                        if (!item || unavailable) return '';
 
                         // Performance view is period-relative: gain since the range start.
                         // Gate the amount on the same basis as toPeriodReturnSeries so the
@@ -352,12 +349,21 @@ export default function TotalWorthChart({
                     <div className="chart-value" data-testid="total-worth-value">
                         {formatAmount(currentValue)}
                     </div>
-                    <div className={`chart-change ${displayGain >= 0 ? 'positive' : 'negative'}`}>
-                        <span>{formatAmount(Math.abs(displayGain))}</span>
-                        <span className="chart-change-percent">
-                            {formatPercent(displayGainPercent)}
-                        </span>
-                    </div>
+                    {unavailable ? (
+                        <div className="chart-change">—</div>
+                    ) : (
+                        <div
+                            className={cx(
+                                'chart-change',
+                                displayGain >= 0 ? 'positive' : 'negative'
+                            )}
+                        >
+                            <span>{formatAmount(Math.abs(displayGain))}</span>
+                            <span className="chart-change-percent">
+                                {formatPercent(displayGainPercent)}
+                            </span>
+                        </div>
+                    )}
                 </div>
                 <div className="chart-header-right">
                     <SegmentedControl
@@ -401,7 +407,11 @@ export default function TotalWorthChart({
                     }
                 }}
             >
-                {history.length > 1 ? (
+                {isPerformance && unavailable ? (
+                    <div className="empty-state">
+                        Add an opening valuation to calculate performance.
+                    </div>
+                ) : history.length > 1 ? (
                     <Line ref={chartRef} data={data} options={options} />
                 ) : (
                     <div className="empty-state">
@@ -420,11 +430,12 @@ export default function TotalWorthChart({
                         CAGR
                     </span>
                     <span
-                        className={`chart-metric-value ${calculateCAGR(history, displayGainPercent) >= 0 ? 'positive' : 'negative'}`}
+                        className={cx(
+                            'chart-metric-value',
+                            cagr !== null && (cagr >= 0 ? 'positive' : 'negative')
+                        )}
                     >
-                        {history.length < 2
-                            ? '-'
-                            : formatPercent(calculateCAGR(history, displayGainPercent))}
+                        {cagr === null ? '—' : formatPercent(cagr)}
                     </span>
                 </div>
                 <div className="chart-metric">
@@ -437,7 +448,7 @@ export default function TotalWorthChart({
                     </span>
                     <span className="chart-metric-value negative">
                         {(() => {
-                            const dd = calculateMaxDrawdown(history);
+                            const dd = unavailable ? null : calculateMaxDrawdown(history);
                             return dd === null ? '-' : `${dd.toFixed(1)}%`;
                         })()}
                     </span>
@@ -450,7 +461,7 @@ export default function TotalWorthChart({
                         Volatility
                     </span>
                     <span className="chart-metric-value risk">
-                        {history.length < 2
+                        {unavailable || history.length < 2
                             ? '-'
                             : `${calculateVolatilityFromHistory(history).toFixed(1)}%`}
                     </span>

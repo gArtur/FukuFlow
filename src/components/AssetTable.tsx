@@ -113,16 +113,20 @@ export default function AssetTable({
                                     row.isPositive ? 'positive' : 'negative'
                                 }`}
                             >
-                                {row.isPositive ? '+' : ''}
-                                {formatAmount(row.gain)}
+                                {row.gain === null
+                                    ? '—'
+                                    : (row.isPositive ? '+' : '') + formatAmount(row.gain)}
                             </td>
                             <td
                                 className={`asset-th--num ${
                                     row.isPositive ? 'positive' : 'negative'
                                 }`}
                             >
-                                {row.isPositive ? '+' : ''}
-                                {row.gainPercent.toFixed(1)}%
+                                {row.gainPercent === null
+                                    ? '—'
+                                    : (row.isPositive ? '+' : '') +
+                                      row.gainPercent.toFixed(1) +
+                                      '%'}
                             </td>
                             <td className="asset-th--action">
                                 <button

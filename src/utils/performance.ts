@@ -1,5 +1,5 @@
 import { previousDay, reportDate } from './dateUtils';
-import type { Asset } from '../types';
+import type { Asset, ValueEntry } from '../types';
 import { monthlyReturns } from './subPeriodReturn';
 
 export interface PerformanceDatum {
@@ -14,8 +14,12 @@ export interface PerformanceStats {
     startInvested: number;
     currentValue: number;
     currentInvested: number;
-    calculatedGain: number;
-    gainPercent: number;
+    calculatedGain: number | null;
+    gainPercent: number | null;
+}
+
+export function lacksOpeningBasis(first: ValueEntry) {
+    return first.value > 0 && (first.investmentChange ?? 0) <= 0;
 }
 
 export function calculatePerformance(
@@ -110,6 +114,18 @@ export function calculatePerformance(
     const startValue = historyTimeline.length > 0 ? historyTimeline[0].value : 0;
     const startInvested = historyTimeline.length > 0 ? historyTimeline[0].invested : 0;
 
+    const missingBasis =
+        includeStartInTimeline &&
+        processedAssets.some(({ sortedHistory }) => {
+            const first = sortedHistory[0];
+            return (
+                first &&
+                first.dateStr >= startDateStr &&
+                first.dateStr <= endDateStr &&
+                lacksOpeningBasis(first)
+            );
+        });
+
     const startTotalGain = startValue - startInvested;
     const endTotalGain = currentValue - currentInvested;
     const calculatedGain = endTotalGain - startTotalGain;
@@ -125,8 +141,8 @@ export function calculatePerformance(
         startInvested,
         currentValue,
         currentInvested,
-        calculatedGain,
-        gainPercent,
+        calculatedGain: missingBasis ? null : calculatedGain,
+        gainPercent: missingBasis ? null : gainPercent,
     };
 }
 

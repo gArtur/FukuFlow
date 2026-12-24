@@ -1,6 +1,6 @@
 import type { Asset, ValueEntry, ValuationFrequency } from '../types';
 import { formatFullMonthYear, getCurrentMonth, reportDate, previousDay } from './dateUtils';
-import { toPeriodReturnSeries } from './performance';
+import { lacksOpeningBasis, toPeriodReturnSeries } from './performance';
 
 export const units = ['Month', 'Quarter', 'Year'] as const;
 export type Unit = (typeof units)[number];
@@ -159,8 +159,7 @@ export function buildReport(
             continue;
         }
         // A non-zero initial valuation without a contribution has no known cost basis.
-        const unknownOpening =
-            !openingSnapshot && first && first.value > 0 && (first.investmentChange ?? 0) <= 0;
+        const unknownOpening = !openingSnapshot && first && lacksOpeningBasis(first);
         if (unknownOpening) {
             openingStatus.expected++;
             missingBasis = true;
