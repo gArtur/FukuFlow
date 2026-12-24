@@ -1,5 +1,5 @@
 import { cx } from '../../utils/cx';
-import { ChartCard, MetricRow, SegmentedControl, ViewTabs } from '../ChartControls';
+import { ChartCard, SegmentedControl, ViewTabs } from '../ChartControls';
 import ValuationStatus from './ValuationStatus';
 import { useState, useMemo } from 'react';
 
@@ -163,39 +163,30 @@ export default function Insights({
                             {display === 'Waterfall' ? (
                                 <Waterfall report={report} />
                             ) : (
-                                <MetricRow className={styles.stats}>
-                                    {(
-                                        [
-                                            ['Opening', report.opening, ''],
-                                            ['Net Changes', report.net, styles.flow],
-                                            ['Gain/Loss', report.result, tone(report.result)],
-                                            ['Closing', report.closing, ''],
-                                        ] as const
-                                    ).map(([label, value, color]) => (
-                                        <div key={label} className="chart-metric">
-                                            <span className="chart-metric-label">{label}</span>
-                                            <span className={cx('chart-metric-value', color)}>
-                                                {money(
-                                                    value,
-                                                    label === 'Net Changes' || label === 'Gain/Loss'
-                                                )}
-                                            </span>
-                                        </div>
-                                    ))}
-                                </MetricRow>
+                                <dl className={styles.stats}>
+                                    <div>
+                                        <dt>Opening</dt>
+                                        <dd>{money(report.opening)}</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Investment Changes</dt>
+                                        <dd className={styles.flow}>{money(report.net, true)}</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Gain/Loss</dt>
+                                        <dd className={tone(report.result)}>
+                                            {money(report.result, true)}
+                                        </dd>
+                                    </div>
+                                    <div>
+                                        <dt>Closing</dt>
+                                        <dd>{money(report.closing)}</dd>
+                                    </div>
+                                </dl>
                             )}
                         </>
                     )}
                     <ValuationStatus report={report} />
-                    <Compare
-                        pinned={preferences.pinned}
-                        setPinned={pinned => update({ pinned })}
-                        visible={compare}
-                        key={unit}
-                        reportFor={reportFor}
-                        report={report}
-                        periods={periods}
-                    />
                     <KeyInsights report={report} reportFor={reportFor} limit={limit} />
                 </ChartCard>
                 <Ranking
@@ -207,6 +198,15 @@ export default function Insights({
                     persons={persons}
                 />
             </div>
+            <Compare
+                pinned={preferences.pinned}
+                setPinned={pinned => update({ pinned })}
+                visible={compare}
+                key={unit}
+                reportFor={reportFor}
+                report={report}
+                periods={periods}
+            />
             <Trends
                 view={view}
                 setView={value => update({ view: value })}
