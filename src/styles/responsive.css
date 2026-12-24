@@ -104,7 +104,7 @@
 
     .time-tab {
         padding: var(--space-xs) 8px;
-        font-size: 11px;
+        font-size: 12px;
     }
 
     /* Investment detail - keep stats in row but compact */
@@ -150,7 +150,7 @@
     }
 
     .stat-sub-detail {
-        font-size: 10px;
+        font-size: 12px;
     }
 
     .history-header-row {
@@ -234,20 +234,20 @@
     }
 
     .asset-name-text {
-        font-size: 11px;
+        font-size: 12px;
     }
 
     .asset-icon {
         width: 24px;
         height: 24px;
-        font-size: 10px;
+        font-size: 12px;
     }
 
     .heatmap-cell-total,
     .heatmap-total-header {
         width: 72px;
         min-width: 72px;
-        font-size: 10px;
+        font-size: 12px;
     }
 
     .heatmap-legend {
@@ -358,7 +358,7 @@
     }
 
     .form-hint {
-        font-size: 10px;
+        font-size: 12px;
         margin-top: 2px;
     }
 

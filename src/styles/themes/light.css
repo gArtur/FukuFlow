@@ -1,6 +1,5 @@
 /* LIGHT THEME */
 [data-theme='light'] {
-    --tooltip-body: var(--accent-green);
     --tooltip-bg: #fff;
     --tooltip-text: #111827;
     --tooltip-border: rgba(0, 0, 0, 0.1);
@@ -28,8 +27,13 @@
     --text-primary: #111827;
     --text-secondary: #374151;
     /* Was #4B5563 - Darkened for better contrast */
-    --text-muted: #6b7280;
-    /* Was #9CA3AF - Darkened for better contrast */
+    --text-muted: #596275;
+    --text-gain: #04694c;
+    --text-loss: #ad2131;
+    --text-on-low-loss: #000;
+    --text-gold: #775900;
+    --text-warning: #984b06;
+    --text-flow: #1d4ed8;
 
     /* Input fields - lighter background for light theme */
     --input-bg: #ffffff;
