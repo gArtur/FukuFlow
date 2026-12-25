@@ -377,7 +377,11 @@
         color: var(--text-gold);
     }
     .report .controls select {
-        min-width: 150px;
+        min-width: 0;
+        width: auto;
+        justify-content: center;
+        padding-inline: 6px;
+        gap: 8px;
     }
     @media (max-width: 480px) {
         .report .controls select {

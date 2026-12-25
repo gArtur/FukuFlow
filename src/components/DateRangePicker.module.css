@@ -1,7 +1,6 @@
 .picker {
     min-width: 0;
     display: grid;
-    gap: 6px;
 }
 .picker > div {
     flex-wrap: wrap;
@@ -9,14 +8,9 @@
 }
 .picker button {
     display: inline-flex;
+    position: relative;
     align-items: center;
     gap: 4px;
-}
-.picker small {
-    color: var(--text-secondary);
-    font-size: 12px;
-    text-align: right;
-    padding-inline: 3px;
 }
 .overlay {
     position: fixed;
@@ -171,9 +165,6 @@
         align-items: stretch;
         gap: var(--space-sm);
     }
-    .picker small {
-        text-align: left;
-    }
     .picker {
         width: 100%;
     }
@@ -190,15 +181,26 @@
     color: var(--text-secondary);
 }
 .calendars {
-    margin-top: -26px;
+    grid-area: 1 / 1;
 }
-.calendars section {
-    padding-top: 0;
+.calendarFrame {
+    display: grid;
+    margin-top: 10px;
+}
+.navigation {
+    grid-area: 1 / 1;
+    align-self: start;
+    z-index: 1;
+    margin-top: 0;
+    pointer-events: none;
+}
+.navigation button {
+    pointer-events: auto;
 }
 .calendars h4 {
     padding-inline: 34px;
-    min-height: 22px;
-    line-height: 22px;
+    min-height: 32px;
+    line-height: 32px;
 }
 .days small {
     padding: 4px 0;
@@ -226,4 +228,55 @@
     .actions > button {
         min-height: 44px;
     }
+}
+.picker button[data-range-tooltip]::after {
+    content: attr(data-range-tooltip);
+    position: absolute;
+    top: calc(100% + 7px);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 30;
+    width: max-content;
+    max-width: min(230px, calc(100vw - 32px));
+    white-space: normal;
+    text-align: center;
+    padding: 6px 9px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-color);
+    background: var(--bg-card);
+    color: var(--text-primary);
+    box-shadow: var(--shadow-md);
+    font-weight: 400;
+    font-size: 12px;
+    line-height: 1.4;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+        opacity 0.12s,
+        visibility 0.12s;
+}
+.picker button[data-range-tooltip]:focus-visible::after {
+    opacity: 1;
+    visibility: visible;
+}
+@media (hover: hover) {
+    .picker button[data-range-tooltip]:hover::after {
+        opacity: 1;
+        visibility: visible;
+    }
+}
+.picker button:first-child::after,
+.picker button:nth-child(2)::after {
+    left: 0;
+    transform: none;
+}
+.picker button:last-child::after,
+.picker button:nth-last-child(2)::after {
+    left: auto;
+    right: 0;
+    transform: none;
+}
+.picker button[aria-expanded='true']::after {
+    visibility: hidden;
 }

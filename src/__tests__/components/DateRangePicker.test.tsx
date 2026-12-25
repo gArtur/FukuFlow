@@ -47,3 +47,25 @@ it('selects and applies a full quarter from the period grid', () => {
     fireEvent.click(dialog.getByRole('button', { name: 'Apply range' }));
     expect(apply).toHaveBeenCalledWith({ from: '2024-04-01', to: '2024-06-30' });
 });
+
+it('shows range descriptions and navigates to adjacent calendar months', () => {
+    render(
+        <DateRangePicker
+            selection={selection}
+            bounds={bounds}
+            onApply={vi.fn()}
+            onSelect={vi.fn()}
+        />
+    );
+    expect(screen.getByRole('button', { name: '1Y' })).toHaveAccessibleDescription(
+        'Jan 1, 2024 – Dec 31, 2024'
+    );
+    expect(screen.queryByText('Jan 1, 2024 – Dec 31, 2024')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Custom' }));
+    const dialog = within(screen.getByRole('dialog'));
+    expect(dialog.getByRole('heading', { name: 'January 2024' })).toBeVisible();
+    fireEvent.click(dialog.getByRole('button', { name: 'Previous calendar page' }));
+    expect(dialog.getByRole('heading', { name: 'December 2023' })).toBeVisible();
+    fireEvent.click(dialog.getByRole('button', { name: 'Next calendar page' }));
+    expect(dialog.getByRole('heading', { name: 'February 2024' })).toBeVisible();
+});

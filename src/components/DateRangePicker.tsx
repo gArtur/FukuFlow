@@ -6,6 +6,8 @@ import {
     periodStart,
     periodEnd,
     presets,
+    resolveRange,
+    type Preset,
     type DateRange,
     type DateSelection,
     type RangeUnit,
@@ -19,6 +21,7 @@ interface Props {
     unit?: RangeUnit;
     onSelect: (preset: Exclude<TimeRange, 'Custom'>) => void;
     onApply: (range: DateRange) => void;
+    previewPreset?: (preset: Preset) => DateRange;
 }
 
 function iso(date: Date) {
@@ -36,6 +39,7 @@ export default function DateRangePicker({
     unit = 'Day',
     onSelect,
     onApply,
+    previewPreset,
 }: Props) {
     const [draft, setDraft] = useState<DateRange | null>(null);
     const [position, setPosition] = useState<DOMRect>();
@@ -212,6 +216,18 @@ export default function DateRangePicker({
         );
     }
 
+    function rangeTooltip(preset: TimeRange) {
+        if (unit === 'Year' && preset === '6M') return 'Unavailable for annual periods';
+        if (preset === 'Custom' && selection.preset !== 'Custom') return 'Choose a custom range';
+        const range =
+            preset === selection.preset || preset === 'Custom'
+                ? selection
+                : (previewPreset?.(preset) ?? resolveRange(preset, bounds, unit));
+        return (
+            chartDate.format(new Date(range.from)) + ' – ' + chartDate.format(new Date(range.to))
+        );
+    }
+
     return (
         <div className={styles.picker}>
             <div
@@ -225,14 +241,12 @@ export default function DateRangePicker({
                         key={preset}
                         type="button"
                         className={cx('time-tab', selection.preset === preset && 'active')}
+                        aria-label={preset}
                         aria-pressed={selection.preset === preset}
                         data-testid={`time-range-${preset}`}
                         disabled={unit === 'Year' && preset === '6M'}
-                        title={
-                            unit === 'Year' && preset === '6M'
-                                ? 'Unavailable for annual periods'
-                                : undefined
-                        }
+                        data-range-tooltip={rangeTooltip(preset)}
+                        aria-description={rangeTooltip(preset)}
                         onClick={() => onSelect(preset)}
                     >
                         {preset}
@@ -242,10 +256,13 @@ export default function DateRangePicker({
                     type="button"
                     ref={trigger}
                     className={cx('time-tab', selection.preset === 'Custom' && 'active')}
+                    aria-label="Custom"
                     aria-pressed={selection.preset === 'Custom'}
                     aria-expanded={open}
                     aria-haspopup="dialog"
                     data-testid="time-range-Custom"
+                    data-range-tooltip={rangeTooltip('Custom')}
+                    aria-description={rangeTooltip('Custom')}
                     onClick={event => {
                         setPosition(event.currentTarget.getBoundingClientRect());
                         setDraft({
@@ -271,10 +288,6 @@ export default function DateRangePicker({
                     Custom
                 </button>
             </div>
-            <small>
-                {chartDate.format(new Date(selection.from))} –{' '}
-                {chartDate.format(new Date(selection.to))}
-            </small>
             {draft &&
                 createPortal(
                     <div
@@ -326,27 +339,33 @@ export default function DateRangePicker({
                                     </label>
                                 ))}
                             </div>
-                            <div className={styles.navigation}>
-                                <button
-                                    type="button"
-                                    aria-label="Previous calendar page"
-                                    disabled={pageStart(page) <= pageStart(min)}
-                                    onClick={() => setPage(shift(pageStart(page), -calendarStep))}
-                                >
-                                    ‹
-                                </button>
-                                <button
-                                    type="button"
-                                    aria-label="Next calendar page"
-                                    disabled={shift(pageStart(page), calendarStep) > max}
-                                    onClick={() => setPage(shift(pageStart(page), calendarStep))}
-                                >
-                                    ›
-                                </button>
-                            </div>
-                            <div className={styles.calendars}>
-                                {grid(page)}
-                                {unit === 'Day' && grid(shift(page, 1), true)}
+                            <div className={styles.calendarFrame}>
+                                <div className={styles.navigation}>
+                                    <button
+                                        type="button"
+                                        aria-label="Previous calendar page"
+                                        disabled={pageStart(page) <= pageStart(min)}
+                                        onClick={() =>
+                                            setPage(shift(pageStart(page), -calendarStep))
+                                        }
+                                    >
+                                        ‹
+                                    </button>
+                                    <button
+                                        type="button"
+                                        aria-label="Next calendar page"
+                                        disabled={shift(pageStart(page), calendarStep) > max}
+                                        onClick={() =>
+                                            setPage(shift(pageStart(page), calendarStep))
+                                        }
+                                    >
+                                        ›
+                                    </button>
+                                </div>
+                                <div className={styles.calendars}>
+                                    {grid(page)}
+                                    {unit === 'Day' && grid(shift(page, 1), true)}
+                                </div>
                             </div>
                             {!valid && (
                                 <p role="status">

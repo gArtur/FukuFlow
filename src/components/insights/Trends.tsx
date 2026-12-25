@@ -137,6 +137,22 @@ export default function Trends({
                 </div>
                 <DateRangePicker
                     selection={{ ...selection, preset: range }}
+                    previewPreset={preset =>
+                        resolveRange(
+                            preset,
+                            {
+                                from:
+                                    preset === 'MAX'
+                                        ? historyFrom < period + '-01'
+                                            ? historyFrom
+                                            : period + '-01'
+                                        : periods.at(-1)! + '-01',
+                                to: bounds.to,
+                            },
+                            unit,
+                            period + '-01'
+                        )
+                    }
                     bounds={bounds}
                     unit={unit}
                     onSelect={value => {

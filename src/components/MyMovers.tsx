@@ -130,9 +130,7 @@ export default function MyMovers({
                 </div>
             </div>
 
-            <p className={styles.range}>
-                {assetWindow ? 'Gain/Loss · Dashboard range' : 'Gain/Loss · All-time returns'}
-            </p>
+            {!assetWindow && <p className={styles.range}>Gain/Loss · All-time returns</p>}
             {view === 'cards' ? (
                 <div className={styles.grid}>
                     {sortedAssets.map(asset => (
