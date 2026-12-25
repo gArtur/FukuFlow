@@ -811,8 +811,13 @@
 }
 
 .empty-icon {
-    font-size: 48px;
-    margin-bottom: var(--space-md);
+    display: block;
+    color: var(--text-secondary);
+    margin: 0 auto var(--space-md);
+}
+
+.empty-icon.success {
+    color: var(--text-gain);
 }
 
 .empty-title {
@@ -2192,6 +2197,9 @@
 }
 
 .import-instructions h4 {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
     font-size: 14px;
     font-weight: 600;
     margin-bottom: var(--space-sm);
@@ -2264,7 +2272,7 @@
 }
 
 .drop-icon {
-    font-size: 32px;
+    color: var(--text-secondary);
 }
 
 .drop-zone span {
@@ -2318,8 +2326,7 @@
 }
 
 .result-icon {
-    font-size: 16px;
-    font-weight: 600;
+    flex-shrink: 0;
 }
 
 .result-errors {

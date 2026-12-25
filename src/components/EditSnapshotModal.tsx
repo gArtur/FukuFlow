@@ -1,3 +1,4 @@
+import Icon from './Icon';
 import { useState } from 'react';
 import ConfirmationModal from './ConfirmationModal';
 import { parseValue, handleNumberInput } from '../utils';
@@ -71,8 +72,8 @@ export default function EditSnapshotModal({
                 <div className="modal" onClick={e => e.stopPropagation()}>
                     <div className="modal-header">
                         <h2 className="modal-title">Edit Snapshot</h2>
-                        <button className="modal-close" onClick={onClose}>
-                            ×
+                        <button className="modal-close" aria-label="Close modal" onClick={onClose}>
+                            <Icon name="close" />
                         </button>
                     </div>
 

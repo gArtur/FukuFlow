@@ -1,3 +1,4 @@
+import Icon from './Icon';
 import React from 'react';
 
 interface ModalBaseProps {
@@ -48,7 +49,7 @@ export default function ModalBase({
                         type="button"
                         aria-label="Close modal"
                     >
-                        ×
+                        <Icon name="close" />
                     </button>
                 </div>
                 {isForm ? <div className="modal-form">{children}</div> : children}

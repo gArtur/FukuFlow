@@ -1,3 +1,4 @@
+import Icon from './Icon';
 import { useState, type FormEvent } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import {
@@ -90,9 +91,10 @@ export default function SetupPage() {
                             type="button"
                             className="auth-toggle-password"
                             onClick={() => setShowPassword(!showPassword)}
-                            tabIndex={-1}
+                            aria-label={showPassword ? 'Hide passwords' : 'Show passwords'}
+                            disabled={isLoading}
                         >
-                            {showPassword ? '👁️' : '👁️‍🗨️'}
+                            <Icon name={showPassword ? 'eyeOff' : 'eye'} />
                         </button>
                     </div>
 
@@ -112,8 +114,10 @@ export default function SetupPage() {
                         {requirements.map(req => (
                             <li
                                 key={req.key}
+                                aria-label={`${req.label}: ${req.met ? 'Met' : 'Not met'}`}
                                 className={`auth-requirement ${req.met ? 'met' : ''}`}
                             >
+                                <Icon name={req.met ? 'check' : 'circle'} size={16} />
                                 {req.label}
                             </li>
                         ))}

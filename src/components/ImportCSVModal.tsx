@@ -1,3 +1,4 @@
+import Icon from './Icon';
 import { useState, useRef, useCallback } from 'react';
 import PersonBadge from './PersonBadge';
 import { parseSnapshotCsv } from '../utils/parseSnapshotCsv';
@@ -107,8 +108,8 @@ export default function ImportCSVModal({
             <div className="modal import-modal" onClick={e => e.stopPropagation()}>
                 <div className="modal-header">
                     <h2 className="modal-title">Import Snapshots</h2>
-                    <button className="modal-close" onClick={handleClose}>
-                        ×
+                    <button className="modal-close" aria-label="Close modal" onClick={handleClose}>
+                        <Icon name="close" />
                     </button>
                 </div>
 
@@ -163,7 +164,11 @@ export default function ImportCSVModal({
                                     </>
                                 ) : (
                                     <>
-                                        <span className="drop-icon">📄</span>
+                                        <Icon
+                                            name="fileSpreadsheet"
+                                            size={28}
+                                            className="drop-icon"
+                                        />
                                         <span>Drag & drop CSV file here</span>
                                         <span className="drop-or">or</span>
                                         <span className="drop-browse">Click to browse</span>
@@ -186,7 +191,7 @@ export default function ImportCSVModal({
                             >
                                 {result.success > 0 && (
                                     <div className="result-item success">
-                                        <span className="result-icon">✓</span>
+                                        <Icon name="check" size={16} className="result-icon" />
                                         <span>
                                             {result.success} snapshot
                                             {result.success !== 1 ? 's' : ''} imported successfully
@@ -195,7 +200,7 @@ export default function ImportCSVModal({
                                 )}
                                 {result.failed > 0 && (
                                     <div className="result-item error">
-                                        <span className="result-icon">✗</span>
+                                        <Icon name="close" size={16} className="result-icon" />
                                         <span>
                                             {result.failed} snapshot{result.failed !== 1 ? 's' : ''}{' '}
                                             failed

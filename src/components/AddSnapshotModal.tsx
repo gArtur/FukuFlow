@@ -1,3 +1,4 @@
+import Icon from './Icon';
 import { cx } from '../utils/cx';
 import styles from './AddSnapshotModal.module.css';
 import { useState, useEffect, useRef, useLayoutEffect } from 'react';
@@ -188,8 +189,13 @@ export default function AddSnapshotModal({
                     <h2 className="modal-title" id="snapshot-heading">
                         Add Snapshot
                     </h2>
-                    <button className="modal-close" title="Close" onClick={onClose}>
-                        ×
+                    <button
+                        className="modal-close"
+                        title="Close"
+                        aria-label="Close modal"
+                        onClick={onClose}
+                    >
+                        <Icon name="close" />
                     </button>
                 </div>
 

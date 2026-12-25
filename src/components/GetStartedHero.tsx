@@ -1,3 +1,4 @@
+import Icon from './Icon';
 interface GetStartedHeroProps {
     /** Open the guided setup wizard. */
     onGetStarted: () => void;
@@ -19,7 +20,7 @@ export default function GetStartedHero({ onGetStarted, onDismiss }: GetStartedHe
                 aria-label="Dismiss getting started"
                 data-testid="get-started-dismiss"
             >
-                ×
+                <Icon name="close" />
             </button>
             <img src="/logo.svg" alt="" className="get-started-logo" />
             <h2 className="get-started-title">Welcome to FukuFlow</h2>
