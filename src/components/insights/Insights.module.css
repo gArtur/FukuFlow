@@ -311,3 +311,77 @@
 .summary > .row > :global(.view-toggle) {
     margin-bottom: 0;
 }
+/* The browser's customizable select keeps native keyboard and touch behavior
+   while matching the application's dropdown surface and selection colors. */
+@supports (appearance: base-select) {
+    .report select,
+    .report select::picker(select) {
+        appearance: base-select;
+    }
+    .report select {
+        align-items: center;
+        gap: 8px;
+        font: inherit;
+        font-size: 13px;
+    }
+    .report select::picker-icon {
+        content: '';
+        width: 7px;
+        height: 7px;
+        border-right: 1.5px solid var(--text-secondary);
+        border-bottom: 1.5px solid var(--text-secondary);
+        transform: translateY(-2px) rotate(45deg);
+        margin-inline: 3px;
+    }
+    .report select:open::picker-icon {
+        transform: translateY(2px) rotate(225deg);
+    }
+    .report select::picker(select) {
+        background: var(--bg-card);
+        color: var(--text-primary);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        box-shadow: var(--shadow-xl);
+        padding: 4px;
+        margin-top: 5px;
+        max-height: min(250px, 55vh);
+        overflow-y: auto;
+        scrollbar-width: thin;
+        min-width: anchor-size(width);
+    }
+    .report select option {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 8px 12px;
+        min-height: 34px;
+        border-radius: var(--radius-sm);
+        background: var(--bg-card);
+        font: inherit;
+        color: var(--text-primary);
+        cursor: pointer;
+    }
+    .report select option:checked {
+        background: var(--accent-primary-glow);
+        color: var(--text-primary);
+    }
+    .report select option:hover,
+    .report select option:focus-visible {
+        background: var(--bg-card-hover);
+        outline: 1px solid var(--accent-primary);
+        outline-offset: -1px;
+    }
+    .report select option::checkmark {
+        order: 1;
+        color: var(--text-gold);
+    }
+    .report .controls select {
+        min-width: 150px;
+    }
+    @media (max-width: 480px) {
+        .report .controls select {
+            min-width: 0;
+        }
+    }
+}

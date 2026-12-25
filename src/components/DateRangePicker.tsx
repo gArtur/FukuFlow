@@ -292,7 +292,7 @@ export default function DateRangePicker({
                             ref={dialog}
                             style={
                                 {
-                                    '--anchor-top': `${Math.min(position?.bottom ?? 0, window.innerHeight - 480)}px`,
+                                    '--anchor-top': `${Math.min((position?.bottom ?? 0) + 10, window.innerHeight - 470)}px`,
                                     '--anchor-right': `${Math.max(12, Math.min(window.innerWidth - Math.min(580, window.innerWidth - 24) - 12, window.innerWidth - (position?.right ?? window.innerWidth)))}px`,
                                 } as React.CSSProperties
                             }
@@ -302,24 +302,23 @@ export default function DateRangePicker({
                                     <label key={field}>
                                         {field === 'from' ? 'From' : 'To'}
                                         <input
-                                            type={
-                                                unit === 'Day'
-                                                    ? 'date'
-                                                    : unit === 'Month'
-                                                      ? 'month'
-                                                      : 'text'
-                                            }
+                                            type="text"
+                                            autoComplete="off"
+                                            spellCheck={false}
                                             placeholder={
-                                                unit === 'Quarter'
-                                                    ? 'YYYY-Q1'
-                                                    : unit === 'Year'
-                                                      ? 'YYYY'
-                                                      : undefined
+                                                unit === 'Day'
+                                                    ? 'YYYY-MM-DD'
+                                                    : unit === 'Month'
+                                                      ? 'YYYY-MM'
+                                                      : unit === 'Quarter'
+                                                        ? 'YYYY-Q1'
+                                                        : 'YYYY'
                                             }
-                                            min={fieldValue(min)}
-                                            max={fieldValue(max)}
                                             id={field === 'from' ? 'start-date' : 'end-date'}
                                             value={fieldValue(draft[field])}
+                                            onFocus={() => {
+                                                if (isDate(draft[field])) setPage(draft[field]);
+                                            }}
                                             onChange={event =>
                                                 changeField(field, event.target.value)
                                             }

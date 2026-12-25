@@ -1,7 +1,7 @@
 .picker {
     min-width: 0;
     display: grid;
-    gap: 5px;
+    gap: 6px;
 }
 .picker > div {
     flex-wrap: wrap;
@@ -15,6 +15,8 @@
 .picker small {
     color: var(--text-secondary);
     font-size: 12px;
+    text-align: right;
+    padding-inline: 3px;
 }
 .overlay {
     position: fixed;
@@ -28,7 +30,7 @@
     width: min(580px, calc(100vw - 24px));
     max-height: calc(100dvh - 16px);
     overflow: auto;
-    padding: 18px;
+    padding: 16px;
     border: 1px solid var(--border-color);
     border-radius: var(--radius-md);
     background: var(--bg-secondary);
@@ -49,18 +51,23 @@
     width: 100%;
     min-width: 0;
     display: block;
-    padding: 8px;
-    background: var(--bg-secondary);
+    padding: 8px 10px;
+    margin-top: 5px;
+    background: var(--input-bg);
     color: var(--text-primary);
-    border: 1px solid var(--border-color);
-    border-radius: 6px;
+    border: 1px solid var(--input-border);
+    border-radius: var(--radius-sm);
+    font: inherit;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    min-height: 36px;
 }
 .navigation,
 .actions {
     display: flex;
     justify-content: space-between;
     gap: 8px;
-    margin-top: 12px;
+    margin-top: 10px;
 }
 .navigation button,
 .days button,
@@ -68,13 +75,19 @@
     border: 1px solid transparent;
     background: transparent;
     color: var(--text-primary);
-    min-height: 34px;
-    border-radius: 4px;
+    min-height: 32px;
+    border-radius: var(--radius-sm);
+    font: inherit;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
     cursor: pointer;
 }
 .navigation button {
-    min-width: 44px;
-    font-size: 1.4rem;
+    min-width: 32px;
+    min-height: 32px;
+    font-size: 20px;
+    border-color: var(--border-color);
+    background: var(--bg-card);
 }
 .days,
 .periods {
@@ -88,14 +101,16 @@
 }
 .dialog h4 {
     text-align: center;
-    margin: 4px 0 10px;
+    margin: 0 0 8px;
+    font-size: 14px;
+    font-weight: 600;
 }
 .dialog button[data-in-range='true'] {
     background: var(--accent-primary-glow);
 }
 .dialog button[aria-pressed='true'] {
-    background: var(--accent-primary);
-    color: var(--bg-secondary);
+    background: var(--tab-active-bg);
+    color: var(--tab-active-text);
 }
 .dialog button:disabled {
     opacity: 0.4;
@@ -135,10 +150,11 @@
     justify-content: space-between;
     gap: 12px;
     flex-wrap: wrap;
-    margin-bottom: 16px;
+    padding-top: var(--space-md);
+    margin-bottom: var(--space-md);
 }
 .filterRow > :global(.filter-tabs) {
-    margin-bottom: 0;
+    margin-block: 0;
     min-width: 0;
 }
 .scope {
@@ -153,6 +169,10 @@
 @media (max-width: 640px) {
     .filterRow {
         align-items: stretch;
+        gap: var(--space-sm);
+    }
+    .picker small {
+        text-align: left;
     }
     .picker {
         width: 100%;
@@ -162,5 +182,48 @@
         justify-content: center;
         padding-inline: 8px;
         min-height: 36px;
+    }
+}
+.fields label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-secondary);
+}
+.calendars {
+    margin-top: -26px;
+}
+.calendars section {
+    padding-top: 0;
+}
+.calendars h4 {
+    padding-inline: 34px;
+    min-height: 22px;
+    line-height: 22px;
+}
+.days small {
+    padding: 4px 0;
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 500;
+}
+.dialog button:not(:disabled):hover:not([aria-pressed='true']) {
+    background: var(--bg-card-hover);
+    border-color: var(--accent-primary);
+}
+.actions {
+    border-top: 1px solid var(--border-color);
+    padding-top: 12px;
+    margin-top: 14px;
+    justify-content: flex-end;
+}
+.actions > button {
+    width: auto;
+    min-height: 36px;
+    padding: 7px 15px;
+    font-size: 13px;
+}
+@media (max-width: 640px) {
+    .actions > button {
+        min-height: 44px;
     }
 }

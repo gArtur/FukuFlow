@@ -98,10 +98,43 @@ export default function Trends({
     return (
         <ChartCard label="Trends">
             <div className={chart.header}>
-                <h2>{{ Month: 'Monthly', Quarter: 'Quarterly', Year: 'Annual' }[unit]} Trends</h2>
-                <Link className={chart.portfolio} to="/heatmap">
-                    Portfolio Heatmap
-                </Link>
+                <div className={chart.title}>
+                    <h2>
+                        {{ Month: 'Monthly', Quarter: 'Quarterly', Year: 'Annual' }[unit]} Trends
+                    </h2>
+                    <Link className={chart.portfolio} to="/heatmap">
+                        Portfolio Heatmap
+                    </Link>
+                </div>
+                <ViewTabs label="History view" options={views} selected={view} onSelect={setView} />
+            </div>
+            <div className={chart.filters}>
+                <div className={styles.row}>
+                    {view === 'Heatmap' && <small>Sub-period Return</small>}
+                    {view === 'Chart' && (
+                        <>
+                            <SegmentedControl
+                                label="Bar mode"
+                                options={['One metric', 'Flows + Gain/Loss']}
+                                selected={pair ? 'Flows + Gain/Loss' : 'One metric'}
+                                onSelect={v => setPair(v === 'Flows + Gain/Loss')}
+                            />
+                            {!pair && (
+                                <select
+                                    aria-label="Metric"
+                                    value={metric}
+                                    onChange={e => setMetric(e.target.value as Metric)}
+                                >
+                                    {Object.entries(metrics).map(([key, label]) => (
+                                        <option key={key} value={key}>
+                                            {label}
+                                        </option>
+                                    ))}
+                                </select>
+                            )}
+                        </>
+                    )}
+                </div>
                 <DateRangePicker
                     selection={{ ...selection, preset: range }}
                     bounds={bounds}
@@ -112,33 +145,6 @@ export default function Trends({
                     }}
                     onApply={value => setRange('Custom', value)}
                 />
-                <ViewTabs label="History view" options={views} selected={view} onSelect={setView} />
-            </div>
-            <div className={styles.row}>
-                {view === 'Heatmap' && <small>Sub-period Return</small>}
-                {view === 'Chart' && (
-                    <>
-                        <SegmentedControl
-                            label="Bar mode"
-                            options={['One metric', 'Flows + Gain/Loss']}
-                            selected={pair ? 'Flows + Gain/Loss' : 'One metric'}
-                            onSelect={v => setPair(v === 'Flows + Gain/Loss')}
-                        />
-                        {!pair && (
-                            <select
-                                aria-label="Metric"
-                                value={metric}
-                                onChange={e => setMetric(e.target.value as Metric)}
-                            >
-                                {Object.entries(metrics).map(([key, label]) => (
-                                    <option key={key} value={key}>
-                                        {label}
-                                    </option>
-                                ))}
-                            </select>
-                        )}
-                    </>
-                )}
             </div>
 
             {view === 'Heatmap' ? (
@@ -299,8 +305,8 @@ function TrendChart({
                     <span>Gain/Loss</span>
                 </small>
             )}
-            <div className={chart.window}>
-                {scrollable && (
+            {scrollable && (
+                <div className={chart.window}>
                     <button
                         className={styles.action}
                         disabled={first === columns[0]}
@@ -309,12 +315,10 @@ function TrendChart({
                     >
                         ←
                     </button>
-                )}
-                <span role="status" aria-label="Visible periods">
-                    {periodLabel(first.key, reports[0].unit)} –{' '}
-                    {periodLabel(last.key, reports[0].unit)}
-                </span>
-                {scrollable && (
+                    <span role="status" aria-label="Visible periods">
+                        {periodLabel(first.key, reports[0].unit)} –{' '}
+                        {periodLabel(last.key, reports[0].unit)}
+                    </span>
                     <button
                         className={styles.action}
                         disabled={last === columns[columns.length - 1]}
@@ -323,8 +327,8 @@ function TrendChart({
                     >
                         →
                     </button>
-                )}
-            </div>
+                </div>
+            )}
             <div ref={container} className={chart.chart} onMouseLeave={() => setHover(null)}>
                 <div className={chart.axis} aria-hidden="true">
                     {[1, 0.5, 0, -0.5, -1].map(n => (
