@@ -112,12 +112,12 @@
     margin-bottom: var(--space-lg);
 }
 
-.group-title {
+.groupTitle {
     font-size: 15px;
     font-weight: 600;
     margin-bottom: 12px;
 }
-.settings-row + .group-title {
+.settings-row + .groupTitle {
     margin-top: 20px;
     padding-top: 16px;
     border-top: 1px solid var(--border-color);
@@ -202,7 +202,7 @@
     line-height: 1.35;
     font-size: 13px;
 }
-.asset-count {
+.assetCount {
     display: block;
     color: var(--text-secondary);
     font-size: 13px;
@@ -213,13 +213,13 @@
     width: 12px;
     border-radius: 50%;
 }
-.person-card {
+.personCard {
     flex-wrap: wrap;
 }
-.person-card .item-card-info {
+.personCard .item-card-info {
     flex: 1 1 124px;
 }
-.person-card .item-card-actions {
+.personCard .item-card-actions {
     flex: 1 0 auto;
     justify-content: space-between;
     gap: 12px;
@@ -640,7 +640,7 @@
 }
 /* Reordering Buttons */
 .action-buttons-row,
-.move-buttons {
+.moveButtons {
     display: flex;
     gap: 4px;
 }

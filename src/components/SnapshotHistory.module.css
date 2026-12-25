@@ -85,7 +85,7 @@
     text-align: right;
     font-weight: 500;
 }
-.details :global(.history-row-actions) {
+.details .rowActions {
     justify-content: flex-end;
     gap: 12px;
     margin-top: 8px;

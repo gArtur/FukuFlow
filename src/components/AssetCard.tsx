@@ -30,7 +30,18 @@ export default function AssetCard({ asset, persons, onCardClick, onAddSnapshot }
     const { formatAmount, isHidden } = usePrivacy();
     const { categories, theme } = useSettings();
     const { getAssetGain } = usePortfolioPerformanceContext();
-    const [copied, setCopied] = useState(false);
+    const [copyStatus, setCopyStatus] = useState('');
+    async function copyValue(event: React.MouseEvent) {
+        event.stopPropagation();
+        if (isHidden) return;
+        try {
+            await navigator.clipboard.writeText(asset.currentValue.toString());
+            setCopyStatus('Copied!');
+        } catch {
+            setCopyStatus('Copy failed');
+        }
+        setTimeout(() => setCopyStatus(''), 2000);
+    }
 
     const {
         gain,
@@ -116,13 +127,13 @@ export default function AssetCard({ asset, persons, onCardClick, onAddSnapshot }
                     <button type="button" className={styles.name} aria-label={'Open ' + asset.name}>
                         {asset.name}
                     </button>
-                    <div className="mover-meta">
+                    <div className={cx('mover-meta', styles.meta)}>
                         <span>{categoryLabel}</span>
                         <PersonBadge name={ownerName} className="mover-owner" />
                     </div>
                 </div>
                 <button
-                    className="snapshot-btn"
+                    className={cx('snapshot-btn', styles.snapshot)}
                     aria-label={'Add snapshot for ' + asset.name}
                     onClick={!isHidden ? handleAddSnapshot : undefined}
                     title={isHidden ? 'Disabled in Private Mode' : 'Add Snapshot'}
@@ -132,64 +143,39 @@ export default function AssetCard({ asset, persons, onCardClick, onAddSnapshot }
                 </button>
             </div>
 
-            <div className="mover-body">
-                <div className="mover-value-section">
+            <div className={cx('mover-body', styles.body)}>
+                <div className={cx('mover-value-section', styles.valueSection)}>
                     <div className="mover-value">
-                        <span
-                            onClick={
-                                !isHidden
-                                    ? e => {
-                                          e.stopPropagation();
-                                          navigator.clipboard.writeText(
-                                              asset.currentValue.toString()
-                                          );
-                                          setCopied(true);
-                                          setTimeout(() => setCopied(false), 2000);
-                                      }
-                                    : undefined
+                        <button
+                            type="button"
+                            className={styles.copy}
+                            aria-label={
+                                'Copy value for ' +
+                                asset.name +
+                                ': ' +
+                                formatAmount(asset.currentValue)
                             }
-                            title={isHidden ? '' : 'Click to copy value'}
-                            style={
-                                !isHidden
-                                    ? {
-                                          cursor: 'pointer',
-                                          position: 'relative',
-                                          display: 'inline-block',
-                                      }
-                                    : {}
-                            }
+                            title={isHidden ? 'Disabled in Private Mode' : 'Copy value'}
+                            onClick={copyValue}
+                            disabled={isHidden}
                         >
                             {formatAmount(asset.currentValue)}
-                            {copied && (
-                                <span
-                                    style={{
-                                        position: 'absolute',
-                                        left: '50%',
-                                        bottom: '100%',
-                                        transform: 'translateX(-50%)',
-                                        marginBottom: '4px',
-                                        fontSize: '11px',
-                                        fontWeight: 500,
-                                        color: '#ffffff',
-                                        backgroundColor: '#10B981',
-                                        padding: '2px 6px',
-                                        borderRadius: '4px',
-                                        pointerEvents: 'none',
-                                        whiteSpace: 'nowrap',
-                                        zIndex: 10,
-                                        boxShadow: '0 2px 4px rgba(0,0,0,0.2)',
-                                    }}
-                                >
-                                    Copied!
-                                </span>
-                            )}
+                        </button>
+                        <span role="status" className={styles.copyStatus}>
+                            {!isHidden && copyStatus}
                         </span>
                     </div>
                     {gain === null ? (
-                        <div className="mover-gain">—</div>
+                        <div className={cx('mover-gain', styles.gain)}>—</div>
                     ) : (
-                        <div className={cx('mover-gain', isPositive ? 'positive' : 'negative')}>
-                            {!isHidden && isPositive ? '+' : ''}
+                        <div
+                            className={cx(
+                                'mover-gain',
+                                styles.gain,
+                                isPositive ? 'positive' : 'negative'
+                            )}
+                        >
+                            {!isHidden && gain > 0 ? '+' : ''}
                             {formatAmount(gain)}
                             <span className="mover-percent">
                                 {isPositive ? '+' : ''}
@@ -198,7 +184,7 @@ export default function AssetCard({ asset, persons, onCardClick, onAddSnapshot }
                         </div>
                     )}
                 </div>
-                <div className="mover-sparkline">
+                <div className={cx('mover-sparkline', styles.sparkline)}>
                     <Line data={sparklineData} options={sparklineOptions} />
                 </div>
             </div>

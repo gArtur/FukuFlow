@@ -1,3 +1,4 @@
+import { cx } from '../../utils/cx';
 import { useState, type ReactNode } from 'react';
 import type { HeatmapRow, HeatmapCell } from './types';
 import { getColorClass } from './heatmapUtils';
@@ -23,7 +24,8 @@ export default function HeatmapMobileCard({ row, total, renderCell }: HeatmapMob
                 onClick={() => setExpanded(!expanded)}
             >
                 <span>
-                    {row.name} {!portfolio && <PersonBadge name={row.ownerName} />}
+                    {row.name}{' '}
+                    {!portfolio && <PersonBadge className={styles.badge} name={row.ownerName} />}
                 </span>
                 <strong className={row.totalChangePercent < 0 ? 'text-red' : 'text-green'}>
                     {total}
@@ -33,14 +35,14 @@ export default function HeatmapMobileCard({ row, total, renderCell }: HeatmapMob
                     {row.cells.slice(-12).map(cell => (
                         <i
                             key={cell.month}
-                            className={
-                                'legend-cell ' +
-                                (!cell.hasData
+                            className={cx(
+                                'legend-cell',
+                                !cell.hasData
                                     ? styles.missing
                                     : cell.isInception
                                       ? 'inception'
-                                      : getColorClass(cell.changePercent))
-                            }
+                                      : getColorClass(cell.changePercent)
+                            )}
                         />
                     ))}
                 </span>

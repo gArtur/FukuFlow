@@ -314,6 +314,12 @@ test('five alphabetical cards fit the desktop and retain distinct keyboard actio
             320
         );
         const card = dashboard.assetCard(longName);
+        const copy = card.getByRole('button', { name: 'Copy value for ' + longName });
+        await page.context().grantPermissions(['clipboard-write', 'clipboard-read']);
+        await copy.press('Enter', { timeout: 2500 });
+        await expect(card.getByRole('status')).toContainText('Copied');
+        expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('1000');
+        await expect(page).toHaveURL('/');
         const snapshot = card.getByRole('button', { name: /Add snapshot for/i });
         await snapshot.press('Enter');
         const modal = page.getByTestId('add-snapshot-modal');
@@ -322,6 +328,7 @@ test('five alphabetical cards fit the desktop and retain distinct keyboard actio
         await modal.getByRole('button', { name: '×' }).click();
         await page.getByTitle('Hide amounts', { exact: true }).click();
         await expect(snapshot).toBeDisabled();
+        await expect(copy).toBeDisabled();
         await expect(card).not.toContainText('$');
         await card.getByRole('button', { name: 'Open ' + longName }).press('Enter');
         await expect(page.getByRole('heading', { name: longName })).toBeVisible();

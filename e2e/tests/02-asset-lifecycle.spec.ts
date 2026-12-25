@@ -103,10 +103,10 @@ test('the latest position remains separate from the selected period and hidden i
     try {
         await seedSnapshot(request, token, id, {
             date: '2025-01-31',
-            value: 100,
+            value: 110,
             investmentChange: 100,
         });
-        await seedSnapshot(request, token, id, { date: '2025-02-28', value: 112 });
+        await seedSnapshot(request, token, id, { date: '2025-02-28', value: 122 });
         await seedSnapshot(request, token, id, {
             date: '2025-03-31',
             value: 90,
@@ -125,11 +125,16 @@ test('the latest position remains separate from the selected period and hidden i
         await chart.getByLabel('From', { exact: true }).fill('2025-02-01');
         await chart.getByLabel('To', { exact: true }).fill('2025-02-28');
         await expect(chart).toContainText('Gain/Loss+$12');
+        const plot = chart.getByRole('img');
+        await expect(plot).toHaveAccessibleName(/Lifetime Gain\/Loss: \+\$22/);
+        await chart.getByRole('button', { name: 'Performance' }).click();
+        await expect(plot).toHaveAccessibleName(/Period Gain\/Loss: \+\$12/);
         await expect(latest).toContainText('Lifetime Gain/Loss+$5');
         await page.setViewportSize({ width: 320, height: 820 });
         await expect(page.getByRole('button', { name: 'Edit', exact: true })).toBeVisible();
         await page.getByTitle('Hide amounts').click();
         await expect(latest).not.toContainText('$');
+        await expect(plot).not.toHaveAccessibleName(/\$/);
         await expect(page.getByTestId('asset-edit-btn')).toBeDisabled();
         await expect(page.getByTestId('asset-delete-btn')).toBeDisabled();
     } finally {

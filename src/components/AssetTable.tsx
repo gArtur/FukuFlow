@@ -1,3 +1,4 @@
+import { cx } from '../utils/cx';
 import styles from './MyMovers.module.css';
 import type { Asset } from '../types';
 import type { AssetRow, AssetSortColumn, SortDirection } from '../utils/assetSort';
@@ -124,7 +125,7 @@ export default function AssetTable({
                             >
                                 {row.gain === null
                                     ? '—'
-                                    : (!isHidden && row.isPositive ? '+' : '') +
+                                    : (!isHidden && row.gain > 0 ? '+' : '') +
                                       formatAmount(row.gain)}
                             </td>
                             <td
@@ -141,7 +142,7 @@ export default function AssetTable({
                             <td className="asset-th--action">
                                 <button
                                     type="button"
-                                    className="snapshot-btn"
+                                    className={cx('snapshot-btn', styles.snapshot)}
                                     aria-label={`Add snapshot for ${row.name}`}
                                     title={isHidden ? 'Disabled in Private Mode' : 'Add Snapshot'}
                                     disabled={isHidden}

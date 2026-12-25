@@ -3,63 +3,63 @@
     --total-width: 106px;
     min-width: 0;
 }
-.panel :global(.slider-header) {
+.panel .sliderHeader {
     flex-wrap: wrap;
     gap: 8px;
     margin-bottom: 0;
 }
-.panel :global(.range-slider-container) {
+.panel .rangeSlider {
     margin: 12px 10px 0;
 }
-.panel :global(.heatmap-grid-wrapper) {
+.panel .gridWrapper {
     isolation: isolate;
     scroll-padding-inline: var(--asset-width) var(--total-width);
     padding-bottom: 8px;
 }
-.panel :global(.heatmap-main-grid) {
+.panel .grid {
     width: 100%;
     min-width: max-content;
 }
-.panel :global(.heatmap-month-header),
-.panel :global(.heatmap-row) {
+.panel .monthHeader,
+.panel .row {
     min-width: 100%;
     width: 100%;
 }
-.panel :global(.heatmap-asset-name),
-.panel :global(.heatmap-asset-name-header) {
+.panel .assetName,
+.panel .assetHeading {
     min-width: var(--asset-width);
     width: var(--asset-width);
     padding: 8px 10px;
     text-align: left;
 }
-.panel :global(.heatmap-asset-name),
-.panel :global(.heatmap-total-header) {
+.panel .assetName,
+.panel .totalHeading {
     border: 0;
     font: inherit;
     font-size: 13px;
     font-weight: 600;
     color: var(--text-primary);
 }
-.panel :global(.asset-name-text) {
+.panel .nameText {
     white-space: normal;
     overflow-wrap: anywhere;
     line-height: 1.35;
 }
-.panel :global(.heatmap-total-header),
-.panel :global(.heatmap-cell-total) {
+.panel .totalHeading,
+.panel .cellTotal {
     min-width: var(--total-width);
     width: var(--total-width);
     margin: 0;
     overflow-wrap: anywhere;
 }
-.panel :global(.heatmap-month) {
+.panel .month {
     flex: 1 0 70px;
     min-width: 70px;
     margin: 0;
     font-size: 12px;
     letter-spacing: normal;
 }
-.panel :global(.heatmap-cell) {
+.panel .cell {
     flex: 1 0 66px;
     min-width: 66px;
     margin: 2px;
@@ -70,18 +70,18 @@
     font-family: inherit;
     overflow-wrap: anywhere;
 }
-.panel :global(.heatmap-cell:hover) {
+.panel .cell:hover {
     transform: none;
     box-shadow: none;
 }
-.panel :global(.year-label) {
+.panel .yearLabel {
     font-size: 12px;
     top: 0;
 }
-.panel :global(.year-separator) {
+.panel .yearSeparator {
     background: var(--text-gold);
 }
-.panel :global(.heatmap-asset-name) {
+.panel .assetName {
     box-shadow: none !important;
 }
 .panel button:focus-visible,
@@ -89,13 +89,13 @@
     outline: 2px solid var(--text-primary);
     outline-offset: -2px;
 }
-.panel [data-row='true'] :global(.heatmap-asset-name),
-.panel :global(.heatmap-month)[data-column='true'] {
+.panel [data-row='true'] .assetName,
+.panel .month[data-column='true'] {
     background: var(--bg-tertiary);
     color: var(--text-primary);
 }
 .panel [data-column='true'],
-.panel [data-row='true'] :global(.heatmap-cell) {
+.panel [data-row='true'] .cell {
     box-shadow: inset 0 0 0 1px var(--text-secondary);
 }
 .missing {
@@ -123,7 +123,7 @@
     border-radius: 3px;
     border: 1px solid var(--border-color);
 }
-.panel :global(.heatmap-stats-row) {
+.panel .statsRow {
     padding-top: 16px;
     margin-top: 12px;
     border-top: 1px solid var(--border-color);
@@ -133,14 +133,14 @@
         --asset-width: 110px;
         --total-width: 76px;
     }
-    .panel :global(.heatmap-cell-total),
-    .panel :global(.heatmap-total-header) {
+    .panel .cellTotal,
+    .panel .totalHeading {
         position: relative;
     }
-    .panel :global(.heatmap-grid-wrapper) {
+    .panel .gridWrapper {
         scroll-padding-right: 0;
     }
-    .panel :global(.time-range-tabs) {
+    .panel .rangeTabs {
         flex-wrap: wrap;
     }
 }
@@ -168,7 +168,7 @@
     font-weight: 600;
     max-width: 120px;
 }
-.summary :global(.person-badge) {
+.summary .badge {
     display: block;
     width: fit-content;
     margin-top: 3px;
@@ -193,12 +193,12 @@
     gap: 4px;
     padding-block: 6px;
 }
-.panel .months :global(.heatmap-cell) {
+.panel .months .cell {
     width: 100%;
     margin: 0;
     min-height: 62px;
     font-size: 12px;
 }
-.panel .months :global(.heatmap-cell:disabled) {
+.panel .months .cell:disabled {
     color: var(--text-muted);
 }

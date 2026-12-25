@@ -1,3 +1,4 @@
+import { cx } from '../utils/cx';
 import styles from './AddSnapshotModal.module.css';
 import { useState, useEffect, useRef, useLayoutEffect } from 'react';
 import type { Asset, Person } from '../types';
@@ -172,7 +173,7 @@ export default function AddSnapshotModal({
 
     return (
         <dialog
-            className={'modal-overlay ' + styles.overlay}
+            className={cx('modal-overlay', styles.overlay)}
             ref={dialog}
             aria-labelledby="snapshot-heading"
             onCancel={event => {
@@ -273,7 +274,10 @@ export default function AddSnapshotModal({
                                                 id={'snapshot-option-' + index}
                                                 data-highlighted={index === highlighted}
                                                 onMouseDown={event => event.preventDefault()}
-                                                className={`combobox-option ${a.id === selectedAssetId ? 'selected' : ''}`}
+                                                className={cx(
+                                                    'combobox-option',
+                                                    a.id === selectedAssetId && 'selected'
+                                                )}
                                                 onClick={() => handleAssetSelect(a)}
                                             >
                                                 <span className="combobox-option-name">
@@ -304,7 +308,7 @@ export default function AddSnapshotModal({
                                 <div className="snapshot-asset-name">{activeAsset.name}</div>
                                 <PersonBadge
                                     name={getOwnerName(activeAsset.ownerId)}
-                                    className="snapshot-owner-badge"
+                                    className={cx('snapshot-owner-badge', styles.owner)}
                                 />
                             </div>
                             <div className="snapshot-stats-row">

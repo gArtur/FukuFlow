@@ -26,6 +26,8 @@ export default function SnapshotHistory({
     onOpenImportModal,
 }: SnapshotHistoryProps) {
     const { formatAmount, isHidden } = usePrivacy();
+    const signedAmount = (value: number) =>
+        (!isHidden && value > 0 ? '+' : '') + formatAmount(value);
 
     // Pagination state
     const [currentPage, setCurrentPage] = useState(1);
@@ -128,6 +130,7 @@ export default function SnapshotHistory({
                 history={paginatedHistory}
                 isHidden={isHidden}
                 formatAmount={formatAmount}
+                signedAmount={signedAmount}
                 sortBy={sortBy}
                 sortDir={sortDir}
                 onSort={handleSort}
@@ -139,6 +142,7 @@ export default function SnapshotHistory({
                 history={paginatedHistory}
                 isHidden={isHidden}
                 formatAmount={formatAmount}
+                signedAmount={signedAmount}
                 onEditSnapshot={onEditSnapshot}
                 onDeleteSnapshot={handleDeleteClick}
             />

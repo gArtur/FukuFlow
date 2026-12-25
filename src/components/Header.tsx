@@ -18,8 +18,8 @@ export default function Header({ onAddSnapshot, compactSnapshot }: HeaderProps) 
     const current = insights || heatmap ? 'Insights' : settings ? 'Settings' : 'Dashboard';
 
     return (
-        <header className={cx('header', styles.bar)}>
-            <div className="header-content">
+        <header className={cx('header', styles.bar, compactSnapshot && styles.withSnapshot)}>
+            <div className={cx('header-content', styles.content)}>
                 <button
                     className={cx('header-logo', styles.brand)}
                     onClick={() => navigate('/')}
