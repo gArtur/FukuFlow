@@ -1,16 +1,15 @@
 import { defineConfig, devices } from '@playwright/test';
-import path from 'path';
-import { apiOrigin, apiPort, webOrigin, webPort } from './e2e/environment';
+import { apiOrigin, apiPort, webOrigin, webPort, databasePath, authStatePath, reportPath, resultsPath } from './e2e/environment';
 
-const AUTH_STATE = path.join(__dirname, 'e2e', '.auth', 'state.json');
+const AUTH_STATE = authStatePath;
 
 export default defineConfig({
     testDir: './e2e/tests',
     fullyParallel: false,
     workers: 1,
     retries: process.env.CI ? 1 : 0,
-    reporter: [['html', { outputFolder: 'e2e/playwright-report', open: 'never' }], ['list']],
-    outputDir: 'e2e/test-results',
+    reporter: [['html', { outputFolder: reportPath, open: 'never' }], ['list']],
+    outputDir: resultsPath,
 
     use: {
         baseURL: webOrigin,
@@ -37,7 +36,7 @@ export default defineConfig({
                 PORT: apiPort,
                 HOST: '127.0.0.1',
                 CORS_ORIGIN: webOrigin,
-                DATABASE_PATH: './db/e2e-test.db',
+                DATABASE_PATH: databasePath,
                 JWT_SECRET: 'e2e-test-secret-32-chars-minimum!!',
             },
         },

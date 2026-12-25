@@ -1,4 +1,4 @@
-import { apiOrigin, webOrigin } from '../environment';
+import { apiOrigin, webOrigin, authStatePath } from '../environment';
 import { test as base, expect } from '@playwright/test';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -11,8 +11,8 @@ const FALLBACK_PASSWORD = 'NewPassword2@2025';
 // Auth tests use raw `page` (no storageState) so they drive the UI themselves
 const test = base;
 
-const AUTH_DIR = path.join(__dirname, '..', '.auth');
-const AUTH_STATE = path.join(AUTH_DIR, 'state.json');
+const AUTH_DIR = path.dirname(authStatePath);
+const AUTH_STATE = authStatePath;
 
 // After auth tests run, password changes have incremented tokenVersion.
 // Refresh the storageState so subsequent spec files get a valid token.
@@ -64,7 +64,7 @@ test.describe('01 - Authentication flow', () => {
     test('1.5 - logout redirects to login', async ({ browser }) => {
         // Use storageState for this test (already authenticated)
         const context = await browser.newContext({
-            storageState: path.join(__dirname, '..', '.auth', 'state.json'),
+            storageState: authStatePath,
         });
         const page = await context.newPage();
         const settings = new SettingsPage(page);
@@ -83,7 +83,6 @@ test.describe('01 - Authentication flow', () => {
 
     test('1.6 - password change: login with new password succeeds', async ({ browser }) => {
         const newPassword = FALLBACK_PASSWORD;
-        const authStatePath = path.join(__dirname, '..', '.auth', 'state.json');
         const context = await browser.newContext({
             storageState: authStatePath,
         });
@@ -119,7 +118,7 @@ test.describe('01 - Authentication flow', () => {
 
     test('1.7 - old token invalidated after password change via API', async ({ browser, request }) => {
         const context = await browser.newContext({
-            storageState: path.join(__dirname, '..', '.auth', 'state.json'),
+            storageState: authStatePath,
         });
         const page = await context.newPage();
 

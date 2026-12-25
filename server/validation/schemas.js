@@ -158,7 +158,7 @@ const schemas = {
                 Joi.object({
                     id: Joi.string().uuid().required(),
                     name: Joi.string().max(100).required(),
-                    displayOrder: Joi.number().integer().min(0).optional(),
+                    displayOrder: Joi.number().integer().min(0).allow(null).optional(),
                 })
             )
             .required(),
@@ -198,7 +198,7 @@ const schemas = {
                     color: Joi.string()
                         .pattern(/^#[0-9A-Fa-f]{6}$/)
                         .required(),
-                    isDefault: Joi.number().valid(0, 1).optional(),
+                    isDefault: Joi.number().valid(0, 1).allow(null).optional(),
                 })
             )
             .required(),

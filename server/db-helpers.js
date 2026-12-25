@@ -89,4 +89,13 @@ function deleteSnapshot(db, snapshotId) {
     });
 }
 
-module.exports = { insertAsset, reconcileAsset, addSnapshots, updateSnapshot, deleteSnapshot };
+function deletePerson(db, personId) {
+    db.transaction(() => {
+        // Explicit deletion also covers databases created without a cascade constraint.
+        db.run('DELETE FROM asset_history WHERE assetId IN (SELECT id FROM assets WHERE ownerId = ?)', [personId]);
+        db.run('DELETE FROM assets WHERE ownerId = ?', [personId]);
+        db.run('DELETE FROM persons WHERE id = ?', [personId]);
+    });
+}
+
+module.exports = { insertAsset, reconcileAsset, addSnapshots, updateSnapshot, deleteSnapshot, deletePerson };

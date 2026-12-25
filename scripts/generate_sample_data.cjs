@@ -1,5 +1,6 @@
 const { db } = require('../server/db');
 const { randomUUID } = require('node:crypto');
+const { reconcileAsset, deletePerson } = require('../server/db-helpers');
 
 const USERS = [
     { name: 'Alice', role: 'self' },
@@ -70,13 +71,7 @@ function generateData() {
         for (const u of USERS) {
             const row = db.get('SELECT id FROM persons WHERE name = ?', [u.name]);
             if (row) {
-                // Delete assets for this user
-                const assets = db.all('SELECT id FROM assets WHERE ownerId = ?', [row.id]);
-                for (const asset of assets) {
-                    db.run('DELETE FROM asset_history WHERE assetId = ?', [asset.id]);
-                }
-                db.run('DELETE FROM assets WHERE ownerId = ?', [row.id]);
-                db.run('DELETE FROM persons WHERE id = ?', [row.id]);
+                deletePerson(db, row.id);
             }
         }
 
@@ -145,6 +140,7 @@ function generateData() {
                         db.run('INSERT INTO asset_history (assetId, date, value, investmentChange) VALUES (?, ?, ?, ?)', [assetId, h.date, h.value, change]);
                     });
 
+                    reconcileAsset(db, assetId);
                     console.log(`Created asset: ${item.name} for ${u.name} with ${history.length} history points.`);
                 }
             }

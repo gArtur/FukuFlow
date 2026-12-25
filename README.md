@@ -239,10 +239,10 @@ npm run test:e2e:debug
 
 **View HTML report after a run:**
 ```bash
-npx playwright show-report e2e/playwright-report
+npx playwright show-report e2e/playwright-report/3001-5173
 ```
 
-The E2E suite starts both the backend (port 3001) and the Vite dev server (port 5173) automatically via `webServer` in [`playwright.config.ts`](playwright.config.ts). Tests use an isolated database at `server/db/e2e-test.db` that is created fresh each run.
+The E2E suite starts both the backend (port 3001) and the Vite dev server (port 5173) automatically via `webServer` in [`playwright.config.ts`](playwright.config.ts). Tests use a dedicated database, auth state and report named by the port pair. Set `E2E_API_PORT` and `E2E_WEB_PORT` to unused ports when the development app is already running. Tests always start their own servers.
 
 ### Building for Production
 #### Web Build

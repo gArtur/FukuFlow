@@ -7,7 +7,7 @@ function authHeaders(token: string) {
 }
 
 export async function getToken(request: APIRequestContext): Promise<string> {
-    // Read the stored auth_token from the .auth/state.json via API re-login
+    // Read the authentication token via API re-login
     const res = await request.post(`${BASE}/api/auth/login`, {
         data: { password: 'TestPassword1!' },
     });

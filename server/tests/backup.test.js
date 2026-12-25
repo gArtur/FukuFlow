@@ -119,6 +119,35 @@ describe('Backup routes', () => {
             expect(assetsRes.body.some(a => a.name === 'Backup Asset')).toBe(false);
         });
 
+        it('restores legacy dangling history without losing it and derives values from valid Snapshots', async () => {
+            const ownerId = randomUUID();
+            const assetId = randomUUID();
+            const deletedAssetId = randomUUID();
+            const payload = {
+                persons: [{ id: ownerId, name: 'Legacy owner', displayOrder: 3 },
+                    { id: randomUUID(), name: 'Legacy owner without order', displayOrder: null }],
+                assets: [{ id: assetId, name: 'Legacy asset', category: 'cash', ownerId,
+                    purchaseAmount: 999, currentValue: 999, purchaseDate: '2024-01-01' }],
+                history: [
+                    { id: 1, assetId, date: '2024-01-01', value: 125, investmentChange: 100 },
+                    { id: 2, assetId: deletedAssetId, date: '2024-01-01', value: 10, investmentChange: 10 },
+                ],
+                categories: [{ id: randomUUID(), key: 'cash', label: 'Cash', color: '#123456', isDefault: null }],
+            };
+            await request(app).post('/api/backup/restore').set(authHeader(token)).send(payload).expect(200);
+            const backup = (await request(app).get('/api/backup').set(authHeader(token))).body;
+            expect(backup.history).toHaveLength(2);
+            expect(backup.assets[0]).toMatchObject({ currentValue: 125, purchaseAmount: 100 });
+            expect(backup.persons.find(person => person.id === ownerId)).toMatchObject({ displayOrder: 3 });
+            expect(backup.categories[0].isDefault).toBe(0);
+            await request(app).post('/api/backup/restore').set(authHeader(token)).send(backup).expect(200);
+            // Live writes retain foreign-key enforcement after the historical import.
+            await request(app).post('/api/assets').set(authHeader(token)).send({
+                name: 'Invalid owner', category: 'cash', ownerId: randomUUID(),
+                purchaseAmount: 1, currentValue: 1, purchaseDate: '2024-01-01',
+            }).expect(500);
+        });
+
         it('restore with empty arrays results in empty tables', async () => {
             const payload = { persons: [], assets: [], history: [], categories: [] };
             const res = await request(app)

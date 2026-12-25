@@ -2,13 +2,13 @@ import { chromium, type FullConfig } from '@playwright/test';
 import * as fs from 'fs';
 import * as path from 'path';
 
-import { apiOrigin as BASE_URL, webOrigin } from './environment';
+import { apiOrigin as BASE_URL, webOrigin, authStatePath, databasePath } from './environment';
 const TEST_PASSWORD = 'TestPassword1!';
 // Password used in test 1.6 - if a previous run crashed mid-test, the DB
 // may still have this password set. We recover by changing it back.
 const FALLBACK_PASSWORD = 'NewPassword2@2025';
-const AUTH_DIR = path.join(__dirname, '.auth');
-const AUTH_STATE = path.join(AUTH_DIR, 'state.json');
+const AUTH_DIR = path.dirname(authStatePath);
+const AUTH_STATE = authStatePath;
 
 export { TEST_PASSWORD };
 
@@ -73,7 +73,7 @@ export default async function globalSetup(_config: FullConfig) {
         if (!fallbackToken) {
             throw new Error(
                 `Login failed with both TEST_PASSWORD and FALLBACK_PASSWORD. ` +
-                `Delete server/db/e2e-test.db and retry.`
+                `Delete ${databasePath} and retry.`
             );
         }
         await changePassword(FALLBACK_PASSWORD, TEST_PASSWORD);

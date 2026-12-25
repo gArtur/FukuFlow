@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { validateBackupRestore } = require('../validation/schemas');
-const { insertAsset } = require('../db-helpers');
+const { insertAsset, reconcileAsset } = require('../db-helpers');
 
 // GET backup
 router.get('/', (req, res) => {
@@ -24,9 +24,13 @@ router.get('/', (req, res) => {
 router.post('/restore', validateBackupRestore, (req, res) => {
     const db = req.app.locals.db;
     const backup = req.body;
+    const ownerIds = new Set(backup.persons.map(person => person.id));
+    const assetIds = new Set(backup.assets.map(asset => asset.id));
+    const hasLegacyReferences = backup.assets.some(asset => !ownerIds.has(asset.ownerId))
+        || backup.history.some(snapshot => !assetIds.has(snapshot.assetId));
 
     try {
-        db.transaction(() => {
+        db.restoreTransaction(() => {
             db.run('DELETE FROM asset_history');
             db.run('DELETE FROM assets');
             db.run('DELETE FROM persons');
@@ -34,13 +38,13 @@ router.post('/restore', validateBackupRestore, (req, res) => {
             db.run('DELETE FROM settings');
 
             for (const p of backup.persons) {
-                db.run('INSERT INTO persons (id, name) VALUES (?, ?)', [p.id, p.name]);
+                db.run('INSERT INTO persons (id, name, displayOrder) VALUES (?, ?, ?)', [p.id, p.name, p.displayOrder ?? 0]);
             }
 
             for (const c of backup.categories) {
                 db.run(
                     'INSERT INTO categories (id, key, label, color, isDefault) VALUES (?, ?, ?, ?, ?)',
-                    [c.id, c.key, c.label, c.color, c.isDefault]
+                    [c.id, c.key, c.label, c.color, c.isDefault ?? 0]
                 );
             }
 
@@ -60,7 +64,10 @@ router.post('/restore', validateBackupRestore, (req, res) => {
                     [h.id, h.assetId, h.date, h.value, h.investmentChange, h.notes]
                 );
             }
-        });
+            for (const asset of backup.assets) {
+                reconcileAsset(db, asset.id);
+            }
+        }, hasLegacyReferences);
         res.status(200).json({ message: 'Restore successful' });
     } catch (error) {
         console.error('Restore failed:', error);

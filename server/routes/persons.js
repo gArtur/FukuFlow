@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { randomUUID } = require('node:crypto');
+const { deletePerson } = require('../db-helpers');
 const { validatePerson, validatePersonUpdate, validatePersonReorder, validateUuidParam } = require('../validation/schemas');
 
 // GET all persons
@@ -74,18 +75,7 @@ router.delete('/:id', validateUuidParam, (req, res) => {
     const { id } = req.params;
 
     try {
-        db.transaction(() => {
-            const assets = db.all('SELECT id FROM assets WHERE ownerId = ?', [id]);
-            const assetIds = assets.map(a => a.id);
-
-            if (assetIds.length > 0) {
-                const placeholders = assetIds.map(() => '?').join(',');
-                db.run(`DELETE FROM asset_history WHERE assetId IN (${placeholders})`, assetIds);
-                db.run(`DELETE FROM assets WHERE id IN (${placeholders})`, assetIds);
-            }
-
-            db.run('DELETE FROM persons WHERE id = ?', [id]);
-        });
+        deletePerson(db, id);
         res.status(204).send();
     } catch (err) {
         res.status(500).json({ error: 'Failed to delete person' });

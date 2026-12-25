@@ -8,6 +8,24 @@ const { DatabaseSync } = require('node:sqlite');
 function openDatabase(filename) {
     const connection = new DatabaseSync(filename, { enableForeignKeyConstraints: true });
     connection.exec('PRAGMA busy_timeout = 5000');
+    function transaction(fn) {
+        if (fn.constructor.name === 'AsyncFunction') {
+            throw new TypeError('Database transaction callbacks must be synchronous');
+        }
+        connection.exec('BEGIN IMMEDIATE');
+        try {
+            const result = fn();
+            if (result && typeof result.then === 'function') {
+                throw new TypeError('Database transaction callbacks must be synchronous');
+            }
+            connection.exec('COMMIT');
+            return result;
+        } catch (error) {
+            connection.exec('ROLLBACK');
+            throw error;
+        }
+    }
+
     return {
         run(sql, params = []) {
             const result = connection.prepare(sql).run(...params.map(value => value ?? null));
@@ -20,18 +38,16 @@ function openDatabase(filename) {
         all(sql, params = []) {
             return connection.prepare(sql).all(...params.map(value => value ?? null)).map(row => ({ ...row }));
         },
-        transaction(fn) {
-            connection.exec('BEGIN IMMEDIATE');
+        transaction,
+        restoreTransaction(fn, hasLegacyReferences) {
+            if (!hasLegacyReferences) return transaction(fn);
+            // Older versions allowed dangling references. Preserve the records
+            // during a deliberate backup restore, then enforce FKs on live writes.
+            connection.exec('PRAGMA foreign_keys = OFF');
             try {
-                const result = fn();
-                if (result && typeof result.then === 'function') {
-                    throw new TypeError('Database transaction callbacks must be synchronous');
-                }
-                connection.exec('COMMIT');
-                return result;
-            } catch (error) {
-                connection.exec('ROLLBACK');
-                throw error;
+                return transaction(fn);
+            } finally {
+                connection.exec('PRAGMA foreign_keys = ON');
             }
         },
         close() {
