@@ -45,11 +45,6 @@
     .mover-value {
         font-size: 16px;
     }
-
-    .filter-tab {
-        padding: var(--space-xs) var(--space-sm);
-        font-size: 13px;
-    }
 }
 
 /* ===== LARGE PHONES (480px and below) ===== */
@@ -91,7 +86,6 @@
 
     .time-range-tabs {
         flex-wrap: wrap;
-        gap: 4px;
     }
 
     .chart-metrics-row {
@@ -100,11 +94,6 @@
 
     .chart-metric {
         min-width: calc(50% - var(--space-sm));
-    }
-
-    .time-tab {
-        padding: var(--space-xs) 8px;
-        font-size: 12px;
     }
 
     /* Investment detail - keep stats in row but compact */
@@ -284,8 +273,6 @@
 
     /* Filter tabs scrollable */
     .filter-tabs {
-        gap: var(--space-xs);
-        padding-bottom: var(--space-sm);
         margin-bottom: var(--space-sm);
         margin-top: var(--space-sm);
     }
@@ -314,14 +301,6 @@
 
 /* ===== TABLETS AND PHONES: TOUCH-FRIENDLY (768px and below) ===== */
 @media (max-width: 768px) {
-    /* Form inputs - 16px prevents iOS zoom */
-    .form-input,
-    .form-select,
-    .combobox-input {
-        min-height: 48px;
-        font-size: 16px;
-    }
-
     /* Modal mobile enhancements - base styles now mobile-first in index.css */
     .modal {
         max-height: 95vh;
@@ -340,13 +319,6 @@
         margin: 0 calc(-1 * var(--space-md));
         width: calc(100% + 2 * var(--space-md));
         gap: var(--space-sm);
-    }
-
-    /* Compact form input styling for mobile */
-    .form-input,
-    .combobox-input {
-        padding: 10px 12px;
-        font-size: 15px;
     }
 
     .modal-form {
