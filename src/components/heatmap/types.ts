@@ -46,4 +46,3 @@ export type PortfolioHeatmapProps = import('../FamilyFilter').OwnerSelection & {
 
 export type ViewMode = 'percent' | 'value';
 export type SortDirection = 'asc' | 'desc' | null;
-export type QuickFilter = 'YTD' | '1Y' | '5Y' | 'MAX';

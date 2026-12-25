@@ -235,7 +235,7 @@ export default function AllocationChart({
         return (
             <div className="chart-card allocation-card">
                 <div className="chart-header">
-                    <h3 className="chart-title">Allocation</h3>
+                    <h3 className="chart-title">Current allocation</h3>
                 </div>
                 <div className="empty-state">
                     <div className="empty-icon">📊</div>
@@ -248,7 +248,7 @@ export default function AllocationChart({
     return (
         <div className="chart-card allocation-card" data-testid="allocation-chart">
             <div className={styles.header}>
-                <h3>Allocation</h3>
+                <h3>Current allocation</h3>
                 <SegmentedControl
                     label="Allocation view"
                     options={['Type', 'Investments'] as const}

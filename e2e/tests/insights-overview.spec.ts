@@ -93,7 +93,7 @@ for (const theme of ['dark', 'light', 'high-contrast']) {
                     ).toBeLessThanOrEqual(width);
                 }
                 await view('Table');
-                await view('24 months');
+                await view('2Y');
                 const table = trends.getByRole('table');
                 await expect(table).toBeVisible();
                 for (const width of [1440, 320]) {

@@ -72,3 +72,29 @@ it('persists the pinned comparison and clears it on reset', () => {
     click('Compare');
     expect(screen.getByLabelText('Comparison period')).toHaveValue('2025-04');
 });
+
+it('migrates an old saved range without resetting other report preferences', () => {
+    localStorage.setItem(
+        'fukuflow-insights-v1',
+        JSON.stringify({
+            unit: 'Quarter',
+            offset: 1,
+            display: 'Waterfall',
+            compare: false,
+            pinned: null,
+            view: 'Table',
+            metric: 'result',
+            pair: false,
+            range: 6,
+            ranking: 'currency',
+            limit: 3,
+        })
+    );
+    open();
+    expect(screen.getByRole('button', { name: '2Y' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Waterfall' })).toHaveAttribute(
+        'aria-pressed',
+        'true'
+    );
+    expect(screen.getByRole('button', { name: 'Table' })).toHaveAttribute('aria-pressed', 'true');
+});

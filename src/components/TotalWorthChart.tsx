@@ -1,21 +1,10 @@
 import { cx } from '../utils/cx';
 import styles from './TotalWorthChart.module.css';
-import CustomDateRange from './CustomDateRange';
-import { chartDate, formatPortfolioRange, getDateRangeFromTimeRange } from '../utils/dateUtils';
+import { chartDate } from '../utils/dateUtils';
 import { lossColor, tooltipColor } from './chartTooltip';
-import { ChartCard, MetricRow, SegmentedControl, ViewTabs } from './ChartControls';
+import { ChartCard, MetricRow, ViewTabs } from './ChartControls';
 import { usePrivacy } from '../contexts/PrivacyContext';
 import { useSettings } from '../contexts/SettingsContext';
-import type { TimeRange } from '../types';
-
-interface TotalWorthChartProps {
-    timeRange: TimeRange;
-    setTimeRange: (range: TimeRange) => void;
-    customStartDate: string;
-    setCustomStartDate: (date: string) => void;
-    customEndDate: string;
-    setCustomEndDate: (date: string) => void;
-}
 
 import { useRef, useEffect } from 'react';
 import { Line } from 'react-chartjs-2';
@@ -40,14 +29,7 @@ import {
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Filler, Tooltip);
 
-export default function TotalWorthChart({
-    timeRange,
-    setTimeRange,
-    customStartDate,
-    setCustomStartDate,
-    customEndDate,
-    setCustomEndDate,
-}: TotalWorthChartProps) {
+export default function TotalWorthChart() {
     const { theme } = useSettings();
     const { isHidden, formatAmount } = usePrivacy();
     const { portfolio } = usePortfolioPerformanceContext();
@@ -112,16 +94,6 @@ export default function TotalWorthChart({
     const referenceColor = isHighContrast ? '#FFFF00' : '#3B82F6';
     const seriesLabel = isPerformance ? 'Period Return' : 'Total Worth';
     const referenceLabel = isPerformance ? '0% baseline' : 'Invested Capital';
-    const { startDate, endDate } = getDateRangeFromTimeRange(
-        timeRange,
-        customStartDate,
-        customEndDate
-    );
-    const firstDate = timeRange === 'MAX' && history.length ? new Date(history[0].date) : startDate;
-    const range =
-        timeRange === 'MAX' && !history.length
-            ? 'All history'
-            : formatPortfolioRange(firstDate, endDate);
     const formatPoint = isPerformance ? formatPercent : formatAmount;
     const tone = unavailable ? undefined : isPositiveOverall ? styles.gain : styles.loss;
 
@@ -333,39 +305,7 @@ export default function TotalWorthChart({
                         }
                     />
                 </div>
-                <div className="chart-header-right">
-                    <SegmentedControl
-                        label="Time range"
-                        options={['YTD', '1Y', '5Y', 'MAX', 'Custom'] as TimeRange[]}
-                        selected={timeRange}
-                        onSelect={range => {
-                            if (range === 'Custom' && !customStartDate) {
-                                const { startDate, endDate } = getDateRangeFromTimeRange(timeRange);
-                                const start =
-                                    timeRange === 'MAX'
-                                        ? (history[0]?.date ?? endDate.toISOString().slice(0, 10))
-                                        : startDate.toISOString().slice(0, 10);
-                                setCustomStartDate(start);
-                                setCustomEndDate(endDate.toISOString().slice(0, 10));
-                            }
-                            setTimeRange(range);
-                        }}
-                        testId="time-range-tabs"
-                        optionId={v => 'time-range-' + v}
-                    />
-                    {timeRange === 'Custom' && (
-                        <CustomDateRange
-                            start={customStartDate}
-                            end={customEndDate}
-                            onChange={(from, to) => {
-                                setCustomStartDate(from);
-                                setCustomEndDate(to);
-                            }}
-                        />
-                    )}
-                </div>
             </div>
-            <div className={styles.range}>{range}</div>
             <dl className={styles.results}>
                 <div>
                     <dt>Total Worth</dt>
@@ -406,7 +346,7 @@ export default function TotalWorthChart({
                         data={data}
                         options={options}
                         role="img"
-                        aria-label={`${seriesLabel}, ${range}, from ${formatPoint(valueData[0])} to ${formatPoint(valueData[valueData.length - 1])} ${pointGain(history.length - 1)}`}
+                        aria-label={`${seriesLabel}, from ${formatPoint(valueData[0])} to ${formatPoint(valueData[valueData.length - 1])} ${pointGain(history.length - 1)}`}
                     />
                 ) : (
                     <div className="empty-state">

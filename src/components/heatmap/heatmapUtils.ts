@@ -39,47 +39,6 @@ export const isFirstMonthOfYear = (month: string, index: number): boolean => {
 };
 
 /**
- * Get quick filter date range
- */
-export const getQuickFilterRange = (
-    filter: 'YTD' | '1Y' | '5Y' | 'MAX',
-    minMonth: string,
-    maxMonth: string
-): { start: string; end: string } => {
-    const now = new Date();
-    const currentYear = now.getFullYear();
-
-    switch (filter) {
-        case 'YTD':
-            return {
-                start: `${currentYear}-01`,
-                end: maxMonth,
-            };
-        case '1Y': {
-            const oneYearAgo = new Date(now);
-            oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
-            const startMonth = `${oneYearAgo.getFullYear()}-${String(oneYearAgo.getMonth() + 1).padStart(2, '0')}`;
-            return {
-                start: startMonth < minMonth ? minMonth : startMonth,
-                end: maxMonth,
-            };
-        }
-        case '5Y': {
-            const fiveYearsAgo = new Date(now);
-            fiveYearsAgo.setFullYear(fiveYearsAgo.getFullYear() - 5);
-            const startMonth = `${fiveYearsAgo.getFullYear()}-${String(fiveYearsAgo.getMonth() + 1).padStart(2, '0')}`;
-            return {
-                start: startMonth < minMonth ? minMonth : startMonth,
-                end: maxMonth,
-            };
-        }
-        case 'MAX':
-        default:
-            return { start: minMonth, end: maxMonth };
-    }
-};
-
-/**
  * Calculate volatility (standard deviation of monthly returns)
  */
 export const calculateVolatility = (monthlyReturns: number[]): number => {

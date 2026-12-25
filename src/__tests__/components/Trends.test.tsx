@@ -15,10 +15,7 @@ it('selects a month without losing the visible range', () => {
         </MemoryRouter>
     );
     const trends = within(screen.getByRole('region', { name: 'Trends' }));
-    expect(trends.getByRole('button', { name: '12 months' })).toHaveAttribute(
-        'aria-pressed',
-        'true'
-    );
+    expect(trends.getByRole('button', { name: '1Y' })).toHaveAttribute('aria-pressed', 'true');
     const months = trends.getAllByRole('button', { name: /No history/ });
     expect(months).toHaveLength(12);
     fireEvent.focus(months[0]);
@@ -81,7 +78,7 @@ it('links the table to the month picker and preserves the selected range', () =>
         </MemoryRouter>
     );
     const trends = within(screen.getByRole('region', { name: 'Trends' }));
-    fireEvent.click(trends.getByRole('button', { name: '6 months' }));
+    fireEvent.click(trends.getByRole('button', { name: '6M' }));
     fireEvent.click(trends.getByRole('button', { name: 'Table' }));
     const rows = trends.getAllByRole('row');
     expect(rows).toHaveLength(7);
@@ -96,10 +93,7 @@ it('links the table to the month picker and preserves the selected range', () =>
         'true'
     );
     fireEvent.click(trends.getByRole('button', { name: 'Chart' }));
-    expect(trends.getByRole('button', { name: '6 months' })).toHaveAttribute(
-        'aria-pressed',
-        'true'
-    );
+    expect(trends.getByRole('button', { name: '6M' })).toHaveAttribute('aria-pressed', 'true');
 });
 
 it('shows all 24 periods even before the first valuation', () => {
@@ -109,6 +103,22 @@ it('shows all 24 periods even before the first valuation', () => {
         </MemoryRouter>
     );
     const trends = within(screen.getByRole('region', { name: 'Trends' }));
-    fireEvent.click(trends.getByRole('button', { name: '24 months' }));
+    fireEvent.click(trends.getByRole('button', { name: '2Y' }));
     expect(trends.getAllByRole('button', { name: /No history/ })).toHaveLength(24);
+});
+
+it('uses the same two-year span for monthly, quarterly and annual trends', () => {
+    render(
+        <MemoryRouter>
+            <Insights assets={[]} persons={[]} />
+        </MemoryRouter>
+    );
+    const trends = within(screen.getByRole('region', { name: 'Trends' }));
+    fireEvent.click(trends.getByRole('button', { name: '2Y' }));
+    expect(trends.getAllByRole('button', { name: /No history/ })).toHaveLength(24);
+    fireEvent.click(screen.getByRole('button', { name: 'Quarter', exact: true }));
+    expect(trends.getAllByRole('button', { name: /No history/ })).toHaveLength(8);
+    fireEvent.click(screen.getByRole('button', { name: 'Year', exact: true }));
+    expect(trends.getAllByRole('button', { name: /No history/ })).toHaveLength(2);
+    expect(trends.getByRole('button', { name: '6M' })).toBeDisabled();
 });

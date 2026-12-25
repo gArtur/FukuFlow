@@ -82,7 +82,7 @@ test('Trends pages through visible columns independently of the selected period'
     const trends = page.getByRole('region', { name: 'Trends' });
     const period = page.getByLabel('Period', { exact: true });
     const selected = await period.inputValue();
-    await expect(trends.getByRole('button', { name: '12 months' })).toHaveAttribute(
+    await expect(trends.getByRole('button', { name: '1Y' })).toHaveAttribute(
         'aria-pressed',
         'true'
     );
@@ -94,10 +94,10 @@ test('Trends pages through visible columns independently of the selected period'
     await trends.getByRole('button', { name: 'Later periods' }).click();
     await expect(visible).toHaveText(before);
     await page.getByRole('button', { name: 'Quarter', exact: true }).click();
-    await trends.getByRole('button', { name: '6 quarters' }).click();
+    await trends.getByRole('button', { name: '2Y' }).click();
     await page.getByRole('button', { name: 'Year', exact: true }).click();
-    await trends.getByRole('button', { name: '24 years' }).click();
-    await expect(trends.getByRole('button', { name: '24 years' })).toHaveAttribute(
+    await trends.getByRole('button', { name: '5Y' }).click();
+    await expect(trends.getByRole('button', { name: '5Y' })).toHaveAttribute(
         'aria-pressed',
         'true'
     );
