@@ -166,6 +166,12 @@ test.describe('Heatmap on touch', () => {
             await expect(card).toHaveAttribute('aria-expanded', 'true');
             const month = page.getByRole('button', { name: /Retirement fund.*January 2025/ });
             await expect(month).toContainText('Jan 25');
+            await card.press('Tab');
+            await page.keyboard.press('Tab');
+            await expect(month).toBeFocused();
+            await expect(page.getByRole('tooltip')).toContainText('January 2025');
+            await page.keyboard.press('Escape');
+            await expect(page.getByRole('tooltip')).toBeHidden();
             await page.getByRole('button', { name: 'Value', exact: true }).tap();
             await expect(month).toContainText('+0.01');
             await page.getByRole('button', { name: 'Show full grid', exact: true }).tap();
@@ -173,6 +179,23 @@ test.describe('Heatmap on touch', () => {
             await expect(page.getByRole('tooltip')).toContainText('+$0.01');
             await page.getByRole('button', { name: 'Close', exact: true }).tap();
             await expect(page.getByRole('tooltip')).toBeHidden();
+            await page.setViewportSize({ width: 1440, height: 840 });
+            const previous = page.getByRole('button', { name: /Retirement fund.*December 2024/ });
+            await previous.press('Tab');
+            await expect(month).toBeFocused();
+            await expect(page.getByRole('tooltip')).toContainText('January 2025');
+            await expect(
+                page.getByRole('tooltip').getByRole('button', { name: 'Close' })
+            ).toHaveCount(0);
+            await page.keyboard.press('Escape');
+            await previous.hover();
+            await expect(page.getByRole('tooltip')).toContainText('December 2024');
+            await expect(
+                page.getByRole('tooltip').getByRole('button', { name: 'Close' })
+            ).toHaveCount(0);
+            await page.mouse.move(0, 0);
+            await expect(page.getByRole('tooltip')).toBeHidden();
+            await page.setViewportSize({ width: 320, height: 780 });
             expect(
                 await page.evaluate(() => document.documentElement.scrollWidth)
             ).toBeLessThanOrEqual(320);

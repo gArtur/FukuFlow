@@ -125,6 +125,32 @@ export default function TotalWorthChart({
     const formatPoint = isPerformance ? formatPercent : formatAmount;
     const tone = unavailable ? undefined : isPositiveOverall ? styles.gain : styles.loss;
 
+    function pointGain(index: number, compact = false) {
+        const item = history[index];
+        if (!item || unavailable) return '';
+
+        // Performance view is period-relative: gain since the range start.
+        // Gate the amount on the same basis as toPeriodReturnSeries so the
+        // amount and % never disagree at a non-positive period-start basis.
+        const periodBasis =
+            history.length > 0 ? history[0].value + (item.invested - history[0].invested) : 0;
+        const gainLoss = isPerformance
+            ? periodBasis > 0
+                ? item.value - item.invested - baseGain
+                : 0
+            : item.value - item.invested;
+        const gainLossPercent = isPerformance
+            ? performanceData[index]
+            : item.invested > 0
+              ? (gainLoss / item.invested) * 100
+              : 0;
+
+        const label = isPerformance ? 'Period Gain/Loss' : 'Lifetime Gain/Loss';
+        const percent = (gainLossPercent > 0 ? '+' : '') + gainLossPercent.toFixed(2) + '%';
+        const heading = label + (compact ? ':\n' : ': ');
+        if (isHidden) return heading + percent;
+        return heading + (gainLoss > 0 ? '+' : '') + formatAmount(gainLoss) + ' (' + percent + ')';
+    }
     const data = {
         labels: history.map(h => chartDate.format(new Date(h.date))),
         datasets: [
@@ -242,33 +268,7 @@ export default function TotalWorthChart({
                     footer: (tooltipItems: any) => {
                         if (!tooltipItems || !tooltipItems.length) return '';
                         const index = tooltipItems[0].dataIndex;
-                        const item = history[index];
-                        if (!item || unavailable) return '';
-
-                        // Performance view is period-relative: gain since the range start.
-                        // Gate the amount on the same basis as toPeriodReturnSeries so the
-                        // amount and % never disagree at a non-positive period-start basis.
-                        const periodBasis =
-                            history.length > 0
-                                ? history[0].value + (item.invested - history[0].invested)
-                                : 0;
-                        const gainLoss = isPerformance
-                            ? periodBasis > 0
-                                ? item.value - item.invested - baseGain
-                                : 0
-                            : item.value - item.invested;
-                        const gainLossPercent = isPerformance
-                            ? performanceData[index]
-                            : item.invested > 0
-                              ? (gainLoss / item.invested) * 100
-                              : 0;
-                        const sign = gainLoss >= 0 ? '+' : '';
-
-                        if (isHidden) {
-                            return `Gain/Loss: ${sign}${gainLossPercent.toFixed(2)}%`;
-                        }
-
-                        return `Gain/Loss: ${sign}${formatAmount(gainLoss)} (${sign}${gainLossPercent.toFixed(2)}%)`;
+                        return pointGain(index, tooltipItems[0].chart.width < 400);
                     },
                 },
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -406,7 +406,7 @@ export default function TotalWorthChart({
                         data={data}
                         options={options}
                         role="img"
-                        aria-label={`${seriesLabel}, ${range}, from ${formatPoint(valueData[0])} to ${formatPoint(valueData[valueData.length - 1])}`}
+                        aria-label={`${seriesLabel}, ${range}, from ${formatPoint(valueData[0])} to ${formatPoint(valueData[valueData.length - 1])} ${pointGain(history.length - 1)}`}
                     />
                 ) : (
                     <div className="empty-state">

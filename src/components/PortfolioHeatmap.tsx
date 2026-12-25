@@ -1,3 +1,4 @@
+import { cx } from '../utils/cx';
 import styles from './PortfolioHeatmap.module.css';
 import { formatFullMonthYear } from '../utils/dateUtils';
 import { formatCellChange, signedValue } from './heatmap/heatmapUtils';
@@ -49,7 +50,7 @@ export default function PortfolioHeatmap({
     const isMobile = useIsMobile();
     const isTouchDevice = useIsTouchDevice();
     const [viewMode, setViewMode] = useState<ViewMode>('percent');
-    const [tooltip, setTooltip] = useState<TooltipData | null>(null);
+    const [tooltip, setTooltip] = useState<(TooltipData & { touch: boolean }) | null>(null);
     const [sortDirection, setSortDirection] = useState<SortDirection>(null);
     // mobileGridToggled tracks the user's toggle; showMobileGrid derives from it + isMobile
     const [custom, setCustom] = useState(false);
@@ -156,10 +157,11 @@ export default function PortfolioHeatmap({
 
     // ── Tooltip helpers ──────────────────────────────────────────────────────
 
-    function inspect(target: HTMLElement, row: HeatmapRow, cell: HeatmapCell) {
+    function inspect(target: HTMLElement, row: HeatmapRow, cell: HeatmapCell, touch = false) {
         const rect = target.getBoundingClientRect();
         setTooltip({
             ...cell,
+            touch,
             x: rect.left + rect.width / 2,
             y: rect.top - 10,
             rowId: row.id,
@@ -182,22 +184,30 @@ export default function PortfolioHeatmap({
         return (
             <button
                 type="button"
-                className={'heatmap-cell ' + shade}
+                className={cx('heatmap-cell', styles.cell, shade)}
                 disabled={!cell.exists}
                 aria-label={row.name + ' · ' + formatFullMonthYear(cell.month) + ' · ' + label}
                 data-column={tooltip?.month === cell.month}
                 data-current={tooltip?.month === cell.month && tooltip.rowId === row.id}
-                onMouseEnter={e => {
-                    if (!isTouchDevice) inspect(e.currentTarget, row, cell);
+                onPointerEnter={e => {
+                    if (e.pointerType === 'mouse') inspect(e.currentTarget, row, cell);
                 }}
-                onMouseLeave={() => {
-                    if (!isTouchDevice) setTooltip(null);
+                onPointerLeave={e => {
+                    if (e.pointerType === 'mouse') setTooltip(null);
                 }}
                 onFocus={e => {
-                    if (!isTouchDevice) inspect(e.currentTarget, row, cell);
+                    if (!isTouchDevice || e.currentTarget.matches(':focus-visible'))
+                        inspect(e.currentTarget, row, cell);
                 }}
                 onBlur={() => setTooltip(null)}
-                onClick={e => inspect(e.currentTarget, row, cell)}
+                onClick={e =>
+                    inspect(
+                        e.currentTarget,
+                        row,
+                        cell,
+                        'pointerType' in e.nativeEvent && e.nativeEvent.pointerType === 'touch'
+                    )
+                }
                 key={cell.month}
                 onKeyDown={e => {
                     if (e.key === 'Escape') setTooltip(null);
@@ -281,7 +291,10 @@ export default function PortfolioHeatmap({
                 selected={selectedPersonId}
                 onSelect={onOwner ?? setLocalOwner}
             />
-            <div className={'chart-card heatmap-card ' + styles.panel} data-testid="heatmap-grid">
+            <div
+                className={cx('chart-card', 'heatmap-card', styles.panel)}
+                data-testid="heatmap-grid"
+            >
                 <div className="chart-header">
                     <div className="chart-header-left">
                         <h3 className="chart-title">Portfolio Heatmap</h3>
@@ -290,16 +303,16 @@ export default function PortfolioHeatmap({
                         </div>
                     </div>
                     <div className="chart-header-right">
-                        <div className="time-range-tabs">
+                        <div className={cx('time-range-tabs', styles.rangeTabs)}>
                             <button
-                                className={`time-tab ${viewMode === 'percent' ? 'active' : ''}`}
+                                className={cx('time-tab', viewMode === 'percent' && 'active')}
                                 aria-pressed={viewMode === 'percent'}
                                 onClick={() => setViewMode('percent')}
                             >
                                 % Change
                             </button>
                             <button
-                                className={`time-tab ${viewMode === 'value' ? 'active' : ''}`}
+                                className={cx('time-tab', viewMode === 'value' && 'active')}
                                 aria-pressed={viewMode === 'value'}
                                 onClick={() => setViewMode('value')}
                             >
@@ -311,21 +324,24 @@ export default function PortfolioHeatmap({
 
                 {/* Time Range Slider */}
                 <div className="heatmap-slider-section">
-                    <div className="slider-header">
+                    <div className={cx('slider-header', styles.sliderHeader)}>
                         <label className="slider-label">Time Range</label>
-                        <div className="time-range-tabs">
+                        <div className={cx('time-range-tabs', styles.rangeTabs)}>
                             {(['YTD', '1Y', '5Y', 'MAX'] as const).map(filter => (
                                 <button
                                     key={filter}
                                     aria-pressed={!custom && activeQuickFilter === filter}
-                                    className={`time-tab ${!custom && activeQuickFilter === filter ? 'active' : ''}`}
+                                    className={cx(
+                                        'time-tab',
+                                        !custom && activeQuickFilter === filter && 'active'
+                                    )}
                                     onClick={() => applyQuickFilter(filter)}
                                 >
                                     {filter}
                                 </button>
                             ))}
                             <button
-                                className={'time-tab ' + (custom ? 'active' : '')}
+                                className={cx('time-tab', custom && 'active')}
                                 aria-pressed={custom}
                                 onClick={() => {
                                     if (startIndex < 0) setRangeStartOverride(minMonth);
@@ -337,7 +353,7 @@ export default function PortfolioHeatmap({
                         </div>
                     </div>
                     {custom && (
-                        <div className="range-slider-container">
+                        <div className={cx('range-slider-container', styles.rangeSlider)}>
                             <input
                                 type="range"
                                 min={0}
@@ -392,22 +408,33 @@ export default function PortfolioHeatmap({
                         ))}
                     </div>
                 ) : (
-                    <div className="heatmap-grid-wrapper" ref={gridRef}>
-                        <div className="heatmap-main-grid">
+                    <div className={cx('heatmap-grid-wrapper', styles.gridWrapper)} ref={gridRef}>
+                        <div className={cx('heatmap-main-grid', styles.grid)}>
                             {/* Month Headers */}
-                            <div className="heatmap-month-header">
-                                <div className="heatmap-asset-name-header">Asset</div>
+                            <div className={cx('heatmap-month-header', styles.monthHeader)}>
+                                <div
+                                    className={cx('heatmap-asset-name-header', styles.assetHeading)}
+                                >
+                                    Asset
+                                </div>
                                 {visibleMonths.map((month, index) => (
                                     <Fragment key={month}>
                                         {isFirstMonthOfYear(month, index) && (
-                                            <div className="year-separator" />
+                                            <div
+                                                className={cx(
+                                                    'year-separator',
+                                                    styles.yearSeparator
+                                                )}
+                                            />
                                         )}
                                         <div
-                                            className="heatmap-month"
+                                            className={cx('heatmap-month', styles.month)}
                                             data-column={tooltip?.month === month}
                                         >
                                             {isFirstMonthOfYear(month, index) && (
-                                                <span className="year-label">
+                                                <span
+                                                    className={cx('year-label', styles.yearLabel)}
+                                                >
                                                     {month.substring(0, 4)}
                                                 </span>
                                             )}
@@ -417,7 +444,10 @@ export default function PortfolioHeatmap({
                                 ))}
                                 <button
                                     type="button"
-                                    className="heatmap-total-header sortable"
+                                    className={cx(
+                                        'heatmap-total-header sortable',
+                                        styles.totalHeading
+                                    )}
                                     onClick={toggleSort}
                                     title="Click to sort by performance"
                                 >
@@ -434,19 +464,36 @@ export default function PortfolioHeatmap({
                                 return (
                                     <div
                                         key={row.id}
-                                        className={
-                                            'heatmap-row ' + (portfolio ? 'portfolio-total' : '')
-                                        }
+                                        className={cx(
+                                            'heatmap-row',
+                                            styles.row,
+                                            portfolio && 'portfolio-total'
+                                        )}
                                         data-row={tooltip?.rowId === row.id}
                                     >
                                         {portfolio ? (
-                                            <div className="heatmap-asset-name">
-                                                <span className="asset-name-text">{row.name}</span>
+                                            <div
+                                                className={cx(
+                                                    'heatmap-asset-name',
+                                                    styles.assetName
+                                                )}
+                                            >
+                                                <span
+                                                    className={cx(
+                                                        'asset-name-text',
+                                                        styles.nameText
+                                                    )}
+                                                >
+                                                    {row.name}
+                                                </span>
                                             </div>
                                         ) : (
                                             <button
                                                 type="button"
-                                                className="heatmap-asset-name clickable"
+                                                className={cx(
+                                                    'heatmap-asset-name clickable',
+                                                    styles.assetName
+                                                )}
                                                 onClick={() =>
                                                     navigate(
                                                         generateAssetUrl(row.ownerName, row.name)
@@ -455,7 +502,12 @@ export default function PortfolioHeatmap({
                                                 title={'View ' + row.name + ' details'}
                                             >
                                                 <span className="asset-name-details">
-                                                    <span className="asset-name-text">
+                                                    <span
+                                                        className={cx(
+                                                            'asset-name-text',
+                                                            styles.nameText
+                                                        )}
+                                                    >
                                                         {row.name}
                                                     </span>
                                                     <PersonBadge
@@ -468,18 +520,24 @@ export default function PortfolioHeatmap({
                                         {row.cells.map((cell, index) => (
                                             <Fragment key={cell.month}>
                                                 {isFirstMonthOfYear(cell.month, index) && (
-                                                    <div className="year-separator" />
+                                                    <div
+                                                        className={cx(
+                                                            'year-separator',
+                                                            styles.yearSeparator
+                                                        )}
+                                                    />
                                                 )}
                                                 {renderCell(row, cell)}
                                             </Fragment>
                                         ))}
                                         <div
-                                            className={
-                                                'heatmap-cell-total ' +
-                                                (row.totalChangePercent >= 0
+                                            className={cx(
+                                                'heatmap-cell-total',
+                                                styles.cellTotal,
+                                                row.totalChangePercent >= 0
                                                     ? 'positive'
-                                                    : 'negative')
-                                            }
+                                                    : 'negative'
+                                            )}
                                         >
                                             {total(row)}
                                         </div>
@@ -513,7 +571,7 @@ export default function PortfolioHeatmap({
                         ['gain-high', '≥ +5%'],
                     ].map(([color, label]) => (
                         <span key={color}>
-                            <i className={'legend-cell ' + color} />
+                            <i className={cx('legend-cell', color)} />
                             {label}
                         </span>
                     ))}
@@ -528,7 +586,7 @@ export default function PortfolioHeatmap({
             {tooltip && (
                 <HeatmapTooltip
                     tooltip={tooltip}
-                    drawerMode={isMobile || isTouchDevice}
+                    drawerMode={isMobile || tooltip.touch}
                     onClose={() => setTooltip(null)}
                     {...tooltipProps}
                 />

@@ -51,7 +51,7 @@
     border: none;
     border-radius: var(--radius-sm);
     cursor: pointer;
-    color: #000;
+    color: var(--text-on-primary);
     font-weight: 600;
     background: var(--gradient-primary);
     font-size: 14px;
@@ -65,10 +65,10 @@
     cursor: not-allowed;
 }
 @media (max-width: 1023px) {
-    .snapshot:not(.compact-snapshot) {
+    .snapshot:not(.compactSnapshot) {
         display: none;
     }
-    .bar:global(.header) {
+    header.bar {
         padding: 12px 16px;
     }
     .bar .actions,
@@ -81,14 +81,14 @@
     }
 }
 @media (max-width: 580px) {
-    .bar :global(.header-content) {
+    .bar .content {
         flex-wrap: nowrap;
         gap: 4px;
     }
-    .bar:has(.compact-snapshot) .brand span {
+    .bar.withSnapshot .brand span {
         display: none;
     }
-    .actions .compact-snapshot {
+    .actions .compactSnapshot {
         padding-inline: 10px;
         font-size: 13px;
     }
@@ -97,14 +97,14 @@
     }
 }
 @media (max-width: 380px) {
-    .bar:global(.header) {
+    header.bar {
         padding-inline: 8px;
     }
     .bar .actions,
     .navigation {
         gap: 3px;
     }
-    .actions .compact-snapshot {
+    .actions .compactSnapshot {
         padding-inline: 6px;
     }
     .brand img {

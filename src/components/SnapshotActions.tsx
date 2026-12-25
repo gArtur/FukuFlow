@@ -1,3 +1,5 @@
+import { cx } from '../utils/cx';
+import styles from './SnapshotHistory.module.css';
 interface SnapshotActionsProps {
     isHidden: boolean;
     onEdit: () => void;
@@ -40,7 +42,7 @@ const disabledStyle = { opacity: 0.5, cursor: 'not-allowed' };
 
 export default function SnapshotActions({ isHidden, onEdit, onDelete }: SnapshotActionsProps) {
     return (
-        <div className="history-row-actions">
+        <div className={cx('history-row-actions', styles.rowActions)}>
             <button
                 className="table-action-btn"
                 onClick={e => {

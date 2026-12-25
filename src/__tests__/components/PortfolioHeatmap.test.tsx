@@ -166,3 +166,23 @@ describe('PortfolioHeatmap negative-basis guard', () => {
         expect(cellChange(febCell)).toBe('0.0%');
     });
 });
+
+it('excludes missing months from extrema and volatility but counts measured zero', () => {
+    const observations = [
+        { date: '2025-01-31', value: 110, investmentChange: 100 },
+        { date: '2025-03-31', value: 121 },
+    ];
+    const { rerender } = render(
+        <PortfolioHeatmap assets={[asset('Savings', observations)]} persons={[PERSON]} />
+    );
+    expect(document.body).toHaveTextContent('Worst Month+10.0%');
+    expect(document.body).toHaveTextContent('Volatility0.0%');
+    rerender(
+        <PortfolioHeatmap
+            assets={[asset('Savings', [...observations, { date: '2025-04-30', value: 121 }])]}
+            persons={[PERSON]}
+        />
+    );
+    expect(document.body).toHaveTextContent('Worst Month0.0%');
+    expect(document.body).toHaveTextContent('Volatility4.7%');
+});

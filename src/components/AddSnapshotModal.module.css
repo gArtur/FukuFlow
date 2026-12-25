@@ -1,4 +1,4 @@
-.overlay:global(.modal-overlay) {
+dialog.overlay {
     color: inherit;
     margin: 0;
     width: 100%;
@@ -17,7 +17,7 @@
     min-height: 44px;
 }
 .overlay [role='option'] span,
-.overlay :global(.snapshot-owner-badge) {
+.overlay .owner {
     max-width: 100%;
     white-space: normal;
     height: auto;

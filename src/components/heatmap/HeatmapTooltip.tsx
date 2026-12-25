@@ -1,3 +1,5 @@
+import { cx } from '../../utils/cx';
+import styles from './HeatmapTooltip.module.css';
 import { signedValue } from './heatmapUtils';
 import { formatCurrency } from '../../utils';
 import { createPortal } from 'react-dom';
@@ -32,10 +34,10 @@ function TooltipContent({
               : formatCurrency(n, currency, 2);
     return (
         <>
-            <div className="tooltip-header" style={{ flexWrap: 'wrap' }}>
+            <div className={cx('tooltip-header', styles.header)}>
                 <strong>{tooltip.assetName}</strong>
                 {tooltip.category && (
-                    <span className="tooltip-category" style={{ flexShrink: 0, maxWidth: '100%' }}>
+                    <span className={cx('tooltip-category', styles.category)}>
                         {tooltip.category}
                     </span>
                 )}
@@ -103,11 +105,7 @@ export default function HeatmapTooltip({
             <>
                 {/* Backdrop */}
                 <div className="heatmap-drawer-backdrop" onClick={onClose} />
-                <div
-                    className="heatmap-tooltip-drawer"
-                    role="tooltip"
-                    style={{ overflowWrap: 'anywhere' }}
-                >
+                <div className={cx('heatmap-tooltip-drawer', styles.tooltip)} role="tooltip">
                     <button type="button" className="btn-secondary" onClick={onClose}>
                         Close
                     </button>
@@ -120,15 +118,10 @@ export default function HeatmapTooltip({
 
     return createPortal(
         <div
-            className="heatmap-tooltip"
+            className={cx('heatmap-tooltip', styles.tooltip, styles.floating)}
             role="tooltip"
             style={{
                 left: Math.max(148, Math.min(window.innerWidth - 148, tooltip.x)),
-                width: 280,
-                overflowWrap: 'anywhere',
-                maxHeight: '45vh',
-                overflow: 'auto',
-                animation: 'none',
                 top: tooltip.y < window.innerHeight / 2 ? tooltip.y + 80 : tooltip.y,
                 transform:
                     tooltip.y < window.innerHeight / 2

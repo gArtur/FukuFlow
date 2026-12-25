@@ -104,7 +104,7 @@ export default function MyMovers({
                         {assets.length} {assets.length === 1 ? 'asset' : 'assets'}
                     </span>
                 </div>
-                <div className="movers-header-right">
+                <div className={cx('movers-header-right', styles.actions)}>
                     <div className="view-toggle" role="group" aria-label="Asset view">
                         <button
                             className={`view-tab ${view === 'cards' ? 'active' : ''}`}

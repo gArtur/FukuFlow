@@ -1,4 +1,6 @@
 :root {
+    --text-on-primary: #000;
+
     /* Spacing */
     --space-xs: 4px;
     --space-sm: 8px;
