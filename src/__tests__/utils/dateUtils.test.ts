@@ -139,7 +139,9 @@ describe('getDateRangeFromTimeRange', () => {
 
     it.each([
         ['1Y', '2024-06-15'],
-        ['5Y', '2020-06-16'],
+        ['5Y', '2020-06-15'],
+        ['6M', '2024-12-15'],
+        ['2Y', '2023-06-15'],
     ] as const)('%s uses the same calendar days as Custom', (range, from) => {
         expect(getDateRangeFromTimeRange(range)).toEqual(
             getDateRangeFromTimeRange('Custom', from, '2025-06-15')

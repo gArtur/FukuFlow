@@ -99,7 +99,11 @@ const schemas = {
                 'assetsFollowGeneral'
             )
             .required(),
-        value: Joi.string().max(50).required(),
+        value: Joi.when('key', {
+            is: 'defaultDateRange',
+            then: Joi.string().valid('YTD', '6M', '1Y', '2Y', '5Y', 'MAX').required(),
+            otherwise: Joi.string().max(50).required(),
+        }),
     }),
 
     // Auth schemas - Strong password policy

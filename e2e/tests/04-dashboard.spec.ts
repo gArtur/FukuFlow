@@ -83,7 +83,7 @@ test.describe('04 - Dashboard display', () => {
         );
     });
 
-    test('Custom starts with the active range and keeps the last valid dates during edits', async ({
+    test('Custom starts with the active range and discards invalid drafts', async ({
         dashboard,
     }) => {
         await dashboard.goto();
@@ -98,12 +98,12 @@ test.describe('04 - Dashboard display', () => {
         await to.fill('2024-09-01');
         const value = await dashboard.totalWorthValue.innerText();
         await from.fill('2025-01-01');
-        await expect(page.getByText('End date must be on or after the start date.')).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Apply range' })).toBeDisabled();
         await expect(dashboard.totalWorthValue).toHaveText(value);
-        await dashboard.selectTimeRange('1Y');
+        await page.getByRole('button', { name: 'Cancel' }).click();
         await page.getByTestId('time-range-Custom').click();
-        await expect(from).toHaveValue('2024-06-01');
-        await expect(to).toHaveValue('2024-09-01');
+        await expect(from).toHaveValue(/^20[2-9]\d-01-01$/);
+        await page.getByRole('button', { name: 'Cancel' }).click();
     });
 
     test('4.3 - AllocationChart is visible', async ({ dashboard }) => {
@@ -276,13 +276,13 @@ test('My Assets labels its effective Gain/Loss range in Cards and Table', async 
     await value.click();
     await expect(assets.getByTestId('asset-row').first()).toContainText('Dashboard Crypto');
     await dashboard.selectTimeRange('MAX');
-    await expect(assets).toContainText('All history');
+    await expect(assets).toContainText('All-time returns');
     follow = false;
     await page.reload();
     await dashboard.selectTimeRange('YTD');
-    await expect(assets).toContainText('All history');
+    await expect(assets).toContainText('All-time returns');
     await assets.getByRole('button', { name: 'Cards' }).click();
-    await expect(assets).toContainText('All history');
+    await expect(assets).toContainText('All-time returns');
     await expect(assets).not.toContainText('YTD');
 });
 

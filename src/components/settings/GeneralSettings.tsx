@@ -21,7 +21,7 @@ interface GeneralSettingsProps {
     persons: Person[];
 }
 
-const DATE_RANGE_OPTIONS: TimeRange[] = ['YTD', '1Y', '5Y', 'MAX'];
+const DATE_RANGE_OPTIONS: TimeRange[] = ['YTD', '6M', '1Y', '2Y', '5Y', 'MAX'];
 
 export default function GeneralSettings({
     currency,

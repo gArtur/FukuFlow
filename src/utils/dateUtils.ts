@@ -152,10 +152,14 @@ export function getDateRangeFromTimeRange(
     let startDate = new Date('2000-01-01');
     let endDate = now;
 
-    if (timeRange === '1Y') {
-        startDate = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000);
-    } else if (timeRange === '5Y') {
-        startDate = new Date(now.getTime() - 5 * 365 * 24 * 60 * 60 * 1000);
+    if (timeRange === '6M' || timeRange === '1Y' || timeRange === '2Y' || timeRange === '5Y') {
+        const months = { '6M': 6, '1Y': 12, '2Y': 24, '5Y': 60 }[timeRange];
+        const month = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - months, 1));
+        const last = new Date(
+            Date.UTC(month.getUTCFullYear(), month.getUTCMonth() + 1, 0)
+        ).getUTCDate();
+        month.setUTCDate(Math.min(now.getUTCDate(), last));
+        startDate = month;
     } else if (timeRange === 'YTD') {
         startDate = new Date(Date.UTC(now.getUTCFullYear(), 0, 1));
     } else if (timeRange === 'Custom' && customStartDate) {

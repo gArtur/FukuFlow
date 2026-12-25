@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
 import { ApiClient } from '../lib/apiClient';
 import type { AssetCategory, TimeRange } from '../types';
+import { presets, type Preset } from '../utils/dateRange';
 import { formatCurrency } from '../utils';
 
 interface Settings {
@@ -69,7 +70,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
                     setSettings({
                         currency: settingsData.currency || 'USD',
                         defaultFilter: settingsData.defaultFilter || 'all',
-                        defaultDateRange: settingsData.defaultDateRange || '1Y',
+                        defaultDateRange: presets.includes(settingsData.defaultDateRange as Preset)
+                            ? settingsData.defaultDateRange
+                            : '1Y',
                         theme: theme,
                         showAssetHeatmap:
                             settingsData.showAssetHeatmap === undefined

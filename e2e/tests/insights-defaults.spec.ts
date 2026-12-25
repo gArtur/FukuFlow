@@ -12,7 +12,7 @@ test('report preferences change only on save or reset', async ({ authedPage: pag
         await button('Preference owner').click();
         for (const name of ['Quarter', 'Waterfall', 'Compare', '%']) await button(name).click();
         await select('Metric').selectOption('net');
-        await button('6 quarters').click();
+        await button('2Y').click();
         for (const name of ['Flows + Gain/Loss', 'Table', 'Report settings'])
             await button(name).click();
         await select('Opening period').selectOption('0');
@@ -25,7 +25,7 @@ test('report preferences change only on save or reset', async ({ authedPage: pag
         await pressed('All');
         await button('Preference owner').click();
         for (const name of ['Quarter', 'Waterfall', 'Compare', '%', 'Table']) await pressed(name);
-        await pressed('6 quarters');
+        await pressed('2Y');
         await button('Chart').click();
         await pressed('Flows + Gain/Loss');
         await button('One metric').click();
@@ -40,7 +40,7 @@ test('report preferences change only on save or reset', async ({ authedPage: pag
         await pressed('All');
         for (const name of ['Month', 'Summary', 'Chart', 'One metric']) await pressed(name);
         await expect(select('Metric')).toHaveValue('result');
-        await pressed('12 months');
+        await pressed('1Y');
         await expect(button('Compare')).toHaveAttribute('aria-pressed', 'false');
         await expect(button('%')).toHaveAttribute('aria-pressed', 'false');
         await button('Report settings').click();

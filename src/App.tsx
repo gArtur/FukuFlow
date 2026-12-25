@@ -12,6 +12,8 @@ import { AuthProvider, useAuth } from './contexts/AuthContext';
 import Header from './components/Header';
 import type { HeaderProps } from './components/Header';
 import FamilyFilter from './components/FamilyFilter';
+import PortfolioDateRange from './components/PortfolioDateRange';
+import dateStyles from './components/DateRangePicker.module.css';
 import TotalWorthChart from './components/TotalWorthChart';
 import AllocationChart from './components/AllocationChart';
 import MyMovers from './components/MyMovers';
@@ -283,11 +285,24 @@ function AppContent() {
                                     />
                                 ) : (
                                     <>
-                                        <FamilyFilter
-                                            persons={persons}
-                                            selected={selectedOwner}
-                                            onSelect={setSelectedOwner}
-                                        />
+                                        <div className={dateStyles.filterRow}>
+                                            <FamilyFilter
+                                                persons={persons}
+                                                selected={selectedOwner}
+                                                onSelect={setSelectedOwner}
+                                            />
+                                            <PortfolioDateRange
+                                                assets={filteredAssets}
+                                                {...{
+                                                    timeRange,
+                                                    setTimeRange,
+                                                    customStartDate,
+                                                    setCustomStartDate,
+                                                    customEndDate,
+                                                    setCustomEndDate,
+                                                }}
+                                            />
+                                        </div>
 
                                         <PortfolioPerformanceProvider
                                             assets={filteredAssets}
@@ -299,14 +314,7 @@ function AppContent() {
                                             }}
                                         >
                                             <div className="charts-row">
-                                                <TotalWorthChart
-                                                    timeRange={timeRange}
-                                                    setTimeRange={setTimeRange}
-                                                    customStartDate={customStartDate}
-                                                    setCustomStartDate={setCustomStartDate}
-                                                    customEndDate={customEndDate}
-                                                    setCustomEndDate={setCustomEndDate}
-                                                />
+                                                <TotalWorthChart />
                                                 <AllocationChart
                                                     stats={stats}
                                                     assets={filteredAssets}

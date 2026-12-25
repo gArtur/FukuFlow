@@ -87,7 +87,7 @@ describe('Settings routes', () => {
             const res = await request(app)
                 .post('/api/settings')
                 .set(authHeader(token))
-                .send({ key, value: 'testvalue' });
+                .send({ key, value: key === 'defaultDateRange' ? '2Y' : 'testvalue' });
             expect(res.status).toBe(200);
         });
 

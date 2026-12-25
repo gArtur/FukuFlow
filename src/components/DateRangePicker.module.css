@@ -1,0 +1,166 @@
+.picker {
+    min-width: 0;
+    display: grid;
+    gap: 5px;
+}
+.picker > div {
+    flex-wrap: wrap;
+    max-width: 100%;
+}
+.picker button {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+.picker small {
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+.overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+}
+.dialog {
+    position: absolute;
+    top: max(8px, var(--anchor-top));
+    right: var(--anchor-right);
+    width: min(580px, calc(100vw - 24px));
+    max-height: calc(100dvh - 16px);
+    overflow: auto;
+    padding: 18px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    box-shadow: 0 10px 32px #0006;
+}
+.fields,
+.calendars {
+    display: flex;
+    gap: 16px;
+}
+.fields label,
+.calendars section {
+    flex: 1;
+    min-width: 0;
+}
+.fields input {
+    width: 100%;
+    min-width: 0;
+    display: block;
+    padding: 8px;
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+}
+.navigation,
+.actions {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 12px;
+}
+.navigation button,
+.days button,
+.periods button {
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-primary);
+    min-height: 34px;
+    border-radius: 4px;
+    cursor: pointer;
+}
+.navigation button {
+    min-width: 44px;
+    font-size: 1.4rem;
+}
+.days,
+.periods {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 2px;
+    text-align: center;
+}
+.periods {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.dialog h4 {
+    text-align: center;
+    margin: 4px 0 10px;
+}
+.dialog button[data-in-range='true'] {
+    background: var(--accent-primary-glow);
+}
+.dialog button[aria-pressed='true'] {
+    background: var(--accent-primary);
+    color: var(--bg-secondary);
+}
+.dialog button:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+.dialog button:focus-visible,
+.dialog input:focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
+}
+@media (max-width: 640px) {
+    .overlay {
+        background: #0007;
+    }
+    .dialog {
+        position: absolute;
+        inset: auto 0 0;
+        width: 100%;
+        border-radius: 16px 16px 0 0;
+        padding: 16px;
+    }
+    .second {
+        display: none;
+    }
+    .days button,
+    .periods button {
+        min-height: 40px;
+    }
+    .actions > button {
+        flex: 1;
+        min-height: 44px;
+    }
+}
+.filterRow {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+.filterRow > :global(.filter-tabs) {
+    margin-bottom: 0;
+    min-width: 0;
+}
+.scope {
+    color: var(--text-secondary);
+    font-size: 12px;
+    margin-bottom: 6px;
+}
+.picker button:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+@media (max-width: 640px) {
+    .filterRow {
+        align-items: stretch;
+    }
+    .picker {
+        width: 100%;
+    }
+    .picker > div > button {
+        flex: 1 1 auto;
+        justify-content: center;
+        padding-inline: 8px;
+        min-height: 36px;
+    }
+}

@@ -16,6 +16,7 @@ import {
 import { useReportFormat } from './useReportFormat';
 import ReportSettings from './ReportSettings';
 import { loadPreferences, type Preferences } from './preferences';
+import { normalizeRange, type DateRange } from '../../utils/dateRange';
 import Trends from './Trends';
 import KeyInsights from './KeyInsights';
 import Waterfall from './Waterfall';
@@ -42,7 +43,10 @@ export default function Insights({
     const periods = useMemo(() => {
         let earliest = shiftPeriod(
             current,
-            -Math.max(12, range, Math.min(preferences.offset, 24)),
+            -Math.max(
+                60 / { Month: 1, Quarter: 3, Year: 12 }[unit],
+                Math.min(preferences.offset, 120)
+            ),
             unit
         );
         for (const asset of assets)
@@ -53,9 +57,9 @@ export default function Insights({
         const list = [];
         for (let p = current; p >= earliest; p = shiftPeriod(p, -1, unit)) list.push(p);
         return list;
-    }, [assets, current, unit, range, preferences.offset]);
+    }, [assets, current, unit, preferences.offset]);
 
-    const period = periods[preferences.offset] ?? periods[1];
+    const period = periods[preferences.offset] ?? periods[1] ?? current;
     function update(changes: Partial<Preferences>) {
         setPreferences(previous => ({ ...previous, ...changes }));
     }
@@ -115,7 +119,22 @@ export default function Insights({
                         options={units}
                         selected={unit}
                         onSelect={value => {
-                            if (value !== unit) update({ unit: value, offset: 1, pinned: null });
+                            if (value !== unit) {
+                                const customRange =
+                                    preferences.customRange &&
+                                    normalizeRange(
+                                        preferences.customRange,
+                                        { from: periods.at(-1)! + '-01', to: today },
+                                        value
+                                    );
+                                update({
+                                    unit: value,
+                                    offset: 1,
+                                    pinned: null,
+                                    customRange,
+                                    range: value === 'Year' && range === '6M' ? '1Y' : range,
+                                });
+                            }
                         }}
                     />
                 </div>
@@ -220,7 +239,8 @@ export default function Insights({
                 unit={unit}
                 select={setPeriod}
                 range={range}
-                setRange={value => update({ range: value })}
+                customRange={preferences.customRange}
+                setRange={(value, customRange?: DateRange) => update({ range: value, customRange })}
             />
             <button
                 className={styles.defaultsToggle}

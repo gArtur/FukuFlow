@@ -1,3 +1,6 @@
+import DateRangePicker from '../DateRangePicker';
+import { normalizeRange, resolveRange, periodEnd, type DateRange } from '../../utils/dateRange';
+import type { TimeRange } from '../../types';
 import HistoryTable from './HistoryTable';
 import { ChartCard, ViewTabs, SegmentedControl } from '../ChartControls';
 import { useId, useMemo, useState, useRef, useLayoutEffect } from 'react';
@@ -27,8 +30,9 @@ interface Props {
     periods: string[];
     unit: Unit;
     select: (period: string) => void;
-    range: number;
-    setRange: (range: number) => void;
+    range: TimeRange;
+    customRange?: DateRange;
+    setRange: (range: TimeRange, customRange?: DateRange) => void;
     metric: Metric;
     setMetric: (metric: Metric) => void;
     pair: boolean;
@@ -45,27 +49,39 @@ export default function Trends({
     unit,
     select,
     range,
+    customRange,
     setRange,
     metric,
     setMetric,
     pair,
     setPair,
 }: Props) {
-    // Preserve the window when the user selects an older bar within it.
-    const [end, setEnd] = useState(period);
-    const index = periods.indexOf(period);
-    const anchor = periods.indexOf(end);
-    const start = Math.min(
-        Math.max(0, periods.length - range),
-        anchor < 0 || index < anchor || index >= anchor + range ? index : anchor
+    // Selecting a report inside the visible window preserves its anchor.
+    const [anchor, setAnchor] = useState(period);
+    const bounds = { from: periods.at(-1)! + '-01', to: periodEnd(periods[0] + '-01', unit) };
+    const anchored = resolveRange(
+        range === 'Custom' ? 'MAX' : range,
+        bounds,
+        unit,
+        periods.includes(anchor) ? anchor + '-01' : period + '-01'
     );
-    const reports = useMemo(() => {
-        const keys = range ? periods.slice(start, start + range) : periods;
-        return keys.map(reportFor).reverse();
-    }, [reportFor, periods, range, start]);
-    const rangeLabel = (n: number) => (n ? n + ' ' + unit.toLowerCase() + 's' : 'MAX');
+    const inside = period + '-01' >= anchored.from && period + '-01' <= anchored.to;
+    const selection =
+        range === 'Custom' && customRange
+            ? normalizeRange({ from: customRange.from, to: customRange.to }, bounds, unit)
+            : inside
+              ? anchored
+              : resolveRange(range === 'Custom' ? 'MAX' : range, bounds, unit, period + '-01');
+    const reports = useMemo(
+        () =>
+            periods
+                .filter(key => key + '-01' >= selection.from && key + '-01' <= selection.to)
+                .map(reportFor)
+                .reverse(),
+        [periods, reportFor, selection.from, selection.to]
+    );
     function pick(key: string) {
-        setEnd(periods[start]);
+        setAnchor(periods.find(key => key + '-01' <= selection.to) ?? period);
         select(key);
     }
     return (
@@ -75,6 +91,24 @@ export default function Trends({
                 <Link className={chart.portfolio} to="/heatmap">
                     Portfolio Heatmap
                 </Link>
+                <DateRangePicker
+                    selection={{ ...selection, preset: range }}
+                    bounds={bounds}
+                    unit={unit}
+                    onSelect={value => {
+                        setAnchor(period);
+                        setRange(value);
+                    }}
+                    onApply={value => {
+                        setRange('Custom', value);
+                        if (period + '-01' < value.from || period + '-01' > value.to)
+                            select(
+                                periods.find(
+                                    key => key + '-01' <= value.to && key + '-01' >= value.from
+                                ) ?? period
+                            );
+                    }}
+                />
                 <ViewTabs label="History view" options={views} selected={view} onSelect={setView} />
             </div>
             <div className={styles.row}>
@@ -102,21 +136,8 @@ export default function Trends({
                         )}
                     </>
                 )}
-                <div className={styles.push + ' ' + chart.ranges}>
-                    <SegmentedControl
-                        label="History"
-                        options={[6, 12, 24, 0].map(rangeLabel)}
-                        selected={rangeLabel(range)}
-                        onSelect={v => setRange(v === 'MAX' ? 0 : parseInt(v, 10))}
-                    />
-                </div>
             </div>
-            {view !== 'Chart' && (
-                <small className={chart.window}>
-                    {periodLabel(reports[0].period, unit)} –{' '}
-                    {periodLabel(reports[reports.length - 1].period, unit)}
-                </small>
-            )}
+
             {view === 'Heatmap' ? (
                 <HistoryHeatmap reports={reports} period={period} select={pick} />
             ) : view === 'Table' ? (
