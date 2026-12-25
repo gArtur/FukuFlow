@@ -68,7 +68,7 @@ Together, it symbolizes the continuous flow of good fortune and wealth managemen
 | Frontend | React 19, TypeScript, Vite |
 | Charts | Chart.js, react-chartjs-2 |
 | Backend | Node.js, Express |
-| Database | SQLite3 |
+| Database | SQLite (built-in Node.js driver) |
 
 ### Deployment & CI/CD
 
@@ -239,10 +239,10 @@ npm run test:e2e:debug
 
 **View HTML report after a run:**
 ```bash
-npx playwright show-report e2e/playwright-report
+npx playwright show-report e2e/playwright-report/3001-5173
 ```
 
-The E2E suite starts both the backend (port 3001) and the Vite dev server (port 5173) automatically via `webServer` in [`playwright.config.ts`](playwright.config.ts). Tests use an isolated database at `server/db/e2e-test.db` that is created fresh each run.
+The E2E suite starts both the backend (port 3001) and the Vite dev server (port 5173) automatically via `webServer` in [`playwright.config.ts`](playwright.config.ts). Tests use a dedicated database, auth state and report named by the port pair. Set `E2E_API_PORT` and `E2E_WEB_PORT` to unused ports when the development app is already running. Tests always start their own servers.
 
 ### Building for Production
 #### Web Build
@@ -274,7 +274,7 @@ The output is `fukuflow.exe` in the `dist-exe/` folder.
   - **Exit** - Stop the server
 - Data is stored in `%APPDATA%\FukuFlow\wealth.db`
 
-**Note on Windows:** This process automatically handles downloading the correct SQLite3 native bindings for the bundled Node.js runtime.
+**Note on Windows:** The bundled Node.js 24 runtime includes SQLite, so no separate database native binding is needed.
 
 
 ### Generating Sample Data

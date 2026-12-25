@@ -1,5 +1,5 @@
 const request = require('supertest');
-const { v4: uuidv4 } = require('uuid');
+const { randomUUID } = require('node:crypto');
 const { createTestApp, setupAndLogin, authHeader } = require('./helpers');
 
 describe('Backup routes', () => {
@@ -77,9 +77,9 @@ describe('Backup routes', () => {
             const backupRes = await request(app).get('/api/backup').set(authHeader(token));
             const backup = backupRes.body;
 
-            const newPersonId = uuidv4();
-            const newCatId = uuidv4();
-            const newAssetId = uuidv4();
+            const newPersonId = randomUUID();
+            const newCatId = randomUUID();
+            const newAssetId = randomUUID();
             const payload = {
                 persons: [{ id: newPersonId, name: 'Restored Person', displayOrder: 0 }],
                 assets: [{
@@ -119,6 +119,35 @@ describe('Backup routes', () => {
             expect(assetsRes.body.some(a => a.name === 'Backup Asset')).toBe(false);
         });
 
+        it('restores legacy dangling history without losing it and derives values from valid Snapshots', async () => {
+            const ownerId = randomUUID();
+            const assetId = randomUUID();
+            const deletedAssetId = randomUUID();
+            const payload = {
+                persons: [{ id: ownerId, name: 'Legacy owner', displayOrder: 3 },
+                    { id: randomUUID(), name: 'Legacy owner without order', displayOrder: null }],
+                assets: [{ id: assetId, name: 'Legacy asset', category: 'cash', ownerId,
+                    purchaseAmount: 999, currentValue: 999, purchaseDate: '2024-01-01' }],
+                history: [
+                    { id: 1, assetId, date: '2024-01-01', value: 125, investmentChange: 100 },
+                    { id: 2, assetId: deletedAssetId, date: '2024-01-01', value: 10, investmentChange: 10 },
+                ],
+                categories: [{ id: randomUUID(), key: 'cash', label: 'Cash', color: '#123456', isDefault: null }],
+            };
+            await request(app).post('/api/backup/restore').set(authHeader(token)).send(payload).expect(200);
+            const backup = (await request(app).get('/api/backup').set(authHeader(token))).body;
+            expect(backup.history).toHaveLength(2);
+            expect(backup.assets[0]).toMatchObject({ currentValue: 125, purchaseAmount: 100 });
+            expect(backup.persons.find(person => person.id === ownerId)).toMatchObject({ displayOrder: 3 });
+            expect(backup.categories[0].isDefault).toBe(0);
+            await request(app).post('/api/backup/restore').set(authHeader(token)).send(backup).expect(200);
+            // Live writes retain foreign-key enforcement after the historical import.
+            await request(app).post('/api/assets').set(authHeader(token)).send({
+                name: 'Invalid owner', category: 'cash', ownerId: randomUUID(),
+                purchaseAmount: 1, currentValue: 1, purchaseDate: '2024-01-01',
+            }).expect(500);
+        });
+
         it('restore with empty arrays results in empty tables', async () => {
             const payload = { persons: [], assets: [], history: [], categories: [] };
             const res = await request(app)
@@ -142,8 +171,8 @@ describe('Backup routes', () => {
                 .send({ name: 'Survivor' });
             const survivorId = survivor.body.id;
 
-            const ownerId = uuidv4();
-            const assetId = uuidv4();
+            const ownerId = randomUUID();
+            const assetId = randomUUID();
             // Two history rows share id=1; the second INSERT violates the
             // asset_history PRIMARY KEY, failing the restore mid-transaction.
             const payload = {
@@ -231,7 +260,7 @@ describe('Backup routes', () => {
                 .set(authHeader(token))
                 .send({
                     ...validBase(),
-                    categories: [{ id: uuidv4(), key: 'k', label: 'L', color: 'not-a-color', isDefault: 0 }],
+                    categories: [{ id: randomUUID(), key: 'k', label: 'L', color: 'not-a-color', isDefault: 0 }],
                 });
             expect(res.status).toBe(400);
         });
@@ -242,9 +271,9 @@ describe('Backup routes', () => {
                 .set(authHeader(token))
                 .send({
                     ...validBase(),
-                    persons: [{ id: uuidv4(), name: 'P', displayOrder: 0 }],
+                    persons: [{ id: randomUUID(), name: 'P', displayOrder: 0 }],
                     assets: [{
-                        id: uuidv4(),
+                        id: randomUUID(),
                         name: 'Bad Asset',
                         category: 'cat',
                         ownerId: 'not-a-uuid',

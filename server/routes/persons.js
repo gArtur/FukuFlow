@@ -1,44 +1,47 @@
 const express = require('express');
 const router = express.Router();
-const { v4: uuidv4 } = require('uuid');
+const { randomUUID } = require('node:crypto');
+const { deletePerson } = require('../db-helpers');
 const { validatePerson, validatePersonUpdate, validatePersonReorder, validateUuidParam } = require('../validation/schemas');
-const { promisifyDb, withTransaction } = require('../db-helpers');
 
 // GET all persons
 router.get('/', (req, res) => {
     const db = req.app.locals.db;
-    db.all('SELECT * FROM persons ORDER BY displayOrder ASC', [], (err, rows) => {
-        if (err) return res.status(500).json({ error: 'Failed to fetch persons' });
-        res.json(rows);
-    });
+    try {
+        res.json(db.all('SELECT * FROM persons ORDER BY displayOrder ASC'));
+    } catch {
+        res.status(500).json({ error: 'Failed to fetch persons' });
+    }
 });
 
 // POST create person
 router.post('/', validatePerson, (req, res) => {
     const db = req.app.locals.db;
     const { id, name } = req.body;
-    const personId = id || uuidv4();
+    const personId = id || randomUUID();
 
-    db.get('SELECT MAX(displayOrder) as maxOrder FROM persons', [], (err, row) => {
-        if (err) return res.status(500).json({ error: 'Failed to create person' });
-        const nextOrder = (row && row.maxOrder !== null) ? row.maxOrder + 1 : 0;
-
-        db.run('INSERT INTO persons (id, name, displayOrder) VALUES (?, ?, ?)', [personId, name, nextOrder], (err) => {
-            if (err) return res.status(500).json({ error: 'Failed to create person' });
-            res.status(201).json({ id: personId, name, displayOrder: nextOrder });
+    try {
+        const nextOrder = db.transaction(() => {
+            const row = db.get('SELECT MAX(displayOrder) as maxOrder FROM persons');
+            const order = row.maxOrder === null ? 0 : row.maxOrder + 1;
+            db.run('INSERT INTO persons (id, name, displayOrder) VALUES (?, ?, ?)', [personId, name, order]);
+            return order;
         });
-    });
+        res.status(201).json({ id: personId, name, displayOrder: nextOrder });
+    } catch {
+        res.status(500).json({ error: 'Failed to create person' });
+    }
 });
 
 // PUT reorder persons
-router.put('/reorder', validatePersonReorder, async (req, res) => {
-    const adb = promisifyDb(req.app.locals.db);
+router.put('/reorder', validatePersonReorder, (req, res) => {
+    const db = req.app.locals.db;
     const { ids } = req.body;
 
     try {
-        await withTransaction(adb, async () => {
+        db.transaction(() => {
             for (let index = 0; index < ids.length; index++) {
-                await adb.run('UPDATE persons SET displayOrder = ? WHERE id = ?', [index, ids[index]]);
+                db.run('UPDATE persons SET displayOrder = ? WHERE id = ?', [index, ids[index]]);
             }
         });
         res.json({ message: 'Reorder successful', ids });
@@ -53,44 +56,26 @@ router.put('/:id', validateUuidParam, validatePersonUpdate, (req, res) => {
     const { id } = req.params;
     const { name, displayOrder } = req.body;
 
-    if (name !== undefined && displayOrder !== undefined) {
-        db.run('UPDATE persons SET name = ?, displayOrder = ? WHERE id = ?', [name, displayOrder, id], (err) => {
-            if (err) return res.status(500).json({ error: 'Failed to update person' });
-            res.json({ id, name, displayOrder });
-        });
-    } else if (name !== undefined) {
-        db.run('UPDATE persons SET name = ? WHERE id = ?', [name, id], (err) => {
-            if (err) return res.status(500).json({ error: 'Failed to update person' });
-            res.json({ id, name });
-        });
-    } else if (displayOrder !== undefined) {
-        db.run('UPDATE persons SET displayOrder = ? WHERE id = ?', [displayOrder, id], (err) => {
-            if (err) return res.status(500).json({ error: 'Failed to update person' });
-            res.json({ id, displayOrder });
-        });
-    } else {
-        res.status(400).json({ error: 'No valid fields to update' });
+    const updates = {};
+    if (name !== undefined) updates.name = name;
+    if (displayOrder !== undefined) updates.displayOrder = displayOrder;
+    const fields = Object.keys(updates);
+    if (!fields.length) return res.status(400).json({ error: 'No valid fields to update' });
+    try {
+        db.run(`UPDATE persons SET ${fields.map(field => field + ' = ?').join(', ')} WHERE id = ?`, [...Object.values(updates), id]);
+        res.json({ id, ...updates });
+    } catch {
+        res.status(500).json({ error: 'Failed to update person' });
     }
 });
 
 // DELETE person (cascades to assets and history)
-router.delete('/:id', validateUuidParam, async (req, res) => {
-    const adb = promisifyDb(req.app.locals.db);
+router.delete('/:id', validateUuidParam, (req, res) => {
+    const db = req.app.locals.db;
     const { id } = req.params;
 
     try {
-        await withTransaction(adb, async () => {
-            const assets = await adb.all('SELECT id FROM assets WHERE ownerId = ?', [id]);
-            const assetIds = assets.map(a => a.id);
-
-            if (assetIds.length > 0) {
-                const placeholders = assetIds.map(() => '?').join(',');
-                await adb.run(`DELETE FROM asset_history WHERE assetId IN (${placeholders})`, assetIds);
-                await adb.run(`DELETE FROM assets WHERE id IN (${placeholders})`, assetIds);
-            }
-
-            await adb.run('DELETE FROM persons WHERE id = ?', [id]);
-        });
+        deletePerson(db, id);
         res.status(204).send();
     } catch (err) {
         res.status(500).json({ error: 'Failed to delete person' });

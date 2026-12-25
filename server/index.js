@@ -1,5 +1,5 @@
 const config = require('./config');
-const { db, initializeDb, seedCategories, seedSettings, syncAssets } = require('./db');
+const { db, initializeDb } = require('./db');
 const { createApp } = require('./app');
 
 const isPkg = typeof process.pkg !== 'undefined';
@@ -9,11 +9,6 @@ const isPkg = typeof process.pkg !== 'undefined';
 // ============================================
 
 initializeDb();
-setTimeout(() => {
-    seedCategories();
-    seedSettings();
-    syncAssets();
-}, 500);
 
 // ============================================
 // APP SETUP
@@ -85,6 +80,7 @@ server.on('error', (e) => {
 process.on('SIGTERM', () => {
     console.log('SIGTERM received, shutting down gracefully...');
     server.close(() => {
+        db.close();
         console.log('Server closed');
         process.exit(0);
     });
@@ -93,6 +89,7 @@ process.on('SIGTERM', () => {
 process.on('SIGINT', () => {
     console.log('SIGINT received, shutting down gracefully...');
     server.close(() => {
+        db.close();
         console.log('Server closed');
         process.exit(0);
     });

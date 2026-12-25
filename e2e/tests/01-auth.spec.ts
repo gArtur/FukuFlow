@@ -1,3 +1,4 @@
+import { apiOrigin, webOrigin, authStatePath } from '../environment';
 import { test as base, expect } from '@playwright/test';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -10,13 +11,13 @@ const FALLBACK_PASSWORD = 'NewPassword2@2025';
 // Auth tests use raw `page` (no storageState) so they drive the UI themselves
 const test = base;
 
-const AUTH_DIR = path.join(__dirname, '..', '.auth');
-const AUTH_STATE = path.join(AUTH_DIR, 'state.json');
+const AUTH_DIR = path.dirname(authStatePath);
+const AUTH_STATE = authStatePath;
 
 // After auth tests run, password changes have incremented tokenVersion.
 // Refresh the storageState so subsequent spec files get a valid token.
 test.afterAll(async () => {
-    const res = await fetch('http://localhost:3001/api/auth/login', {
+    const res = await fetch(`${apiOrigin}/api/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ password: TEST_PASSWORD }),
@@ -26,7 +27,7 @@ test.afterAll(async () => {
     fs.mkdirSync(AUTH_DIR, { recursive: true });
     const storageState = {
         cookies: [],
-        origins: [{ origin: 'http://localhost:5173', localStorage: [{ name: 'auth_token', value: token }] }],
+        origins: [{ origin: webOrigin, localStorage: [{ name: 'auth_token', value: token }] }],
     };
     fs.writeFileSync(AUTH_STATE, JSON.stringify(storageState, null, 2));
 });
@@ -63,7 +64,7 @@ test.describe('01 - Authentication flow', () => {
     test('1.5 - logout redirects to login', async ({ browser }) => {
         // Use storageState for this test (already authenticated)
         const context = await browser.newContext({
-            storageState: path.join(__dirname, '..', '.auth', 'state.json'),
+            storageState: authStatePath,
         });
         const page = await context.newPage();
         const settings = new SettingsPage(page);
@@ -82,7 +83,6 @@ test.describe('01 - Authentication flow', () => {
 
     test('1.6 - password change: login with new password succeeds', async ({ browser }) => {
         const newPassword = FALLBACK_PASSWORD;
-        const authStatePath = path.join(__dirname, '..', '.auth', 'state.json');
         const context = await browser.newContext({
             storageState: authStatePath,
         });
@@ -118,7 +118,7 @@ test.describe('01 - Authentication flow', () => {
 
     test('1.7 - old token invalidated after password change via API', async ({ browser, request }) => {
         const context = await browser.newContext({
-            storageState: path.join(__dirname, '..', '.auth', 'state.json'),
+            storageState: authStatePath,
         });
         const page = await context.newPage();
 
@@ -128,12 +128,12 @@ test.describe('01 - Authentication flow', () => {
         const oldToken = await page.evaluate(() => localStorage.getItem('auth_token'));
 
         // Change password via API (invalidates old tokenVersion)
-        const loginRes = await request.post('http://localhost:3001/api/auth/login', {
+        const loginRes = await request.post(`${apiOrigin}/api/auth/login`, {
             data: { password: TEST_PASSWORD },
         });
         const { token: freshToken } = await loginRes.json();
 
-        const changeRes = await request.post('http://localhost:3001/api/auth/change-password', {
+        const changeRes = await request.post(`${apiOrigin}/api/auth/change-password`, {
             data: { currentPassword: TEST_PASSWORD, newPassword: TEST_PASSWORD },
             headers: { Authorization: `Bearer ${freshToken}` },
         });

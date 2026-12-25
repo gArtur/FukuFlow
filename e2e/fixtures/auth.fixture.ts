@@ -1,7 +1,7 @@
 import { test as base, type Page } from '@playwright/test';
-import * as path from 'path';
+import { authStatePath } from '../environment';
 
-const AUTH_STATE = path.join(__dirname, '..', '.auth', 'state.json');
+const AUTH_STATE = authStatePath;
 
 interface AuthFixtures {
     authedPage: Page;

@@ -2,7 +2,7 @@
  * Rate Limiting Middleware
  * Protects against brute-force and DoS attacks
  */
-const rateLimit = require('express-rate-limit');
+const { rateLimit } = require('express-rate-limit');
 
 const isTest = process.env.NODE_ENV === 'test';
 

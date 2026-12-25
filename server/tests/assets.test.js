@@ -1,5 +1,5 @@
 const request = require('supertest');
-const { v4: uuidv4 } = require('uuid');
+const { randomUUID } = require('node:crypto');
 const { createTestApp, setupAndLogin, authHeader } = require('./helpers');
 
 describe('Assets routes', () => {
@@ -30,8 +30,7 @@ describe('Assets routes', () => {
     }
 
     it('upgrades existing assets once without changing their Snapshot history', async () => {
-        const { initSchema } = require('../db');
-        const { promisifyDb } = require('../db-helpers');
+        const { initSchema } = require('../database');
         const auth = authHeader(token);
         const asset = await request(app).post('/api/assets').set(auth).send(validAsset());
         const url = '/api/assets/' + asset.body.id;
@@ -47,7 +46,7 @@ describe('Assets routes', () => {
         const before = await read();
 
         // Simulate the schema shipped before valuation schedules.
-        await promisifyDb(db).run('ALTER TABLE assets DROP COLUMN valuationFrequency');
+        db.run('ALTER TABLE assets DROP COLUMN valuationFrequency');
         await initSchema(db);
         expect(await read()).toEqual({ ...before, valuationFrequency: 'monthly' });
         await request(app).put(url).set(auth).send({ valuationFrequency: 'annual' }).expect(200);
@@ -207,16 +206,7 @@ describe('Assets routes', () => {
 
             await request(app).delete(`/api/assets/${assetId}`).set(authHeader(token));
 
-            const historyCount = await new Promise((resolve, reject) => {
-                db.get(
-                    'SELECT COUNT(*) as count FROM asset_history WHERE assetId = ?',
-                    [assetId],
-                    (err, row) => {
-                        if (err) reject(err);
-                        else resolve(row.count);
-                    }
-                );
-            });
+            const historyCount = db.get('SELECT COUNT(*) as count FROM asset_history WHERE assetId = ?', [assetId]).count;
             expect(historyCount).toBe(0);
         });
     });

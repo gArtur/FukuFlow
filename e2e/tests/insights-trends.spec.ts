@@ -122,9 +122,12 @@ test('Portfolio Heatmap keeps missing months separate from zero and small change
             await seedSnapshot(request, token, id, { date, value });
         await page.goto('/heatmap');
         await page.getByRole('button', { name: 'MAX', exact: true }).click();
-        await expect(page.getByRole('slider')).toHaveCount(0);
+        await expect(page.getByRole('dialog', { name: 'Custom date range' })).toHaveCount(0);
         await page.getByRole('button', { name: 'Custom', exact: true }).click();
-        await expect(page.getByRole('slider')).toHaveCount(2);
+        const dialog = page.getByRole('dialog', { name: 'Custom date range' });
+        await expect(dialog.getByLabel('From', { exact: true })).toBeVisible();
+        await expect(dialog.getByLabel('To', { exact: true })).toBeVisible();
+        await dialog.getByRole('button', { name: 'Apply range' }).click();
         const cell = (month: string) =>
             page.getByRole('button', { name: new RegExp('Retirement fund.*' + month) });
         await expect(cell('January 2025')).toContainText('0.0%');

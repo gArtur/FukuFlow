@@ -1,3 +1,4 @@
+import { apiOrigin } from '../environment';
 import { test, expect } from '../fixtures/pages.fixture';
 import { seedPerson, deletePerson, seedAsset, getToken } from '../helpers/seed';
 import { FamilyFilter } from '../components/FamilyFilter';
@@ -24,7 +25,7 @@ test.describe('03 - Person management', () => {
     test('3.3 - filter by person shows only their assets', async ({ request, dashboard }) => {
         // Seed a second person and assets for each
         const bobId = await seedPerson(request, token, 'Bob E2E');
-        const aliceId = (await (await fetch('http://localhost:3001/api/persons', {
+        const aliceId = (await (await fetch(`${apiOrigin}/api/persons`, {
             headers: { Authorization: `Bearer ${token}` },
         })).json() as { id: string; name: string }[]).find(p => p.name === 'Alice E2E')?.id ?? '';
 
@@ -47,7 +48,7 @@ test.describe('03 - Person management', () => {
     });
 
     test('3.4 - delete person cascades (person + assets gone)', async ({ request, settings }) => {
-        const aliceId = (await (await fetch('http://localhost:3001/api/persons', {
+        const aliceId = (await (await fetch(`${apiOrigin}/api/persons`, {
             headers: { Authorization: `Bearer ${token}` },
         })).json() as { id: string; name: string }[]).find(p => p.name === 'Alice E2E')?.id ?? '';
 
@@ -60,7 +61,7 @@ test.describe('03 - Person management', () => {
         ).toHaveCount(0);
 
         // Verify via API that person is gone
-        const personsRes = await request.get('http://localhost:3001/api/persons', {
+        const personsRes = await request.get(`${apiOrigin}/api/persons`, {
             headers: { Authorization: `Bearer ${token}` },
         });
         const persons = await personsRes.json() as { id: string }[];

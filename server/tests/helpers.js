@@ -1,15 +1,10 @@
-const sqlite3 = require('sqlite3').verbose();
+const { openDatabase, initSchema } = require('../database');
 const request = require('supertest');
 const { createApp } = require('../app');
-const { initSchema } = require('../db');
 
 async function createTestApp() {
-    const db = new sqlite3.Database(':memory:');
-    // Enable foreign key constraints (SQLite disables them by default)
-    await new Promise((resolve, reject) => {
-        db.run('PRAGMA foreign_keys = ON', (err) => err ? reject(err) : resolve());
-    });
-    await initSchema(db);
+    const db = openDatabase(':memory:');
+    initSchema(db);
     const app = createApp(db);
     return { app, db };
 }

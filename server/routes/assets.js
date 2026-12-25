@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { v4: uuidv4 } = require('uuid');
+const { randomUUID } = require('node:crypto');
 const {
     validateAsset,
     validateAssetUpdate,
@@ -8,7 +8,7 @@ const {
     validateSnapshotBulk,
     validateUuidParam,
 } = require('../validation/schemas');
-const { insertAsset, promisifyDb, withTransaction, reconcileAsset } = require('../db-helpers');
+const { insertAsset, addSnapshots } = require('../db-helpers');
 
 const ALLOWED_ASSET_UPDATE_FIELDS = Object.freeze(
     new Set(['name', 'category', 'ownerId', 'symbol', 'valuationFrequency'])
@@ -17,59 +17,59 @@ const ALLOWED_ASSET_UPDATE_FIELDS = Object.freeze(
 // GET all assets with history
 router.get('/', (req, res) => {
     const db = req.app.locals.db;
-    db.all(
-        `
+    try {
+        const rows = db.all(
+            `
         SELECT a.id, a.name, a.category, a.ownerId, a.purchaseAmount,
-               a.purchaseDate, a.currentValue, a.symbol, a.valuationFrequency,
-               h.id as historyId, h.date as historyDate, h.value as historyValue,
-               h.investmentChange, h.notes
+           a.purchaseDate, a.currentValue, a.symbol, a.valuationFrequency,
+           h.id as historyId, h.date as historyDate, h.value as historyValue,
+           h.investmentChange, h.notes
         FROM assets a
         LEFT JOIN asset_history h ON a.id = h.assetId
         ORDER BY a.id, h.date ASC, h.id ASC
-    `,
-        [],
-        (err, rows) => {
-            if (err) return res.status(500).json({ error: 'Failed to fetch assets' });
+            `
+        );
 
-            const assetsMap = new Map();
-            rows.forEach(row => {
-                if (!assetsMap.has(row.id)) {
-                    assetsMap.set(row.id, {
-                        id: row.id,
-                        name: row.name,
-                        category: row.category,
-                        ownerId: row.ownerId,
-                        purchaseAmount: row.purchaseAmount,
-                        purchaseDate: row.purchaseDate,
-                        currentValue: row.currentValue,
-                        symbol: row.symbol,
-                        valuationFrequency: row.valuationFrequency,
-                        valueHistory: [],
-                    });
-                }
-                if (row.historyId) {
-                    assetsMap.get(row.id).valueHistory.push({
-                        id: row.historyId,
-                        date: row.historyDate,
-                        value: row.historyValue,
-                        investmentChange: row.investmentChange,
-                        notes: row.notes,
-                    });
-                }
-            });
+        const assetsMap = new Map();
+        rows.forEach(row => {
+            if (!assetsMap.has(row.id)) {
+                assetsMap.set(row.id, {
+                    id: row.id,
+                    name: row.name,
+                    category: row.category,
+                    ownerId: row.ownerId,
+                    purchaseAmount: row.purchaseAmount,
+                    purchaseDate: row.purchaseDate,
+                    currentValue: row.currentValue,
+                    symbol: row.symbol,
+                    valuationFrequency: row.valuationFrequency,
+                    valueHistory: [],
+                });
+            }
+            if (row.historyId) {
+                assetsMap.get(row.id).valueHistory.push({
+                    id: row.historyId,
+                    date: row.historyDate,
+                    value: row.historyValue,
+                    investmentChange: row.investmentChange,
+                    notes: row.notes,
+                });
+            }
+        });
 
-            res.json(Array.from(assetsMap.values()));
-        }
-    );
+        res.json(Array.from(assetsMap.values()));
+    } catch {
+        res.status(500).json({ error: 'Failed to fetch assets' });
+    }
 });
 
 // POST create asset
-router.post('/', validateAsset, async (req, res) => {
+router.post('/', validateAsset, (req, res) => {
     const db = req.app.locals.db;
     const asset = req.body;
-    const id = asset.id || uuidv4();
+    const id = asset.id || randomUUID();
     try {
-        await insertAsset(promisifyDb(db), { ...asset, id });
+        insertAsset(db, { ...asset, id });
         res.status(201).json({ ...asset, id, valueHistory: [] });
     } catch {
         res.status(500).json({ error: 'Failed to create asset' });
@@ -96,29 +96,24 @@ router.put('/:id', validateUuidParam, validateAssetUpdate, (req, res) => {
     const values = keys.map(k => filteredUpdates[k]);
     values.push(id);
 
-    db.run(`UPDATE assets SET ${fields} WHERE id = ?`, values, err => {
-        if (err) return res.status(500).json({ error: 'Failed to update asset' });
+    try {
+        db.run(`UPDATE assets SET ${fields} WHERE id = ?`, values);
         res.json({ id, ...filteredUpdates });
-    });
+    } catch {
+        res.status(500).json({ error: 'Failed to update asset' });
+    }
 });
 
 // POST add snapshot
-router.post('/:id/snapshot', validateUuidParam, validateSnapshot, async (req, res) => {
-    const adb = promisifyDb(req.app.locals.db);
+router.post('/:id/snapshot', validateUuidParam, validateSnapshot, (req, res) => {
+    const db = req.app.locals.db;
     const { id } = req.params;
     const { value, date = new Date().toISOString(), investmentChange = 0, notes = '' } = req.body;
 
     try {
-        const asset = await adb.get('SELECT id FROM assets WHERE id = ?', [id]);
-        if (!asset) return res.status(404).json({ error: 'Asset not found' });
-
-        await withTransaction(adb, async () => {
-            await adb.run(
-                'INSERT INTO asset_history (assetId, date, value, investmentChange, notes) VALUES (?, ?, ?, ?, ?)',
-                [id, date, value, investmentChange, notes]
-            );
-            await reconcileAsset(adb, id);
-        });
+        if (!addSnapshots(db, id, [{ value, date, investmentChange, notes }])) {
+            return res.status(404).json({ error: 'Asset not found' });
+        }
 
         res.json({ assetId: id, date, value, investmentChange, notes });
     } catch (err) {
@@ -127,24 +122,15 @@ router.post('/:id/snapshot', validateUuidParam, validateSnapshot, async (req, re
 });
 
 // POST bulk snapshot import (all-or-nothing)
-router.post('/:id/snapshot/bulk', validateUuidParam, validateSnapshotBulk, async (req, res) => {
-    const adb = promisifyDb(req.app.locals.db);
+router.post('/:id/snapshot/bulk', validateUuidParam, validateSnapshotBulk, (req, res) => {
+    const db = req.app.locals.db;
     const { id } = req.params;
     const { snapshots } = req.body;
 
     try {
-        const asset = await adb.get('SELECT id FROM assets WHERE id = ?', [id]);
-        if (!asset) return res.status(404).json({ error: 'Asset not found' });
-
-        await withTransaction(adb, async () => {
-            for (const { value, date, investmentChange = 0, notes = '' } of snapshots) {
-                await adb.run(
-                    'INSERT INTO asset_history (assetId, date, value, investmentChange, notes) VALUES (?, ?, ?, ?, ?)',
-                    [id, date, value, investmentChange, notes]
-                );
-            }
-            await reconcileAsset(adb, id);
-        });
+        if (!addSnapshots(db, id, snapshots)) {
+            return res.status(404).json({ error: 'Asset not found' });
+        }
 
         res.json({ assetId: id, inserted: snapshots.length });
     } catch (err) {
@@ -155,10 +141,12 @@ router.post('/:id/snapshot/bulk', validateUuidParam, validateSnapshotBulk, async
 // DELETE asset
 router.delete('/:id', validateUuidParam, (req, res) => {
     const db = req.app.locals.db;
-    db.run('DELETE FROM assets WHERE id = ?', [req.params.id], err => {
-        if (err) return res.status(500).json({ error: 'Failed to delete asset' });
+    try {
+        db.run('DELETE FROM assets WHERE id = ?', [req.params.id]);
         res.status(204).send();
-    });
+    } catch {
+        res.status(500).json({ error: 'Failed to delete asset' });
+    }
 });
 
 module.exports = router;

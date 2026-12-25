@@ -115,12 +115,7 @@ describe('Persons routes', () => {
             const assetsRes = await request(app).get('/api/assets').set(authHeader(token));
             expect(assetsRes.body.find(a => a.id === assetId)).toBeUndefined();
 
-            const historyCount = await new Promise((resolve, reject) => {
-                db.get('SELECT COUNT(*) as count FROM asset_history WHERE assetId = ?', [assetId], (err, row) => {
-                    if (err) reject(err);
-                    else resolve(row.count);
-                });
-            });
+            const historyCount = db.get('SELECT COUNT(*) as count FROM asset_history WHERE assetId = ?', [assetId]).count;
             expect(historyCount).toBe(0);
         });
     });

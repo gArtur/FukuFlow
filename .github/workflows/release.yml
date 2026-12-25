@@ -30,6 +30,9 @@ jobs:
       - name: Install server dependencies
         run: npm ci --prefix server
 
+      - name: Check shared dependencies
+        run: npm run check:dependencies
+
       - name: Build Windows executable
         run: npm run build:full
         env:

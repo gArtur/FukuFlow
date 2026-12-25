@@ -49,7 +49,7 @@ Full verification is `typecheck` + `lint` + `npm test`. The frontend has a vites
 ### Stack
 
 - **Frontend**: React 19 + TypeScript + Vite, React Router, Chart.js (via react-chartjs-2)
-- **Backend**: Express 5, Node.js 24+, SQLite3
+- **Backend**: Express 5, Node.js 24+, built-in node:sqlite
 - **Auth**: Single-user JWT (the auth table enforces `CHECK id=1`); tokens invalidated server-side via `tokenVersion`
 - **Security**: Helmet, CORS, rate limiting (express-rate-limit)
 
@@ -76,7 +76,8 @@ Custom hooks own data-fetching and domain logic:
 |---|---|
 | `server/index.js` | Entry point - DB init, system tray, starts the HTTP server |
 | `server/app.js` | Express app factory `createApp(db)` - wires middleware, routes, static serving |
-| `server/db.js` | SQLite init, `initSchema(db)` (used by tests too), schema migrations |
+| `server/db.js` | Production database path, initialization, seeds and reconciliation |
+| `server/database.js` | SQLite connection, transactional schema migrations, SQL execution |
 | `server/config.js` | Environment-based config (`PORT`, `JWT_SECRET`, `CORS_ORIGIN`) |
 | `server/routes/` | One file per resource: auth, assets, persons, categories, snapshots, settings, backup |
 | `server/middleware/auth.js` | JWT verification; reads `db` from `req.app.locals.db` |

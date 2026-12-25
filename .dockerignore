@@ -4,7 +4,14 @@ server/node_modules
 
 # Build outputs
 dist
+dist-exe
 build
+
+# Local databases and test artifacts
+server/db
+e2e/.auth
+e2e/test-results
+e2e/playwright-report
 
 # Environment variables
 .env
