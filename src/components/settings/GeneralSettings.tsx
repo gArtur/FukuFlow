@@ -45,12 +45,11 @@ export default function GeneralSettings({
 
     return (
         <section id="general" className={styles.settingsSection}>
-            <div className={styles.sectionHeader} style={{ marginTop: 0 }}>
-                <div className={styles.sectionHeaderLeft}>
-                    <h2 className={styles.sectionTitle}>General</h2>
-                </div>
+            <div className={styles.sectionHeader}>
+                <h2 className={styles.sectionTitle}>General</h2>
             </div>
             <div className={styles.settingsGroupCard}>
+                <h3 className={styles.groupTitle}>Appearance</h3>
                 <div className={styles.settingsRow}>
                     <div className={styles.settingsGroup}>
                         <CustomSelect
@@ -63,69 +62,85 @@ export default function GeneralSettings({
                     </div>
                     <div className={styles.settingsGroup}>
                         <CustomSelect
-                            label="Currency Selection"
+                            label="Currency"
                             value={currency || 'USD'}
                             options={CURRENCY_OPTIONS}
                             onChange={setCurrency}
                             testId="setting-currency"
                         />
                     </div>
+                </div>
+                <h3 className={styles.groupTitle}>Dashboard defaults</h3>
+                <div className={styles.settingsRow}>
                     <div className={styles.settingsGroup}>
                         <CustomSelect
-                            label="Default Diagram Filter"
+                            label="Owner filter"
                             value={defaultFilter || 'all'}
                             options={filterOptions}
                             onChange={setDefaultFilter}
                             testId="setting-filter"
                         />
                     </div>
-                </div>
-                <div className={styles.settingsRow} style={{ marginTop: '20px' }}>
                     <div className={styles.settingsGroup}>
-                        <span className={styles.settingsLabel}>Default Date Range</span>
+                        <span className={styles.settingsLabel}>Default date range</span>
                         <SegmentedControl
-                            label="Default Date Range"
+                            label="Default date range"
                             options={DATE_RANGE_OPTIONS}
                             selected={defaultDateRange}
                             onSelect={setDefaultDateRange}
                         />
+                        <p className={styles.hint}>
+                            Dashboard and asset charts open with this range.
+                        </p>
                     </div>
-                    <div className={styles.settingsGroup}>
-                        <label className={styles.settingsLabel}>Show Asset Details Heatmap</label>
-                        <div className={styles.checkboxWrapper}>
-                            <label className={styles.toggleSwitch}>
-                                <input
-                                    type="checkbox"
-                                    checked={showAssetHeatmap}
-                                    onChange={e => setShowAssetHeatmap(e.target.checked)}
-                                />
-                                <span className={styles.toggleSlider}></span>
-                            </label>
-                            <span className={styles.checkboxLabel}>
-                                {showAssetHeatmap ? 'Visible' : 'Hidden'}
-                            </span>
-                        </div>
-                    </div>
-                    <div className={styles.settingsGroup}>
-                        <label className={styles.settingsLabel}>
-                            Assets follow General Diagram
-                        </label>
-                        <div className={styles.checkboxWrapper}>
-                            <label className={styles.toggleSwitch}>
-                                <input
-                                    type="checkbox"
-                                    checked={assetsFollowGeneral}
-                                    onChange={e => setAssetsFollowGeneral(e.target.checked)}
-                                />
-                                <span className={styles.toggleSlider}></span>
-                            </label>
-                            <span className={styles.checkboxLabel}>
-                                {assetsFollowGeneral ? 'ON' : 'OFF'}
-                            </span>
-                        </div>
-                    </div>
+                </div>
+                <h3 className={styles.groupTitle}>Asset display</h3>
+                <div className={styles.settingsRow}>
+                    <DisplaySwitch
+                        label="Show asset heatmap"
+                        description="Show monthly returns on each asset’s detail page."
+                        checked={showAssetHeatmap}
+                        onChange={setShowAssetHeatmap}
+                    />
+                    <DisplaySwitch
+                        label="Use Dashboard range for asset returns"
+                        description="When off, both asset cards and the table show lifetime results."
+                        checked={assetsFollowGeneral}
+                        onChange={setAssetsFollowGeneral}
+                    />
                 </div>
             </div>
         </section>
+    );
+}
+
+function DisplaySwitch({
+    label,
+    description,
+    checked,
+    onChange,
+}: {
+    label: string;
+    description: string;
+    checked: boolean;
+    onChange: (value: boolean) => void;
+}) {
+    return (
+        <label className={styles.settingsGroup}>
+            <span className={styles.checkboxWrapper}>
+                <span className={styles.toggleSwitch}>
+                    <input
+                        type="checkbox"
+                        role="switch"
+                        aria-label={label}
+                        checked={checked}
+                        onChange={e => onChange(e.target.checked)}
+                    />
+                    <span className={styles.toggleSlider} />
+                </span>
+                {label}
+            </span>
+            <span className={styles.hint}>{description}</span>
+        </label>
     );
 }

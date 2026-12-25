@@ -113,3 +113,29 @@ export const formatMonthAbbr = (month: string): string => {
     const m = parseInt(month.substring(5, 7), 10) - 1;
     return MONTH_ABBRS[m] ?? month;
 };
+/** Preserve direction when a non-zero measurement rounds below the display precision. */
+export function signedValue(value: number, digits: number) {
+    const sign = value < 0 ? '-' : value > 0 ? '+' : '';
+    const magnitude = Math.abs(value);
+    if (digits === 1 && magnitude > 0 && magnitude < 0.1) digits = 2;
+    const minimum = 10 ** -digits;
+    return (
+        sign +
+        (magnitude > 0 && Number(magnitude.toFixed(digits)) === 0
+            ? '<' + minimum.toFixed(digits)
+            : magnitude.toFixed(digits))
+    );
+}
+
+export function formatCellChange(
+    cell: import('./types').HeatmapCell,
+    mode: import('./types').ViewMode,
+    hidden: boolean
+) {
+    if (!cell.hasData) return '—';
+    if (cell.isInception) return 'START';
+    if (mode === 'percent') return signedValue(cell.changePercent, 1) + '%';
+    if (hidden) return '••••';
+    if (Math.abs(cell.change) >= 1000) return signedValue(cell.change / 1000, 2) + 'k';
+    return signedValue(cell.change, Number.isInteger(cell.change) ? 0 : 2);
+}

@@ -1,3 +1,6 @@
+import { chartDate } from '../utils/dateUtils';
+import { cx } from '../utils/cx';
+import styles from './SnapshotHistory.module.css';
 import type { ValueEntry } from '../types';
 import type { EnhancedSnapshot } from '../hooks/useSnapshotHistory';
 import type { SnapshotSortColumn, SortDirection } from '../utils/snapshotSort';
@@ -7,6 +10,7 @@ interface AssetHistoryTableProps {
     history: EnhancedSnapshot[];
     isHidden: boolean;
     formatAmount: (value: number) => string;
+    signedAmount: (value: number) => string;
     sortBy: SnapshotSortColumn;
     sortDir: SortDirection;
     onSort: (column: SnapshotSortColumn) => void;
@@ -23,7 +27,7 @@ const COLUMNS: ColumnDef[] = [
     { key: 'date', label: 'Date' },
     { key: 'value', label: 'Value' },
     { key: 'invested', label: 'Invested' },
-    { key: 'periodGL', label: 'Period G/L' },
+    { key: 'periodGL', label: 'Period Gain/Loss' },
     { key: 'ytd', label: 'YTD' },
     { key: 'cumulative', label: 'Cumulative' },
 ];
@@ -37,6 +41,7 @@ export default function AssetHistoryTable({
     history,
     isHidden,
     formatAmount,
+    signedAmount,
     sortBy,
     sortDir,
     onSort,
@@ -45,7 +50,7 @@ export default function AssetHistoryTable({
 }: AssetHistoryTableProps) {
     return (
         <div className="asset-table-wrap history-table-wrap desktop-only">
-            <table className="asset-table">
+            <table className={cx('asset-table', styles.table)}>
                 <thead>
                     <tr>
                         {COLUMNS.map(col => {
@@ -90,13 +95,9 @@ export default function AssetHistoryTable({
                             >
                                 <td>
                                     <div style={{ fontWeight: 500 }}>
-                                        {new Date(entry.date).toLocaleDateString('en-US', {
-                                            month: 'short',
-                                            day: 'numeric',
-                                            year: 'numeric',
-                                        })}
+                                        {chartDate.format(new Date(entry.date))}
                                     </div>
-                                    {entry.notes && (
+                                    {!isHidden && entry.notes && (
                                         <div
                                             style={{
                                                 fontSize: '12px',
@@ -119,15 +120,11 @@ export default function AssetHistoryTable({
                                             entry.investmentChange !== 0 && (
                                                 <span
                                                     style={{
-                                                        fontSize: '11px',
-                                                        color:
-                                                            entry.investmentChange > 0
-                                                                ? 'var(--accent-primary)'
-                                                                : 'var(--text-muted)',
+                                                        fontSize: '12px',
+                                                        color: 'var(--text-flow)',
                                                     }}
                                                 >
-                                                    {entry.investmentChange > 0 ? '+' : '-'}
-                                                    {formatAmount(Math.abs(entry.investmentChange))}
+                                                    {signedAmount(entry.investmentChange)}
                                                 </span>
                                             )}
                                     </div>
@@ -140,17 +137,16 @@ export default function AssetHistoryTable({
                                             }
                                             style={{ fontWeight: 600, fontSize: '14px' }}
                                         >
-                                            {entry.periodGLPercent >= 0 ? '+' : ''}
+                                            {entry.periodGLPercent > 0 ? '+' : ''}
                                             {entry.periodGLPercent.toFixed(2)}%
                                         </span>
                                         <span
-                                            style={{ fontSize: '11px', opacity: 0.8 }}
+                                            style={{ fontSize: '12px' }}
                                             className={
                                                 entry.periodGL >= 0 ? 'text-green' : 'text-red'
                                             }
                                         >
-                                            {entry.periodGL >= 0 ? '+' : ''}
-                                            {formatAmount(entry.periodGL)}
+                                            {signedAmount(entry.periodGL)}
                                         </span>
                                     </div>
                                 </td>
@@ -162,15 +158,14 @@ export default function AssetHistoryTable({
                                             }
                                             style={{ fontWeight: 600, fontSize: '14px' }}
                                         >
-                                            {entry.ytdROI >= 0 ? '+' : ''}
+                                            {entry.ytdROI > 0 ? '+' : ''}
                                             {entry.ytdROI.toFixed(2)}%
                                         </span>
                                         <span
-                                            style={{ fontSize: '11px', opacity: 0.8 }}
+                                            style={{ fontSize: '12px' }}
                                             className={entry.ytdGL >= 0 ? 'text-green' : 'text-red'}
                                         >
-                                            {entry.ytdGL >= 0 ? '+' : ''}
-                                            {formatAmount(entry.ytdGL)}
+                                            {signedAmount(entry.ytdGL)}
                                         </span>
                                     </div>
                                 </td>
@@ -180,15 +175,14 @@ export default function AssetHistoryTable({
                                             className={entry.roi >= 0 ? 'text-green' : 'text-red'}
                                             style={{ fontWeight: 600, fontSize: '14px' }}
                                         >
-                                            {entry.roi >= 0 ? '+' : ''}
+                                            {entry.roi > 0 ? '+' : ''}
                                             {entry.roi.toFixed(2)}%
                                         </span>
                                         <span
-                                            style={{ fontSize: '11px', opacity: 0.8 }}
+                                            style={{ fontSize: '12px' }}
                                             className={entry.cumGL >= 0 ? 'text-green' : 'text-red'}
                                         >
-                                            {entry.cumGL >= 0 ? '+' : ''}
-                                            {formatAmount(entry.cumGL)}
+                                            {signedAmount(entry.cumGL)}
                                         </span>
                                     </div>
                                 </td>

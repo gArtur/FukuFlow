@@ -1,0 +1,109 @@
+.range {
+    margin-bottom: 12px;
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 246px), 1fr));
+    gap: 16px;
+}
+.card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+.card .icon {
+    background: var(--bg-primary);
+    flex-shrink: 0;
+}
+.name {
+    background: none;
+    border: none;
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+.card .meta {
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+}
+.card .body {
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.card .sparkline {
+    width: 36%;
+    height: 44px;
+}
+.card .valueSection {
+    overflow-wrap: anywhere;
+}
+.card .gain {
+    font-size: 13px;
+}
+.table tbody td:first-child {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+    .header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+    }
+    .header .actions {
+        justify-content: space-between;
+        align-items: center;
+    }
+    .grid {
+        gap: 12px;
+    }
+    .table tbody td,
+    .table thead th {
+        padding: 8px 4px;
+        font-size: 12px;
+    }
+    .table .name {
+        font-size: 13px;
+    }
+}
+@media (pointer: coarse) {
+    .card .snapshot,
+    .table .snapshot {
+        min-width: 44px;
+        min-height: 44px;
+    }
+}
+
+.copy {
+    font: inherit;
+    letter-spacing: inherit;
+    text-align: inherit;
+    color: inherit;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    padding: 0;
+}
+.copy:disabled {
+    cursor: default;
+}
+.copy:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 2px;
+}
+.copyStatus:not(:empty) {
+    display: block;
+    color: var(--text-secondary);
+    font-size: 12px;
+    letter-spacing: normal;
+}

@@ -1,5 +1,5 @@
 :root {
-    --tooltip-body: var(--accent-green);
+    --tooltip-body: var(--text-gain);
     --tooltip-bg: #1a1a22;
     --tooltip-text: #fff;
     --tooltip-border: rgba(255, 255, 255, 0.1);
@@ -28,7 +28,16 @@
     /* Text colors */
     --text-primary: #ffffff;
     --text-secondary: #9ca3af;
-    --text-muted: #6b7280;
+    --text-muted: #9298a5;
+
+    /* Text is drawn over cards, selection tints and badges. Keep chart fills independent. */
+    --text-gain: var(--accent-green);
+    --text-loss: #ff8585;
+    --text-on-low-loss: #fff;
+    --text-gold: var(--accent-primary);
+    --text-warning: var(--accent-amber);
+    --text-flow: #74aaff;
+    --selection-tint: 10%;
 
     /* Gradients */
     --gradient-primary: linear-gradient(135deg, #c9a227 0%, #e8c547 100%);

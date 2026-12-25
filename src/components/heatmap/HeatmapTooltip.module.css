@@ -1,0 +1,16 @@
+.header {
+    flex-wrap: wrap;
+}
+.category {
+    flex-shrink: 0;
+    max-width: 100%;
+}
+.tooltip {
+    overflow-wrap: anywhere;
+}
+.tooltip.floating {
+    width: 280px;
+    max-height: 45vh;
+    overflow: auto;
+    animation: none;
+}

@@ -7,6 +7,7 @@ import { useSettings } from '../contexts/SettingsContext';
 import { PortfolioPerformanceProvider } from '../contexts/PortfolioPerformanceContext';
 import SnapshotHistory from './SnapshotHistory';
 import AssetHero from './AssetHero';
+import styles from './AssetHero.module.css';
 
 interface AssetDetailProps {
     asset: Asset;
@@ -54,8 +55,8 @@ export default function AssetDetail({
                 onDeleteClick={() => setShowDeleteConfirm(true)}
             />
 
-            {/* Main Chart */}
-            <div className="mb-8">
+            <section className="mb-8" aria-label="Selected period">
+                <h2 className={styles.heading}>Selected period</h2>
                 <PortfolioPerformanceProvider
                     assets={chartAssets}
                     window={{
@@ -74,7 +75,7 @@ export default function AssetDetail({
                         setCustomEndDate={setCustomEndDate}
                     />
                 </PortfolioPerformanceProvider>
-            </div>
+            </section>
 
             {/* Monthly Returns Heatmap */}
             {showAssetHeatmap && (

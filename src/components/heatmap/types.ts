@@ -25,6 +25,8 @@ export interface HeatmapRow {
 }
 
 export interface TooltipData {
+    rowId?: string;
+    missing?: boolean;
     x: number;
     y: number;
     assetName: string;

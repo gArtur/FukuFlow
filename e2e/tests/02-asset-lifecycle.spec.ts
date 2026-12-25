@@ -1,5 +1,12 @@
 import { test, expect } from '../fixtures/pages.fixture';
-import { seedPerson, deletePerson, getToken } from '../helpers/seed';
+import {
+    seedPerson,
+    deletePerson,
+    getToken,
+    seedAsset,
+    seedSnapshot,
+    deleteAsset,
+} from '../helpers/seed';
 
 function slugify(text: string): string {
     return text
@@ -86,4 +93,51 @@ test.describe('02 - Asset lifecycle', () => {
         await expect(assetDetail.page).toHaveURL('/');
         await dashboard.expectNoAssetCard(ASSET_NAME);
     });
+});
+
+test('the latest position remains separate from the selected period and hidden in Privacy', async ({
+    dashboard,
+    request,
+}) => {
+    const id = await seedAsset(request, token, { ownerId: personId, name: 'Horizon' });
+    try {
+        await seedSnapshot(request, token, id, {
+            date: '2025-01-31',
+            value: 110,
+            investmentChange: 100,
+        });
+        await seedSnapshot(request, token, id, { date: '2025-02-28', value: 122 });
+        await seedSnapshot(request, token, id, {
+            date: '2025-03-31',
+            value: 90,
+            investmentChange: -15,
+        });
+        const { page } = dashboard;
+        await dashboard.goto();
+        await dashboard.clickAssetCard('Horizon');
+        const latest = page.getByRole('region', { name: 'Latest position' });
+        await expect(latest).toContainText('Total Worth$90');
+        await expect(latest).toContainText('Invested Capital$85');
+        await expect(latest).toContainText('Lifetime Gain/Loss+$5');
+        const chart = page.getByTestId('total-worth-chart');
+        await chart.getByRole('button', { name: 'MAX' }).click();
+        await chart.getByRole('button', { name: 'Custom' }).click();
+        await chart.getByLabel('From', { exact: true }).fill('2025-02-01');
+        await chart.getByLabel('To', { exact: true }).fill('2025-02-28');
+        await expect(chart).toContainText('Gain/Loss+$12');
+        const plot = chart.getByRole('img');
+        await expect(plot).toHaveAccessibleName(/Lifetime Gain\/Loss: \+\$22/);
+        await chart.getByRole('button', { name: 'Performance' }).click();
+        await expect(plot).toHaveAccessibleName(/Period Gain\/Loss: \+\$12/);
+        await expect(latest).toContainText('Lifetime Gain/Loss+$5');
+        await page.setViewportSize({ width: 320, height: 820 });
+        await expect(page.getByRole('button', { name: 'Edit', exact: true })).toBeVisible();
+        await page.getByTitle('Hide amounts').click();
+        await expect(latest).not.toContainText('$');
+        await expect(plot).not.toHaveAccessibleName(/\$/);
+        await expect(page.getByTestId('asset-edit-btn')).toBeDisabled();
+        await expect(page.getByTestId('asset-delete-btn')).toBeDisabled();
+    } finally {
+        await deleteAsset(request, token, id);
+    }
 });

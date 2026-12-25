@@ -1,0 +1,111 @@
+.bar,
+.size {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.bar {
+    margin-bottom: 12px;
+}
+.bar > div:first-child {
+    margin-right: auto;
+}
+.size {
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+.size select {
+    border: 1px solid var(--border-color-light);
+    border-radius: 8px;
+    background: var(--bg-card);
+    color: var(--text-primary);
+    padding: 7px;
+}
+.table tbody td:not(:first-child),
+.table thead th:not(:first-child) {
+    text-align: right;
+}
+.table th:not(:first-child) button {
+    justify-content: flex-end;
+}
+.list {
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    background: var(--bg-card);
+}
+.item + .item {
+    border-top: 1px solid var(--border-color);
+}
+.toggle {
+    padding: 10px 12px;
+    width: 100%;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) 14px;
+    gap: 8px;
+    align-items: center;
+    background: transparent;
+    color: var(--text-primary);
+    font-size: 13px;
+    border: none;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+.toggle > span:first-child {
+    text-align: left;
+    font-weight: 500;
+}
+.toggle > span:nth-child(2) {
+    text-align: right;
+}
+.toggle strong {
+    display: block;
+    font-size: 15px;
+    margin-bottom: 3px;
+}
+.item small {
+    font-size: 12px;
+}
+.toggle:hover,
+.toggle[aria-expanded='true'] {
+    background: var(--bg-card-hover);
+}
+.details {
+    padding: 8px 12px;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+.details dl {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    gap: 8px;
+    color: var(--text-secondary);
+}
+.details dd {
+    text-align: right;
+    font-weight: 500;
+}
+.details .rowActions {
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 8px;
+}
+.details button {
+    width: 44px;
+    height: 44px;
+}
+@media (max-width: 640px) {
+    .bar > div:last-child {
+        width: 100%;
+    }
+    .size {
+        font-size: 12px;
+        gap: 4px;
+    }
+    .bar {
+        gap: 6px;
+    }
+    .bar button {
+        min-height: 40px;
+    }
+}

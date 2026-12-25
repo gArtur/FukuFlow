@@ -3,3 +3,112 @@
     border-color: var(--filter-active-border);
     background: var(--filter-active-bg);
 }
+
+[data-theme='high-contrast'] .navigation button[aria-current='page'] {
+    color: var(--tab-active-text);
+    background: var(--tab-active-bg);
+}
+
+.brand {
+    background: none;
+    cursor: pointer;
+    border: none;
+}
+.navigation {
+    display: flex;
+    gap: 8px;
+}
+.navigation button {
+    width: auto;
+    min-width: 36px;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+}
+@media (min-width: 769px) {
+    .navigation button:has(span) {
+        padding-inline: 12px;
+    }
+}
+@media (max-width: 768px) {
+    .navigation span {
+        display: none;
+    }
+}
+.bar button {
+    font-family: inherit;
+}
+.bar button:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 2px;
+}
+.snapshot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 8px 16px;
+    border: none;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    color: var(--text-on-primary);
+    font-weight: 600;
+    background: var(--gradient-primary);
+    font-size: 14px;
+    min-height: 36px;
+}
+.snapshot:enabled:hover {
+    box-shadow: 0 3px 10px var(--accent-primary-glow);
+}
+.snapshot:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+@media (max-width: 1023px) {
+    .snapshot:not(.compactSnapshot) {
+        display: none;
+    }
+    header.bar {
+        padding: 12px 16px;
+    }
+    .bar .actions,
+    .navigation {
+        gap: 6px;
+    }
+    .actions button {
+        min-width: 44px;
+        min-height: 44px;
+    }
+}
+@media (max-width: 580px) {
+    .bar .content {
+        flex-wrap: nowrap;
+        gap: 4px;
+    }
+    .bar.withSnapshot .brand span {
+        display: none;
+    }
+    .actions .compactSnapshot {
+        padding-inline: 10px;
+        font-size: 13px;
+    }
+    .verb {
+        display: none;
+    }
+}
+@media (max-width: 380px) {
+    header.bar {
+        padding-inline: 8px;
+    }
+    .bar .actions,
+    .navigation {
+        gap: 3px;
+    }
+    .actions .compactSnapshot {
+        padding-inline: 6px;
+    }
+    .brand img {
+        width: 28px;
+        height: 28px;
+    }
+}

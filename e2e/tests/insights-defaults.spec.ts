@@ -12,8 +12,9 @@ test('report preferences change only on save or reset', async ({ authedPage: pag
         await button('Preference owner').click();
         for (const name of ['Quarter', 'Waterfall', 'Compare', '%']) await button(name).click();
         await select('Metric').selectOption('net');
-        await button('6').click();
-        for (const name of ['Pair', 'Table', 'Report settings']) await button(name).click();
+        await button('6 quarters').click();
+        for (const name of ['Flows + Gain/Loss', 'Table', 'Report settings'])
+            await button(name).click();
         await select('Opening period').selectOption('0');
         await select('Insight limit').selectOption('1');
         await button('Save as default').click();
@@ -24,10 +25,10 @@ test('report preferences change only on save or reset', async ({ authedPage: pag
         await pressed('All');
         await button('Preference owner').click();
         for (const name of ['Quarter', 'Waterfall', 'Compare', '%', 'Table']) await pressed(name);
-        await pressed('6');
+        await pressed('6 quarters');
         await button('Chart').click();
-        await pressed('Pair');
-        await button('Single').click();
+        await pressed('Flows + Gain/Loss');
+        await button('One metric').click();
         await expect(select('Metric')).toHaveValue('net');
         await button('Report settings').click();
         await expect(select('Opening period')).toHaveValue('0');
@@ -37,9 +38,9 @@ test('report preferences change only on save or reset', async ({ authedPage: pag
         await expect(page.getByText('Defaults restored.')).toBeVisible();
         await page.reload();
         await pressed('All');
-        for (const name of ['Month', 'Summary', 'Chart', 'Single']) await pressed(name);
+        for (const name of ['Month', 'Summary', 'Chart', 'One metric']) await pressed(name);
         await expect(select('Metric')).toHaveValue('result');
-        await pressed('12');
+        await pressed('12 months');
         await expect(button('Compare')).toHaveAttribute('aria-pressed', 'false');
         await expect(button('%')).toHaveAttribute('aria-pressed', 'false');
         await button('Report settings').click();

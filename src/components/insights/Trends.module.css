@@ -2,6 +2,7 @@
     position: relative;
     display: flex;
     overflow-x: auto;
+    scroll-snap-type: x mandatory;
 }
 .plot button {
     background: none;
@@ -11,7 +12,9 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    flex: 1 0 44px;
+    flex: 1 0 calc(100% / var(--period-count, 6));
+    scroll-snap-align: start;
+    min-width: 0;
     padding: 0 0 6px;
     font: inherit;
     font-size: 0.75rem;
@@ -23,12 +26,12 @@
     color: var(--text-primary);
 }
 .plot button:focus-visible {
-    outline: 2px solid var(--accent-primary);
+    outline: 2px solid var(--text-primary);
     outline-offset: -2px;
 }
 .plot button[aria-pressed='true'] {
     background: var(--insights-selected-bg);
-    border-bottom-color: var(--accent-primary);
+    border-bottom: 2px solid var(--text-gold);
     color: var(--text-primary);
     font-weight: 600;
 }
@@ -65,14 +68,13 @@
     background: var(--accent-green);
 }
 .loss {
-    background: var(--accent-red);
+    background: var(--text-loss);
 }
 .flow {
     background: var(--flow-color);
 }
 @media (max-width: 600px) {
     .plot button {
-        flex-basis: calc(100% / 6);
         text-align: center;
         min-width: 0;
         overflow-wrap: anywhere;
@@ -99,10 +101,59 @@
 .tableWrap tbody tr {
     cursor: pointer;
 }
-.tableWrap tbody tr:hover,
-.tableWrap tr:has([aria-pressed='true']) {
-    background: var(--bg-secondary);
+.tableWrap tbody tr:hover {
+    background: var(--bg-card-hover);
 }
+.tableWrap tbody tr[aria-current='true'] {
+    background: var(--insights-selected-bg);
+}
+.tableWrap tbody tr.year-start > * {
+    border-top: 2px solid var(--text-muted);
+}
+.tableWrap tbody th:first-child {
+    background: inherit;
+}
+.ranges > div {
+    flex-wrap: wrap;
+}
+.window {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 12px;
+    color: var(--text-secondary);
+    font-size: 13px;
+    text-align: center;
+}
+.window button {
+    min-width: 36px;
+}
+.window button:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+@media (pointer: coarse) {
+    .window button {
+        min-width: 44px;
+        min-height: 44px;
+    }
+}
+@media (max-width: 480px) {
+    .ranges {
+        margin-inline: 0;
+        width: 100%;
+    }
+    .ranges > div {
+        justify-content: space-between;
+    }
+    .ranges button {
+        flex-grow: 1;
+        font-size: 12px;
+        padding-inline: 5px;
+    }
+}
+
 .tableWrap th,
 .tableWrap td {
     padding: 10px 6px;
@@ -136,7 +187,7 @@
     cursor: pointer;
 }
 .tableWrap button[aria-pressed='true'] {
-    color: var(--accent-primary);
+    color: var(--text-gold);
 }
 .legend {
     display: flex;
@@ -154,7 +205,7 @@
     background: var(--flow-color);
 }
 .legend span + span::before {
-    background: linear-gradient(90deg, var(--accent-green) 50%, var(--accent-red) 50%);
+    background: linear-gradient(90deg, var(--accent-green) 50%, var(--text-loss) 50%);
 }
 .heat {
     display: grid;
@@ -171,10 +222,17 @@
     border: 1px solid var(--border-color);
     background: var(--bg-secondary);
 }
-.heat button:hover,
+.heat button:hover {
+    border-color: var(--text-secondary);
+}
+.heat button:focus-visible,
+.tableWrap button:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 1px;
+}
 .heat button[aria-pressed='true'] {
-    border-color: var(--accent-primary);
-    box-shadow: inset 0 0 0 1px var(--accent-primary);
+    border-color: var(--text-gold);
+    box-shadow: inset 0 0 0 1px var(--text-gold);
 }
 .heat strong {
     display: block;
@@ -184,7 +242,7 @@
     background: color-mix(in srgb, var(--accent-green) 14%, var(--bg-card));
 }
 .heat .down {
-    background: color-mix(in srgb, var(--accent-red) 14%, var(--bg-card));
+    background: color-mix(in srgb, var(--text-loss) 14%, var(--bg-card));
 }
 
 .chart {
@@ -197,7 +255,7 @@
 .axis {
     position: relative;
     height: 185px;
-    font-size: 11px;
+    font-size: 12px;
     color: var(--text-secondary);
     display: grid;
 }
@@ -279,7 +337,7 @@
         display: inline-block;
         width: 24px;
         min-height: 32px;
-        color: var(--accent-primary);
+        color: var(--text-gold);
     }
     .tableWrap table {
         font-size: 12px;
@@ -296,12 +354,16 @@
         max-width: calc(100% - 24px);
         vertical-align: middle;
     }
-    .plot button {
-        font-size: 11px;
-    }
 }
 @media (max-width: 360px) {
     .plot button > span:last-child {
         max-width: 26px;
     }
+}
+
+.portfolio {
+    margin-right: auto;
+    padding-block: 6px;
+    font-weight: 500;
+    text-underline-offset: 3px;
 }

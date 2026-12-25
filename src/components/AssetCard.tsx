@@ -1,3 +1,5 @@
+import styles from './MyMovers.module.css';
+import { lossColor } from './chartTooltip';
 import { cx } from '../utils/cx';
 import { useState } from 'react';
 import { Line } from 'react-chartjs-2';
@@ -28,7 +30,18 @@ export default function AssetCard({ asset, persons, onCardClick, onAddSnapshot }
     const { formatAmount, isHidden } = usePrivacy();
     const { categories, theme } = useSettings();
     const { getAssetGain } = usePortfolioPerformanceContext();
-    const [copied, setCopied] = useState(false);
+    const [copyStatus, setCopyStatus] = useState('');
+    async function copyValue(event: React.MouseEvent) {
+        event.stopPropagation();
+        if (isHidden) return;
+        try {
+            await navigator.clipboard.writeText(asset.currentValue.toString());
+            setCopyStatus('Copied!');
+        } catch {
+            setCopyStatus('Copy failed');
+        }
+        setTimeout(() => setCopyStatus(''), 2000);
+    }
 
     const {
         gain,
@@ -48,7 +61,7 @@ export default function AssetCard({ asset, persons, onCardClick, onAddSnapshot }
 
     // In High Contrast, use Cyan for everything. In normal modes, use Green/Red.
     const positiveColor = isHighContrast ? '#00FFFF' : isLight ? '#10B981' : '#00D9A5';
-    const negativeColor = isHighContrast ? '#00FFFF' : isLight ? '#EF4444' : '#FF6B6B';
+    const negativeColor = isHighContrast ? '#00FFFF' : lossColor();
 
     const sparklineData = {
         labels: historyToUse.map((_, i) => i.toString()),
@@ -69,30 +82,8 @@ export default function AssetCard({ asset, persons, onCardClick, onAddSnapshot }
                     );
                     const color = isPositive ? positiveColor : negativeColor;
 
-                    // Convert hex to rgba for gradient
-                    const hexToRgb = (hex: string) => {
-                        const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-                        return result
-                            ? `${parseInt(result[1], 16)}, ${parseInt(result[2], 16)}, ${parseInt(result[3], 16)}`
-                            : null;
-                    };
-
-                    const rgb = hexToRgb(color);
-
-                    if (rgb) {
-                        gradient.addColorStop(0, `rgba(${rgb}, ${isHighContrast ? 0.6 : 0.3})`); // Stronger fill in HC
-                        gradient.addColorStop(1, `rgba(${rgb}, 0)`);
-                    } else {
-                        gradient.addColorStop(
-                            0,
-                            isPositive ? 'rgba(0, 217, 165, 0.3)' : 'rgba(255, 107, 107, 0.3)'
-                        );
-                        gradient.addColorStop(
-                            1,
-                            isPositive ? 'rgba(0, 217, 165, 0)' : 'rgba(255, 107, 107, 0)'
-                        );
-                    }
-
+                    gradient.addColorStop(0, color + (isHighContrast ? '99' : '4d'));
+                    gradient.addColorStop(1, color + '00');
                     return gradient;
                 },
                 borderWidth: isHighContrast ? 2.5 : 1.5,
@@ -123,31 +114,27 @@ export default function AssetCard({ asset, persons, onCardClick, onAddSnapshot }
 
     return (
         <div
-            className="mover-card clickable"
+            className={cx('mover-card clickable', styles.card)}
             onClick={() => onCardClick(asset)}
             data-testid="asset-card"
             data-asset-name={asset.name}
         >
             <div className="mover-header">
-                <div
-                    className="mover-icon"
-                    style={{
-                        background: isPositive
-                            ? 'var(--accent-green-glow)'
-                            : 'var(--accent-red-glow)',
-                    }}
-                >
+                <div className={cx('mover-icon', styles.icon)} aria-hidden="true">
                     {asset.name.charAt(0)}
                 </div>
                 <div className="mover-info">
-                    <div className="mover-name">{asset.name}</div>
-                    <div className="mover-meta">
+                    <button type="button" className={styles.name} aria-label={'Open ' + asset.name}>
+                        {asset.name}
+                    </button>
+                    <div className={cx('mover-meta', styles.meta)}>
                         <span>{categoryLabel}</span>
                         <PersonBadge name={ownerName} className="mover-owner" />
                     </div>
                 </div>
                 <button
-                    className="snapshot-btn"
+                    className={cx('snapshot-btn', styles.snapshot)}
+                    aria-label={'Add snapshot for ' + asset.name}
                     onClick={!isHidden ? handleAddSnapshot : undefined}
                     title={isHidden ? 'Disabled in Private Mode' : 'Add Snapshot'}
                     disabled={isHidden}
@@ -156,64 +143,39 @@ export default function AssetCard({ asset, persons, onCardClick, onAddSnapshot }
                 </button>
             </div>
 
-            <div className="mover-body">
-                <div className="mover-value-section">
+            <div className={cx('mover-body', styles.body)}>
+                <div className={cx('mover-value-section', styles.valueSection)}>
                     <div className="mover-value">
-                        <span
-                            onClick={
-                                !isHidden
-                                    ? e => {
-                                          e.stopPropagation();
-                                          navigator.clipboard.writeText(
-                                              asset.currentValue.toString()
-                                          );
-                                          setCopied(true);
-                                          setTimeout(() => setCopied(false), 2000);
-                                      }
-                                    : undefined
+                        <button
+                            type="button"
+                            className={styles.copy}
+                            aria-label={
+                                'Copy value for ' +
+                                asset.name +
+                                ': ' +
+                                formatAmount(asset.currentValue)
                             }
-                            title={isHidden ? '' : 'Click to copy value'}
-                            style={
-                                !isHidden
-                                    ? {
-                                          cursor: 'pointer',
-                                          position: 'relative',
-                                          display: 'inline-block',
-                                      }
-                                    : {}
-                            }
+                            title={isHidden ? 'Disabled in Private Mode' : 'Copy value'}
+                            onClick={copyValue}
+                            disabled={isHidden}
                         >
                             {formatAmount(asset.currentValue)}
-                            {copied && (
-                                <span
-                                    style={{
-                                        position: 'absolute',
-                                        left: '50%',
-                                        bottom: '100%',
-                                        transform: 'translateX(-50%)',
-                                        marginBottom: '4px',
-                                        fontSize: '11px',
-                                        fontWeight: 500,
-                                        color: '#ffffff',
-                                        backgroundColor: '#10B981',
-                                        padding: '2px 6px',
-                                        borderRadius: '4px',
-                                        pointerEvents: 'none',
-                                        whiteSpace: 'nowrap',
-                                        zIndex: 10,
-                                        boxShadow: '0 2px 4px rgba(0,0,0,0.2)',
-                                    }}
-                                >
-                                    Copied!
-                                </span>
-                            )}
+                        </button>
+                        <span role="status" className={styles.copyStatus}>
+                            {!isHidden && copyStatus}
                         </span>
                     </div>
                     {gain === null ? (
-                        <div className="mover-gain">—</div>
+                        <div className={cx('mover-gain', styles.gain)}>—</div>
                     ) : (
-                        <div className={cx('mover-gain', isPositive ? 'positive' : 'negative')}>
-                            {isPositive ? '+' : ''}
+                        <div
+                            className={cx(
+                                'mover-gain',
+                                styles.gain,
+                                isPositive ? 'positive' : 'negative'
+                            )}
+                        >
+                            {!isHidden && gain > 0 ? '+' : ''}
                             {formatAmount(gain)}
                             <span className="mover-percent">
                                 {isPositive ? '+' : ''}
@@ -222,7 +184,7 @@ export default function AssetCard({ asset, persons, onCardClick, onAddSnapshot }
                         </div>
                     )}
                 </div>
-                <div className="mover-sparkline">
+                <div className={cx('mover-sparkline', styles.sparkline)}>
                     <Line data={sparklineData} options={sparklineOptions} />
                 </div>
             </div>

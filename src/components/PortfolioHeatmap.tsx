@@ -1,3 +1,8 @@
+import { cx } from '../utils/cx';
+import styles from './PortfolioHeatmap.module.css';
+import { formatFullMonthYear } from '../utils/dateUtils';
+import { formatCellChange, signedValue } from './heatmap/heatmapUtils';
+import { formatCurrency } from '../utils';
 import FamilyFilter from './FamilyFilter';
 import { useState, useMemo, useCallback, useRef, useLayoutEffect, Fragment } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -16,7 +21,6 @@ import {
 import HeatmapTooltip from './heatmap/HeatmapTooltip';
 import HeatmapStats from './heatmap/HeatmapStats';
 import HeatmapMobileCard from './heatmap/HeatmapMobileCard';
-import HeatmapCardDetail from './heatmap/HeatmapCardDetail';
 import PersonBadge from './PersonBadge';
 import type {
     HeatmapCell,
@@ -46,12 +50,12 @@ export default function PortfolioHeatmap({
     const isMobile = useIsMobile();
     const isTouchDevice = useIsTouchDevice();
     const [viewMode, setViewMode] = useState<ViewMode>('percent');
-    const [tooltip, setTooltip] = useState<TooltipData | null>(null);
+    const [tooltip, setTooltip] = useState<(TooltipData & { touch: boolean }) | null>(null);
     const [sortDirection, setSortDirection] = useState<SortDirection>(null);
     // mobileGridToggled tracks the user's toggle; showMobileGrid derives from it + isMobile
+    const [custom, setCustom] = useState(false);
     const [mobileGridToggled, setMobileGridToggled] = useState(false);
     const showMobileGrid = isMobile && mobileGridToggled;
-    const [selectedCardRow, setSelectedCardRow] = useState<HeatmapRow | null>(null);
     const gridRef = useRef<HTMLDivElement>(null);
 
     const [localOwner, setLocalOwner] = useState<string>();
@@ -153,86 +157,87 @@ export default function PortfolioHeatmap({
 
     // ── Tooltip helpers ──────────────────────────────────────────────────────
 
-    const buildTooltip = (
-        event: React.MouseEvent,
-        row: HeatmapRow,
-        cell: HeatmapCell
-    ): TooltipData => {
-        const rect = event.currentTarget.getBoundingClientRect();
-        return {
+    function inspect(target: HTMLElement, row: HeatmapRow, cell: HeatmapCell, touch = false) {
+        const rect = target.getBoundingClientRect();
+        setTooltip({
+            ...cell,
+            touch,
             x: rect.left + rect.width / 2,
             y: rect.top - 10,
+            rowId: row.id,
             assetName: row.name,
-            month: cell.month,
-            value: cell.value,
-            change: cell.change,
-            changePercent: cell.changePercent,
             category: row.category,
             owner: row.ownerName,
-            previousValue: cell.previousValue,
-        };
-    };
-
-    const buildTooltipFromCell = (row: HeatmapRow, cell: HeatmapCell): TooltipData => ({
-        x: 0,
-        y: 0,
-        assetName: row.name,
-        month: cell.month,
-        value: cell.value,
-        change: cell.change,
-        changePercent: cell.changePercent,
-        category: row.category,
-        owner: row.ownerName,
-        previousValue: cell.previousValue,
-    });
-
-    const handleCellHover = (event: React.MouseEvent, row: HeatmapRow, cell: HeatmapCell) => {
-        if (isTouchDevice) return; // Touch handled by tap
-        setTooltip(buildTooltip(event, row, cell));
-    };
-
-    const handleCellTap = (row: HeatmapRow, cell: HeatmapCell) => {
-        setTooltip(prev => {
-            // Toggle off if same cell tapped again
-            if (prev?.month === cell.month && prev?.assetName === row.name) return null;
-            return buildTooltipFromCell(row, cell);
+            missing: !cell.hasData,
         });
-    };
-
-    const handleCellLeave = () => setTooltip(null);
-
-    // ── Cell content renderer ────────────────────────────────────────────────
-
-    const renderCellContent = (cell: HeatmapCell) => {
-        if (!cell.exists) return null;
-        if (cell.isInception) return <span className="cell-inception-label">START</span>;
-
-        let changeDisplay: string;
-        if (viewMode === 'percent') {
-            changeDisplay =
-                cell.changePercent > 0
-                    ? `+${cell.changePercent.toFixed(1)}%`
-                    : `${cell.changePercent.toFixed(1)}%`;
-        } else {
-            if (isHidden) {
-                changeDisplay = '*****';
-            } else {
-                const sign = cell.change >= 0 ? '+' : '';
-                changeDisplay = `${sign}${(cell.change / 1000).toFixed(2)}k`;
-            }
-        }
-
+    }
+    function renderCell(row: HeatmapRow, cell: HeatmapCell) {
+        const text = formatCellChange(cell, viewMode, isHidden);
+        const label = cell.hasData ? text : cell.exists ? 'No Snapshot' : 'Not held';
+        const shade = !cell.exists
+            ? 'not-exists'
+            : !cell.hasData
+              ? styles.missing
+              : cell.isInception
+                ? 'inception'
+                : getColorClass(cell.changePercent);
         return (
-            <>
-                <span className="cell-change">{changeDisplay}</span>
-                <span className="cell-value">{formatCompactValue(cell.value, isHidden)}</span>
-            </>
+            <button
+                type="button"
+                className={cx('heatmap-cell', styles.cell, shade)}
+                disabled={!cell.exists}
+                aria-label={row.name + ' · ' + formatFullMonthYear(cell.month) + ' · ' + label}
+                data-column={tooltip?.month === cell.month}
+                data-current={tooltip?.month === cell.month && tooltip.rowId === row.id}
+                onPointerEnter={e => {
+                    if (e.pointerType === 'mouse') inspect(e.currentTarget, row, cell);
+                }}
+                onPointerLeave={e => {
+                    if (e.pointerType === 'mouse') setTooltip(null);
+                }}
+                onFocus={e => {
+                    if (!isTouchDevice || e.currentTarget.matches(':focus-visible'))
+                        inspect(e.currentTarget, row, cell);
+                }}
+                onBlur={() => setTooltip(null)}
+                onClick={e =>
+                    inspect(
+                        e.currentTarget,
+                        row,
+                        cell,
+                        'pointerType' in e.nativeEvent && e.nativeEvent.pointerType === 'touch'
+                    )
+                }
+                key={cell.month}
+                onKeyDown={e => {
+                    if (e.key === 'Escape') setTooltip(null);
+                }}
+            >
+                {showCardList && <span>{formatMonthLabel(cell.month)}</span>}
+                {cell.exists && <span className="cell-change">{text}</span>}
+                {cell.hasData && !cell.isInception && (
+                    <span className="cell-value">{formatCompactValue(cell.value, isHidden)}</span>
+                )}
+            </button>
         );
-    };
+    }
+    function total(row: HeatmapRow) {
+        if (!row.cells.some(c => c.hasData)) return '—';
+        if (viewMode === 'percent') return signedValue(row.totalChangePercent, 1) + '%';
+        if (isHidden) return '••••';
+        return (
+            (row.totalChange > 0 ? '+' : '') +
+            (Number.isInteger(row.totalChange)
+                ? formatAmount(row.totalChange)
+                : formatCurrency(row.totalChange, currency, 2))
+        );
+    }
 
     // ── Quick filter helpers ─────────────────────────────────────────────────
 
     const applyQuickFilter = (filter: QuickFilter) => {
+        setCustom(false);
+        setTooltip(null);
         if (filter === 'MAX') {
             // null = follow live min/max automatically
             setRangeStartOverride(null);
@@ -286,7 +291,10 @@ export default function PortfolioHeatmap({
                 selected={selectedPersonId}
                 onSelect={onOwner ?? setLocalOwner}
             />
-            <div className="chart-card heatmap-card" data-testid="heatmap-grid">
+            <div
+                className={cx('chart-card', 'heatmap-card', styles.panel)}
+                data-testid="heatmap-grid"
+            >
                 <div className="chart-header">
                     <div className="chart-header-left">
                         <h3 className="chart-title">Portfolio Heatmap</h3>
@@ -295,15 +303,17 @@ export default function PortfolioHeatmap({
                         </div>
                     </div>
                     <div className="chart-header-right">
-                        <div className="time-range-tabs">
+                        <div className={cx('time-range-tabs', styles.rangeTabs)}>
                             <button
-                                className={`time-tab ${viewMode === 'percent' ? 'active' : ''}`}
+                                className={cx('time-tab', viewMode === 'percent' && 'active')}
+                                aria-pressed={viewMode === 'percent'}
                                 onClick={() => setViewMode('percent')}
                             >
                                 % Change
                             </button>
                             <button
-                                className={`time-tab ${viewMode === 'value' ? 'active' : ''}`}
+                                className={cx('time-tab', viewMode === 'value' && 'active')}
+                                aria-pressed={viewMode === 'value'}
                                 onClick={() => setViewMode('value')}
                             >
                                 Value
@@ -314,93 +324,117 @@ export default function PortfolioHeatmap({
 
                 {/* Time Range Slider */}
                 <div className="heatmap-slider-section">
-                    <div className="slider-header">
+                    <div className={cx('slider-header', styles.sliderHeader)}>
                         <label className="slider-label">Time Range</label>
-                        <div className="time-range-tabs">
+                        <div className={cx('time-range-tabs', styles.rangeTabs)}>
                             {(['YTD', '1Y', '5Y', 'MAX'] as const).map(filter => (
                                 <button
                                     key={filter}
-                                    className={`time-tab ${activeQuickFilter === filter ? 'active' : ''}`}
+                                    aria-pressed={!custom && activeQuickFilter === filter}
+                                    className={cx(
+                                        'time-tab',
+                                        !custom && activeQuickFilter === filter && 'active'
+                                    )}
                                     onClick={() => applyQuickFilter(filter)}
                                 >
                                     {filter}
                                 </button>
                             ))}
+                            <button
+                                className={cx('time-tab', custom && 'active')}
+                                aria-pressed={custom}
+                                onClick={() => {
+                                    if (startIndex < 0) setRangeStartOverride(minMonth);
+                                    setCustom(true);
+                                }}
+                            >
+                                Custom
+                            </button>
                         </div>
                     </div>
-                    <div className="range-slider-container">
-                        <input
-                            type="range"
-                            min={0}
-                            max={allMonths.length - 1}
-                            value={startIndex}
-                            onChange={e => {
-                                const newStart = allMonths[parseInt(e.target.value)];
-                                if (newStart <= rangeEnd) setRangeStartOverride(newStart);
-                            }}
-                            className="range-slider range-slider-start"
-                        />
-                        <input
-                            type="range"
-                            min={0}
-                            max={allMonths.length - 1}
-                            value={endIndex}
-                            onChange={e => {
-                                const newEnd = allMonths[parseInt(e.target.value)];
-                                if (newEnd >= rangeStart) setRangeEndOverride(newEnd);
-                            }}
-                            className="range-slider range-slider-end"
-                        />
-                        <div
-                            className="range-slider-track"
-                            style={{
-                                left: `${(startIndex / (allMonths.length - 1)) * 100}%`,
-                                width: `${((endIndex - startIndex) / (allMonths.length - 1)) * 100}%`,
-                            }}
-                        />
-                    </div>
+                    {custom && (
+                        <div className={cx('range-slider-container', styles.rangeSlider)}>
+                            <input
+                                type="range"
+                                min={0}
+                                max={allMonths.length - 1}
+                                aria-label="First month"
+                                aria-valuetext={formatFullMonthYear(rangeStart)}
+                                value={startIndex}
+                                onChange={e => {
+                                    const newStart = allMonths[parseInt(e.target.value)];
+                                    if (newStart <= rangeEnd) setRangeStartOverride(newStart);
+                                }}
+                                className="range-slider range-slider-start"
+                            />
+                            <input
+                                type="range"
+                                min={0}
+                                max={allMonths.length - 1}
+                                aria-label="Last month"
+                                aria-valuetext={formatFullMonthYear(rangeEnd)}
+                                value={endIndex}
+                                onChange={e => {
+                                    const newEnd = allMonths[parseInt(e.target.value)];
+                                    if (newEnd >= rangeStart) setRangeEndOverride(newEnd);
+                                }}
+                                className="range-slider range-slider-end"
+                            />
+                            <div
+                                className="range-slider-track"
+                                style={{
+                                    left: `${(startIndex / Math.max(1, allMonths.length - 1)) * 100}%`,
+                                    width: `${((endIndex - startIndex) / Math.max(1, allMonths.length - 1)) * 100}%`,
+                                }}
+                            />
+                        </div>
+                    )}
                 </div>
 
                 {/* Heatmap Grid / Mobile Card List */}
-                {showCardList ? (
+                {!heatmapData.length ? (
+                    <p>No assets to display.</p>
+                ) : !visibleMonths.length ? (
+                    <p>No Snapshots in this range.</p>
+                ) : showCardList ? (
                     <div className="heatmap-mobile-list">
-                        <HeatmapMobileCard
-                            row={portfolioRow}
-                            viewMode={viewMode}
-                            isHidden={isHidden}
-                            currency={currency}
-                            formatAmount={formatAmount}
-                            isPortfolioTotal
-                            onCellTap={cell => handleCellTap(portfolioRow, cell)}
-                            onCardTap={() => setSelectedCardRow(portfolioRow)}
-                        />
-                        {heatmapData.map(row => (
+                        {[portfolioRow, ...heatmapData].map(row => (
                             <HeatmapMobileCard
                                 key={row.id}
                                 row={row}
-                                viewMode={viewMode}
-                                isHidden={isHidden}
-                                currency={currency}
-                                formatAmount={formatAmount}
-                                onCellTap={cell => handleCellTap(row, cell)}
-                                onCardTap={() => setSelectedCardRow(row)}
+                                total={total(row)}
+                                renderCell={renderCell}
                             />
                         ))}
                     </div>
                 ) : (
-                    <div className="heatmap-grid-wrapper" ref={gridRef}>
-                        <div className="heatmap-main-grid">
+                    <div className={cx('heatmap-grid-wrapper', styles.gridWrapper)} ref={gridRef}>
+                        <div className={cx('heatmap-main-grid', styles.grid)}>
                             {/* Month Headers */}
-                            <div className="heatmap-month-header">
-                                <div className="heatmap-asset-name-header">Asset</div>
+                            <div className={cx('heatmap-month-header', styles.monthHeader)}>
+                                <div
+                                    className={cx('heatmap-asset-name-header', styles.assetHeading)}
+                                >
+                                    Asset
+                                </div>
                                 {visibleMonths.map((month, index) => (
                                     <Fragment key={month}>
                                         {isFirstMonthOfYear(month, index) && (
-                                            <div className="year-separator" />
+                                            <div
+                                                className={cx(
+                                                    'year-separator',
+                                                    styles.yearSeparator
+                                                )}
+                                            />
                                         )}
-                                        <div className="heatmap-month">
+                                        <div
+                                            className={cx('heatmap-month', styles.month)}
+                                            data-column={tooltip?.month === month}
+                                        >
                                             {isFirstMonthOfYear(month, index) && (
-                                                <span className="year-label">
+                                                <span
+                                                    className={cx('year-label', styles.yearLabel)}
+                                                >
                                                     {month.substring(0, 4)}
                                                 </span>
                                             )}
@@ -408,8 +442,12 @@ export default function PortfolioHeatmap({
                                         </div>
                                     </Fragment>
                                 ))}
-                                <div
-                                    className="heatmap-total-header sortable"
+                                <button
+                                    type="button"
+                                    className={cx(
+                                        'heatmap-total-header sortable',
+                                        styles.totalHeading
+                                    )}
                                     onClick={toggleSort}
                                     title="Click to sort by performance"
                                 >
@@ -419,162 +457,136 @@ export default function PortfolioHeatmap({
                                             {sortDirection === 'desc' ? ' ↓' : ' ↑'}
                                         </span>
                                     )}
-                                </div>
+                                </button>
                             </div>
-
-                            {/* Portfolio Total Row */}
-                            <div className="heatmap-row portfolio-total">
-                                <div className="heatmap-asset-name">
-                                    <span className="asset-icon portfolio-icon">★</span>
-                                    <span className="asset-name-text">{portfolioRow.name}</span>
-                                </div>
-                                {portfolioRow.cells.map((cell, index) => (
-                                    <Fragment key={cell.month}>
-                                        {isFirstMonthOfYear(cell.month, index) && (
-                                            <div className="year-separator" />
+                            {[portfolioRow, ...heatmapData].map(row => {
+                                const portfolio = row === portfolioRow;
+                                return (
+                                    <div
+                                        key={row.id}
+                                        className={cx(
+                                            'heatmap-row',
+                                            styles.row,
+                                            portfolio && 'portfolio-total'
                                         )}
-                                        <div
-                                            className={`heatmap-cell ${getColorClass(cell.changePercent)}`}
-                                            onMouseEnter={e =>
-                                                handleCellHover(e, portfolioRow, cell)
-                                            }
-                                            onMouseLeave={handleCellLeave}
-                                            onClick={
-                                                isTouchDevice
-                                                    ? () => handleCellTap(portfolioRow, cell)
-                                                    : undefined
-                                            }
-                                        >
-                                            {renderCellContent(cell)}
-                                        </div>
-                                    </Fragment>
-                                ))}
-                                <div
-                                    className={`heatmap-cell-total ${portfolioRow.totalChangePercent >= 0 ? 'positive' : 'negative'}`}
-                                >
-                                    {viewMode === 'percent'
-                                        ? `${portfolioRow.totalChangePercent >= 0 ? '+' : ''}${portfolioRow.totalChangePercent.toFixed(1)}%`
-                                        : isHidden
-                                          ? `***** ${currency === 'PLN' ? 'zł' : currency === 'USD' ? '$' : currency}`
-                                          : formatAmount(portfolioRow.totalChange)}
-                                </div>
-                            </div>
-
-                            {/* Asset Rows */}
-                            {heatmapData.map(row => (
-                                <div key={row.id} className="heatmap-row">
-                                    <div
-                                        className="heatmap-asset-name clickable"
-                                        onClick={() =>
-                                            navigate(generateAssetUrl(row.ownerName, row.name))
-                                        }
-                                        title={`View ${row.name} details`}
+                                        data-row={tooltip?.rowId === row.id}
                                     >
-                                        <span className="asset-icon">
-                                            {row.category.charAt(0).toUpperCase()}
-                                        </span>
-                                        <div className="asset-name-details">
-                                            <span className="asset-name-text">{row.name}</span>
-                                            <PersonBadge
-                                                name={row.ownerName}
-                                                className="asset-owner-badge"
-                                            />
-                                        </div>
-                                    </div>
-                                    {row.cells.map((cell, index) => (
-                                        <Fragment key={cell.month}>
-                                            {isFirstMonthOfYear(cell.month, index) && (
-                                                <div className="year-separator" />
-                                            )}
+                                        {portfolio ? (
                                             <div
-                                                className={`heatmap-cell ${cell.exists ? (cell.isInception ? 'inception' : getColorClass(cell.changePercent)) : 'not-exists'} ${cell.exists && !cell.hasData ? 'no-data' : ''}`}
-                                                onMouseEnter={
-                                                    cell.exists && !isTouchDevice
-                                                        ? e => handleCellHover(e, row, cell)
-                                                        : undefined
-                                                }
-                                                onMouseLeave={
-                                                    cell.exists && !isTouchDevice
-                                                        ? handleCellLeave
-                                                        : undefined
-                                                }
-                                                onClick={
-                                                    cell.exists && isTouchDevice
-                                                        ? () => handleCellTap(row, cell)
-                                                        : undefined
-                                                }
+                                                className={cx(
+                                                    'heatmap-asset-name',
+                                                    styles.assetName
+                                                )}
                                             >
-                                                {renderCellContent(cell)}
+                                                <span
+                                                    className={cx(
+                                                        'asset-name-text',
+                                                        styles.nameText
+                                                    )}
+                                                >
+                                                    {row.name}
+                                                </span>
                                             </div>
-                                        </Fragment>
-                                    ))}
-                                    <div
-                                        className={`heatmap-cell-total ${row.totalChangePercent >= 0 ? 'positive' : 'negative'}`}
-                                    >
-                                        {viewMode === 'percent'
-                                            ? `${row.totalChangePercent >= 0 ? '+' : ''}${row.totalChangePercent.toFixed(1)}%`
-                                            : isHidden
-                                              ? `***** ${currency === 'PLN' ? 'zł' : currency === 'USD' ? '$' : currency}`
-                                              : formatAmount(row.totalChange)}
+                                        ) : (
+                                            <button
+                                                type="button"
+                                                className={cx(
+                                                    'heatmap-asset-name clickable',
+                                                    styles.assetName
+                                                )}
+                                                onClick={() =>
+                                                    navigate(
+                                                        generateAssetUrl(row.ownerName, row.name)
+                                                    )
+                                                }
+                                                title={'View ' + row.name + ' details'}
+                                            >
+                                                <span className="asset-name-details">
+                                                    <span
+                                                        className={cx(
+                                                            'asset-name-text',
+                                                            styles.nameText
+                                                        )}
+                                                    >
+                                                        {row.name}
+                                                    </span>
+                                                    <PersonBadge
+                                                        name={row.ownerName}
+                                                        className="asset-owner-badge"
+                                                    />
+                                                </span>
+                                            </button>
+                                        )}
+                                        {row.cells.map((cell, index) => (
+                                            <Fragment key={cell.month}>
+                                                {isFirstMonthOfYear(cell.month, index) && (
+                                                    <div
+                                                        className={cx(
+                                                            'year-separator',
+                                                            styles.yearSeparator
+                                                        )}
+                                                    />
+                                                )}
+                                                {renderCell(row, cell)}
+                                            </Fragment>
+                                        ))}
+                                        <div
+                                            className={cx(
+                                                'heatmap-cell-total',
+                                                styles.cellTotal,
+                                                row.totalChangePercent >= 0
+                                                    ? 'positive'
+                                                    : 'negative'
+                                            )}
+                                        >
+                                            {total(row)}
+                                        </div>
                                     </div>
-                                </div>
-                            ))}
+                                );
+                            })}
                         </div>
                     </div>
                 )}
 
                 {/* Mobile grid toggle */}
-                {isMobile && (
+                {isMobile && heatmapData.length > 0 && visibleMonths.length > 0 && (
                     <div className="heatmap-mobile-toggle">
                         <button
                             className="btn-secondary heatmap-mobile-toggle-btn"
                             onClick={() => setMobileGridToggled(v => !v)}
                         >
-                            {showMobileGrid ? '← Card view' : 'Show full grid →'}
+                            {showMobileGrid ? 'Card view' : 'Show full grid'}
                         </button>
                     </div>
                 )}
 
-                {/* Color Legend */}
-                <div className="heatmap-legend">
-                    <span className="legend-label">Loss</span>
-                    <div className="legend-gradient">
-                        <div className="legend-cell loss-high" />
-                        <div className="legend-cell loss-medium" />
-                        <div className="legend-cell loss-low" />
-                        <div className="legend-cell neutral" />
-                        <div className="legend-cell gain-low" />
-                        <div className="legend-cell gain-medium" />
-                        <div className="legend-cell gain-high" />
-                    </div>
-                    <span className="legend-label">Gain</span>
+                <div className={styles.scale} aria-label="Sub-period Return scale">
+                    {[
+                        ['loss-high', '< −5%'],
+                        ['loss-medium', '−5 to < −2%'],
+                        ['loss-low', '−2 to < −0.5%'],
+                        ['neutral', '−0.5 to < +0.5%'],
+                        ['gain-low', '+0.5 to < +2%'],
+                        ['gain-medium', '+2 to < +5%'],
+                        ['gain-high', '≥ +5%'],
+                    ].map(([color, label]) => (
+                        <span key={color}>
+                            <i className={cx('legend-cell', color)} />
+                            {label}
+                        </span>
+                    ))}
+                    <span>— No Snapshot</span>
                 </div>
+                {heatmapData.length > 0 && visibleMonths.length > 0 && (
+                    <HeatmapStats portfolioRow={portfolioRow} />
+                )}
             </div>
-
-            {/* Summary Stats */}
-            <HeatmapStats portfolioRow={portfolioRow} />
-
-            {/* Card-tap full row detail drawer */}
-            {selectedCardRow && (
-                <HeatmapCardDetail
-                    row={selectedCardRow}
-                    viewMode={viewMode}
-                    isHidden={isHidden}
-                    currency={currency}
-                    formatAmount={formatAmount}
-                    onClose={() => setSelectedCardRow(null)}
-                    onCellTap={cell => {
-                        setSelectedCardRow(null);
-                        handleCellTap(selectedCardRow, cell);
-                    }}
-                />
-            )}
 
             {/* Tooltip (floating on desktop, drawer on touch/mobile) */}
             {tooltip && (
                 <HeatmapTooltip
                     tooltip={tooltip}
-                    drawerMode={isMobile || isTouchDevice}
+                    drawerMode={isMobile || tooltip.touch}
                     onClose={() => setTooltip(null)}
                     {...tooltipProps}
                 />

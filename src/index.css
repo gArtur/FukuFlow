@@ -62,7 +62,7 @@
 .header-title {
     font-size: 18px;
     font-weight: 600;
-    color: var(--accent-primary);
+    color: var(--text-gold);
 }
 
 .header-date {
@@ -94,32 +94,6 @@
 .add-asset-btn:hover {
     transform: translateY(-1px);
     box-shadow: 0 4px 12px rgba(201, 162, 39, 0.3);
-}
-
-.add-snapshot-btn {
-    display: flex;
-    align-items: center;
-    gap: var(--space-xs);
-    padding: var(--space-sm) var(--space-md);
-    background: var(--gradient-primary);
-    border: none;
-    border-radius: var(--radius-sm);
-    color: #000;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s ease;
-}
-
-.add-snapshot-btn:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(201, 162, 39, 0.3);
-}
-
-@media (max-width: 1023px) {
-    .add-snapshot-btn {
-        display: none;
-    }
 }
 
 /* ===== FILTER TABS ===== */
@@ -216,12 +190,12 @@
 
 .view-tab.active {
     color: var(--text-primary);
-    border-bottom-color: var(--accent-green);
+    border-bottom-color: var(--text-gold);
     font-weight: 600;
 }
 
 .chart-value {
-    font-size: 32px;
+    font-size: clamp(28px, 2.4vw, 34px);
     font-weight: 700;
     letter-spacing: -1px;
     margin-bottom: var(--space-xs);
@@ -236,11 +210,11 @@
 }
 
 .chart-change.positive {
-    color: var(--accent-green);
+    color: var(--text-gain);
 }
 
 .chart-change.negative {
-    color: var(--accent-red);
+    color: var(--text-loss);
 }
 
 .chart-change-percent {
@@ -350,7 +324,7 @@
 }
 
 .chart-metric-label {
-    font-size: 11px;
+    font-size: 12px;
     color: var(--text-muted);
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -380,15 +354,15 @@
 }
 
 .chart-metric-value.positive {
-    color: var(--accent-green);
+    color: var(--text-gain);
 }
 
 .chart-metric-value.negative {
-    color: var(--accent-red);
+    color: var(--text-loss);
 }
 
 .chart-metric-value.risk {
-    color: var(--accent-amber);
+    color: var(--text-warning);
 }
 
 .chart-metric:not(:last-child) {
@@ -424,7 +398,7 @@
 }
 
 .doughnut-center-value {
-    font-size: 32px;
+    font-size: 28px;
     font-weight: 700;
     letter-spacing: -1px;
     color: var(--text-primary);
@@ -545,30 +519,6 @@
     color: var(--text-muted);
 }
 
-.movers-grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: var(--space-md);
-}
-
-@media (min-width: 640px) {
-    .movers-grid {
-        grid-template-columns: repeat(2, 1fr);
-    }
-}
-
-@media (min-width: 1024px) {
-    .movers-grid {
-        grid-template-columns: repeat(3, 1fr);
-    }
-}
-
-@media (min-width: 1280px) {
-    .movers-grid {
-        grid-template-columns: repeat(4, 1fr);
-    }
-}
-
 /* ===== ASSET TABLE VIEW ===== */
 .movers-header-right {
     display: flex;
@@ -636,7 +586,7 @@
 
 .asset-sort-arrow {
     font-size: 9px;
-    color: var(--accent-green);
+    color: var(--text-gain);
 }
 
 .asset-table tbody td {
@@ -668,11 +618,11 @@
 }
 
 .asset-table .positive {
-    color: var(--accent-green);
+    color: var(--text-gain);
 }
 
 .asset-table .negative {
-    color: var(--accent-red);
+    color: var(--text-loss);
 }
 
 .asset-table .asset-th--action .snapshot-btn {
@@ -762,7 +712,7 @@
     display: flex;
     align-items: center;
     gap: var(--space-xs);
-    font-size: 11px;
+    font-size: 12px;
     color: var(--text-muted);
 }
 
@@ -793,16 +743,15 @@
 }
 
 .mover-gain.positive {
-    color: var(--accent-green);
+    color: var(--text-gain);
 }
 
 .mover-gain.negative {
-    color: var(--accent-red);
+    color: var(--text-loss);
 }
 
 .mover-percent {
     margin-left: var(--space-xs);
-    opacity: 0.8;
 }
 
 .mover-sparkline {
@@ -846,7 +795,7 @@
 }
 
 .mover-btn.danger {
-    color: var(--accent-red);
+    color: var(--text-loss);
     flex: 0;
     padding: 6px 10px;
 }
@@ -875,40 +824,6 @@
 .empty-text {
     font-size: 14px;
     color: var(--text-muted);
-}
-
-/* ===== FAB BUTTON (mobile only) ===== */
-.fab {
-    position: fixed;
-    bottom: var(--space-lg);
-    right: var(--space-lg);
-    width: 56px;
-    height: 56px;
-    border-radius: 50%;
-    background: var(--gradient-primary);
-    color: #000;
-    font-size: 28px;
-    font-weight: 300;
-    border: none;
-    cursor: pointer;
-    box-shadow:
-        var(--shadow-lg),
-        0 0 30px rgba(201, 162, 39, 0.3);
-    transition: all 0.2s ease;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 90;
-}
-
-.fab:hover {
-    transform: scale(1.1);
-}
-
-@media (min-width: 1024px) {
-    .fab {
-        display: none;
-    }
 }
 
 /* ===== MODAL ===== */
@@ -1188,7 +1103,7 @@
     margin-top: var(--space-md);
     background: none;
     border: none;
-    color: var(--accent-primary);
+    color: var(--text-gold);
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
@@ -1222,7 +1137,7 @@
 
 .form-label {
     display: block;
-    font-size: 11px;
+    font-size: 12px;
     /* Mobile: compact uppercase labels */
     font-weight: 600;
     color: var(--text-muted);
@@ -1391,7 +1306,7 @@
 
 .combobox-option.selected {
     background: var(--accent-primary-glow);
-    color: var(--accent-primary);
+    color: var(--text-gold);
 }
 
 .combobox-no-results {
@@ -1442,7 +1357,7 @@
 
 .combobox-selected-value {
     margin-left: auto;
-    color: var(--accent-primary);
+    color: var(--text-gold);
     font-weight: 500;
 }
 
@@ -1512,7 +1427,7 @@
 
 .icon-btn.active {
     background: var(--accent-primary-glow);
-    color: var(--accent-primary);
+    color: var(--text-gold);
     border-color: var(--accent-primary);
 }
 
@@ -1634,7 +1549,7 @@
 
 .person-cancel-btn:hover {
     background: var(--accent-red-glow);
-    color: var(--accent-red);
+    color: var(--text-loss);
 }
 
 .person-item-actions {
@@ -1648,7 +1563,7 @@
     background: var(--bg-secondary);
     border: 1px solid var(--border-color);
     border-radius: var(--radius-sm);
-    color: var(--accent-red);
+    color: var(--text-loss);
     cursor: pointer;
     transition: all 0.2s ease;
 }
@@ -1682,7 +1597,7 @@
 .person-add-btn:hover {
     background: var(--bg-card-hover);
     border-color: var(--accent-primary);
-    color: var(--accent-primary);
+    color: var(--text-gold);
 }
 
 .person-add-icon {
@@ -1793,7 +1708,7 @@
 
 .btn-icon.btn-danger:hover {
     background: var(--accent-red-glow);
-    color: var(--accent-red);
+    color: var(--text-loss);
 }
 
 .detail-info {
@@ -1823,7 +1738,7 @@
 .detail-owner {
     padding: 4px 10px;
     background: var(--accent-primary-glow);
-    color: var(--accent-primary);
+    color: var(--text-gold);
     border-radius: var(--radius-sm);
 }
 
@@ -1854,11 +1769,11 @@
 }
 
 .stat-value.positive {
-    color: var(--accent-green);
+    color: var(--text-gain);
 }
 
 .stat-value.negative {
-    color: var(--accent-red);
+    color: var(--text-loss);
 }
 
 .detail-chart {
@@ -1929,16 +1844,16 @@
 }
 
 .history-change.positive {
-    color: var(--accent-green);
+    color: var(--text-gain);
 }
 
 .history-change.negative {
-    color: var(--accent-red);
+    color: var(--text-loss);
 }
 
 .history-investment {
     font-size: 13px;
-    color: var(--accent-primary);
+    color: var(--text-gold);
     margin-top: 4px;
 }
 
@@ -2007,12 +1922,12 @@
 
 .value-change-indicator.positive {
     background: var(--accent-green-glow);
-    color: var(--accent-green);
+    color: var(--text-gain);
 }
 
 .value-change-indicator.negative {
     background: var(--accent-red-glow);
-    color: var(--accent-red);
+    color: var(--text-loss);
 }
 
 .form-hint {
@@ -2029,7 +1944,7 @@
 }
 
 .new-invested-total strong {
-    color: var(--accent-primary);
+    color: var(--text-gold);
 }
 
 .modal-form {
@@ -2232,7 +2147,7 @@
 
 .history-edit-btn:hover {
     background: var(--bg-card-hover);
-    color: var(--accent-primary);
+    color: var(--text-gold);
     border-color: var(--accent-primary);
 }
 
@@ -2299,8 +2214,8 @@
 
 .csv-example code {
     display: block;
-    font-size: 11px;
-    color: var(--accent-green);
+    font-size: 12px;
+    color: var(--text-gain);
     font-family: 'Consolas', 'Monaco', monospace;
     white-space: nowrap;
 }
@@ -2363,7 +2278,7 @@
 }
 
 .drop-browse {
-    color: var(--accent-primary) !important;
+    color: var(--text-gold) !important;
     font-weight: 500;
 }
 
@@ -2395,11 +2310,11 @@
 }
 
 .result-item.success {
-    color: var(--accent-green);
+    color: var(--text-gain);
 }
 
 .result-item.error {
-    color: var(--accent-red);
+    color: var(--text-loss);
 }
 
 .result-icon {
@@ -2415,7 +2330,7 @@
 
 .result-errors p {
     font-size: 12px;
-    color: var(--accent-red);
+    color: var(--text-loss);
     margin: 4px 0;
 }
 
@@ -2466,7 +2381,7 @@
 }
 
 .detail-action-btn.danger:hover {
-    color: var(--accent-red);
+    color: var(--text-loss);
     background: var(--accent-red-glow);
 }
 
@@ -2562,7 +2477,7 @@
 }
 
 .detail-kebab-item--danger {
-    color: var(--accent-red);
+    color: var(--text-loss);
 }
 
 .detail-kebab-item--danger:hover {
@@ -2835,11 +2750,11 @@
 }
 
 .table-action-btn.danger {
-    color: var(--accent-red);
+    color: var(--text-loss);
 }
 
 .table-action-btn.danger:hover {
-    color: var(--accent-red);
+    color: var(--text-loss);
     background: var(--accent-red-glow);
 }
 
@@ -2859,16 +2774,16 @@
 }
 
 .text-green {
-    color: var(--accent-green);
+    color: var(--text-gain);
 }
 
 .text-red {
-    color: var(--accent-red);
+    color: var(--text-loss);
 }
 
 .badge-green {
     background: var(--accent-green-glow);
-    color: var(--accent-green);
+    color: var(--text-gain);
     padding: 2px 6px;
     border-radius: 4px;
     font-size: 12px;
@@ -2877,7 +2792,7 @@
 
 .badge-red {
     background: var(--accent-red-glow);
-    color: var(--accent-red);
+    color: var(--text-loss);
     padding: 2px 6px;
     border-radius: 4px;
     font-size: 12px;
@@ -2907,7 +2822,7 @@
     background: none;
     border: none;
     cursor: pointer;
-    color: var(--accent-primary);
+    color: var(--text-gold);
     font-size: 0.9rem;
 }
 
@@ -2916,7 +2831,7 @@
 }
 
 .btn-icon.delete {
-    color: var(--accent-red);
+    color: var(--text-loss);
 }
 
 .btn-primary-sm {
@@ -2950,7 +2865,7 @@
 
 .btn-add:hover {
     border-color: var(--accent-primary);
-    color: var(--accent-primary);
+    color: var(--text-gold);
 }
 
 .category-info {
@@ -3003,7 +2918,7 @@
 
 .btn-icon.delete:hover {
     background: var(--accent-red-glow);
-    color: var(--accent-red);
+    color: var(--text-loss);
 }
 
 /* Currency Grid */
@@ -3035,7 +2950,7 @@
 .currency-option.active {
     background: var(--accent-primary-glow);
     border-color: var(--accent-primary);
-    color: var(--accent-primary);
+    color: var(--text-gold);
 }
 
 .currency-code {
@@ -3050,7 +2965,7 @@
 }
 
 .currency-option.active .currency-symbol {
-    color: var(--accent-primary);
+    color: var(--text-gold);
     opacity: 0.8;
 }
 
@@ -3133,7 +3048,7 @@
     background: transparent;
     border: none;
     border-top: 1px solid var(--border-color);
-    color: var(--accent-primary);
+    color: var(--text-gold);
     font-weight: 600;
     cursor: pointer;
     transition: all 0.2s ease;
@@ -3344,7 +3259,7 @@
     padding: 0;
     margin-left: 0;
     margin-right: 0;
-    font-size: 10px;
+    font-size: 12px;
     color: var(--text-muted);
     font-weight: 600;
     text-transform: uppercase;
@@ -3408,7 +3323,7 @@
     left: 2px;
     font-size: 9px;
     font-weight: 700;
-    color: var(--accent-primary);
+    color: var(--text-gold);
     letter-spacing: 0.5px;
 }
 
@@ -3440,11 +3355,11 @@
 }
 
 .heatmap-total-header.sortable:hover {
-    color: var(--accent-primary);
+    color: var(--text-gold);
 }
 
 .sort-indicator {
-    color: var(--accent-primary);
+    color: var(--text-gold);
     font-weight: 700;
 }
 
@@ -3528,7 +3443,7 @@
 }
 
 .heatmap-asset-name.clickable:hover .asset-name-text {
-    color: var(--accent-primary);
+    color: var(--text-gold);
 }
 
 .heatmap-row.portfolio-total .heatmap-asset-name {
@@ -3606,7 +3521,7 @@
     align-items: center;
     justify-content: center;
     gap: 1px;
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 600;
     cursor: pointer;
     border-radius: 4px;
@@ -3617,22 +3532,21 @@
 
 /* Cell content - change on top */
 .cell-change {
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 600;
     line-height: 1.2;
 }
 
 /* Cell content - value on bottom */
 .cell-value {
-    font-size: 8px;
+    font-size: 12px;
     font-weight: 500;
-    opacity: 0.75;
     line-height: 1.1;
 }
 
 /* Inception label */
 .cell-inception-label {
-    font-size: 8px;
+    font-size: 12px;
     letter-spacing: 0.5px;
 }
 
@@ -3646,11 +3560,6 @@
 .heatmap-cell:last-of-type {
     margin-right: 110px;
     /* Buffer for sticky Total column */
-}
-
-.heatmap-cell.no-data .cell-change,
-.heatmap-cell.no-data .cell-value {
-    opacity: 0.6;
 }
 
 .heatmap-cell.no-data::after {
@@ -3681,26 +3590,25 @@
 .heatmap-cell.inception {
     background: var(--accent-primary-glow);
     border: 1px solid rgba(201, 162, 39, 0.5);
-    color: var(--accent-primary);
-    font-size: 8px;
+    color: var(--text-gold);
+    font-size: 12px;
     letter-spacing: 0.5px;
 }
 
 /* Color Scale Classes */
 .gain-high {
     background: linear-gradient(135deg, #00d9a5 0%, #34d399 100%);
-    color: #fff !important;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    color: #000;
 }
 
 .gain-medium {
     background: rgba(0, 217, 165, 0.85);
-    color: #fff !important;
+    color: #000;
 }
 
 .gain-low {
     background: rgba(0, 217, 165, 0.65);
-    color: #fff !important;
+    color: #000;
 }
 
 .neutral {
@@ -3710,18 +3618,17 @@
 
 .loss-low {
     background: rgba(255, 107, 107, 0.65);
-    color: #fff !important;
+    color: var(--text-on-low-loss);
 }
 
 .loss-medium {
     background: rgba(255, 107, 107, 0.85);
-    color: #fff !important;
+    color: #000;
 }
 
 .loss-high {
     background: linear-gradient(135deg, #ff6b6b 0%, #ef4444 100%);
-    color: #fff !important;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    color: #000;
 }
 
 /* Total Cell */
@@ -3733,7 +3640,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
     padding: var(--space-xs) var(--space-sm);
     padding-right: 2px;
@@ -3758,11 +3665,11 @@
 }
 
 .heatmap-cell-total.positive {
-    color: var(--accent-green);
+    color: var(--text-gain);
 }
 
 .heatmap-cell-total.negative {
-    color: var(--accent-red);
+    color: var(--text-loss);
 }
 
 /* Summary Stats */
@@ -3779,7 +3686,7 @@
 }
 
 .legend-label {
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 500;
     color: var(--text-muted);
     text-transform: uppercase;
@@ -3804,16 +3711,8 @@
     background: rgba(255, 107, 107, 0.85);
 }
 
-.legend-cell.loss-low {
-    background: rgba(255, 107, 107, 0.25);
-}
-
 .legend-cell.neutral {
     background: var(--bg-secondary);
-}
-
-.legend-cell.gain-low {
-    background: rgba(0, 217, 165, 0.25);
 }
 
 .legend-cell.gain-medium {
@@ -3865,7 +3764,7 @@
 }
 
 .tooltip-category {
-    font-size: 10px;
+    font-size: 12px;
     padding: 2px 6px;
     background: var(--bg-secondary);
     border-radius: 4px;
@@ -3875,7 +3774,7 @@
 
 .tooltip-month {
     font-size: 12px;
-    color: var(--accent-primary);
+    color: var(--text-gold);
     font-weight: 500;
     margin-bottom: var(--space-sm);
     padding-bottom: var(--space-sm);
@@ -3905,11 +3804,11 @@
 }
 
 .tooltip-row .positive {
-    color: var(--accent-green) !important;
+    color: var(--text-gain) !important;
 }
 
 .tooltip-row .negative {
-    color: var(--accent-red) !important;
+    color: var(--text-loss) !important;
 }
 
 /* ===== ASSET HEATMAP GRID ===== */
@@ -3946,9 +3845,9 @@
 
 .asset-heatmap-month-label {
     flex: 1;
-    min-width: 44px;
+    min-width: 56px;
     text-align: center;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 500;
     color: var(--text-muted);
 }
@@ -3956,7 +3855,7 @@
 .asset-heatmap-total-label {
     width: 60px;
     text-align: center;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 500;
     color: var(--text-muted);
     flex-shrink: 0;
@@ -3966,12 +3865,12 @@
 .asset-heatmap-cell {
     height: 30px;
     flex: 1;
-    min-width: 44px;
+    min-width: 56px;
     border-radius: var(--radius-sm);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
@@ -3979,7 +3878,7 @@
 }
 
 .asset-heatmap-cell:hover {
-    opacity: 0.85;
+    outline: 2px solid var(--text-primary);
 }
 
 .asset-heatmap-cell.empty {
@@ -4000,17 +3899,17 @@
 }
 
 .asset-heatmap-total-cell.positive {
-    color: var(--accent-green);
+    color: var(--text-gain);
 }
 
 .asset-heatmap-total-cell.negative {
-    color: var(--accent-red);
+    color: var(--text-loss);
 }
 
 .heatmap-th {
     color: var(--text-muted);
     font-weight: 500;
-    font-size: 11px;
+    font-size: 12px;
     text-align: center;
     padding: 4px 8px;
     height: 20px;
@@ -4047,11 +3946,11 @@
 }
 
 .heatmap-total-cell.positive {
-    color: var(--accent-green);
+    color: var(--text-gain);
 }
 
 .heatmap-total-cell.negative {
-    color: var(--accent-red);
+    color: var(--text-loss);
 }
 
 /* ===== MOBILE CARD-LIST VIEW (Portfolio Heatmap) ===== */
@@ -4124,11 +4023,11 @@
 }
 
 .heatmap-mobile-total.positive {
-    color: var(--accent-green);
+    color: var(--text-gain);
 }
 
 .heatmap-mobile-total.negative {
-    color: var(--accent-red);
+    color: var(--text-loss);
 }
 
 /* Mobile grid-view toggle button */
@@ -4226,7 +4125,7 @@
 }
 
 .heatmap-detail-owner {
-    font-size: 11px;
+    font-size: 12px;
     color: var(--text-muted);
     margin-top: 1px;
 }
@@ -4237,11 +4136,11 @@
 }
 
 .heatmap-detail-total.positive {
-    color: var(--accent-green);
+    color: var(--text-gain);
 }
 
 .heatmap-detail-total.negative {
-    color: var(--accent-red);
+    color: var(--text-loss);
 }
 
 /* Scrollable area that holds year rows */
@@ -4279,7 +4178,8 @@
 }
 
 .heatmap-detail-cell {
-    width: 44px;
+    min-width: 56px;
+    padding-inline: 3px;
     height: 44px;
     border-radius: var(--radius-sm);
     display: flex;
@@ -4293,7 +4193,7 @@
 }
 
 .heatmap-detail-cell:active {
-    opacity: 0.75;
+    outline: 2px solid var(--text-primary);
 }
 
 .heatmap-detail-cell.empty {
@@ -4304,17 +4204,16 @@
 }
 
 .heatmap-detail-cell.inception {
-    font-size: 8px;
+    font-size: 12px;
     font-weight: 700;
     color: var(--text-muted);
     background: var(--bg-secondary);
 }
 
 .detail-cell-month {
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 600;
     color: inherit;
-    opacity: 0.85;
     line-height: 1;
 }
 
@@ -4324,7 +4223,7 @@
 }
 
 .detail-cell-pct {
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
     color: inherit;
     white-space: nowrap;
@@ -4399,7 +4298,7 @@
 .person-badge {
     padding: 0 8px;
     border-radius: 4px;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
     display: inline-flex;
     align-items: center;

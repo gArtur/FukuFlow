@@ -1,10 +1,14 @@
 .report {
-    --insights-selected-bg: color-mix(in srgb, var(--accent-primary) 10%, var(--bg-card));
+    --insights-selected-bg: color-mix(
+        in srgb,
+        var(--accent-primary) var(--selection-tint),
+        var(--bg-card)
+    );
     font-variant-numeric: tabular-nums;
     min-width: 0;
 }
 .report h2 {
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 600;
     letter-spacing: -0.015em;
     line-height: 1.5;
@@ -84,7 +88,7 @@
     overflow-wrap: anywhere;
 }
 .amount {
-    font-size: clamp(26px, 2.4vw, 32px);
+    font-size: clamp(28px, 2.4vw, 34px);
     font-weight: 650;
     line-height: 1.2;
     letter-spacing: -0.035em;
@@ -148,17 +152,17 @@
     line-height: 1.6;
 }
 .warning {
-    color: var(--accent-amber);
+    color: var(--text-warning);
 }
 .current {
-    color: var(--accent-green);
+    color: var(--text-gain);
 }
 .report small {
     color: var(--text-secondary);
     font-size: 13px;
 }
 .report a {
-    color: var(--accent-primary);
+    color: var(--text-gold);
     font-size: 13px;
 }
 .report select,
@@ -213,37 +217,48 @@
 }
 .report select:hover,
 .compare:hover {
-    border-color: var(--accent-primary);
+    border-color: var(--text-secondary);
 }
 .controls button:disabled {
     opacity: 0.45;
     cursor: default;
 }
-.report .stats {
-    gap: var(--space-sm);
+.stats {
+    border-top: 1px solid var(--border-color);
     margin-top: var(--space-md);
-    padding-top: var(--space-md);
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    overflow-wrap: anywhere;
-}
-.stats :global(.chart-metric-label) {
-    font-size: 12px;
-    color: var(--text-secondary);
-    text-transform: none;
-    letter-spacing: normal;
+    padding-top: var(--space-sm);
+    font-size: 14px;
 }
 .stats > div {
-    min-width: 0;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    padding-block: 3px;
+    overflow-wrap: anywhere;
+}
+.stats dt {
+    color: var(--text-secondary);
+}
+.stats dd {
+    text-align: right;
+    font-weight: 600;
+}
+.stats > div:last-child {
+    border-top: 1px solid var(--border-color);
+    margin-top: var(--space-xs);
+    padding-top: var(--space-sm);
+    font-weight: 600;
+    font-size: 16px;
 }
 .report .positive {
-    color: var(--accent-green);
+    color: var(--text-gain);
 }
 .report .negative {
-    color: var(--accent-red);
+    color: var(--text-loss);
 }
 .report .flow {
-    color: var(--flow-color);
+    color: var(--text-flow);
 }
 .overview {
     display: grid;
@@ -275,11 +290,6 @@
     margin-top: var(--space-sm);
 }
 
-@media (max-width: 640px) {
-    .report .stats {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
 @media (max-width: 480px) {
     .toolbar > div {
         flex-grow: 1;
@@ -300,10 +310,4 @@
 
 .summary > .row > :global(.view-toggle) {
     margin-bottom: 0;
-}
-@media (max-width: 640px) {
-    .report .stats > div:nth-child(even) {
-        border-right: none;
-        padding-right: 0;
-    }
 }

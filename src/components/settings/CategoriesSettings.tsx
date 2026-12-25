@@ -1,3 +1,4 @@
+import AssetCount from './AssetCount';
 import { useState } from 'react';
 import type { Asset } from '../../types';
 import { cx } from '../../utils';
@@ -187,7 +188,9 @@ export default function CategoriesSettings({
             <div className={styles.sectionHeader}>
                 <div className={styles.sectionHeaderLeft}>
                     <h2 className={styles.sectionTitle}>Categories</h2>
-                    <span className={styles.sectionCount}>{categories.length} categories</span>
+                    <span className={styles.sectionCount}>
+                        {categories.length} {categories.length === 1 ? 'category' : 'categories'}
+                    </span>
                 </div>
                 <button
                     className="add-asset-btn-inline"
@@ -206,8 +209,11 @@ export default function CategoriesSettings({
                     </div>
                     <div className={styles.addPersonFormRow}>
                         <div className={styles.inputGroup} style={{ flex: 2 }}>
-                            <label className={styles.inputLabelSm}>NAME</label>
+                            <label className={styles.inputLabelSm} htmlFor="category-name">
+                                Name
+                            </label>
                             <input
+                                id="category-name"
                                 value={addCategoryLabel}
                                 onChange={e => setAddCategoryLabel(e.target.value)}
                                 placeholder="e.g. Commodities"
@@ -226,6 +232,8 @@ export default function CategoriesSettings({
                                 {COLOR_SWATCHES.map(color => (
                                     <button
                                         key={color}
+                                        aria-label={'Choose ' + color}
+                                        aria-pressed={addCategoryColor === color}
                                         className={cx(
                                             styles.colorSwatchBtn,
                                             addCategoryColor === color && styles.selected
@@ -246,6 +254,7 @@ export default function CategoriesSettings({
                                     </button>
                                 ))}
                                 <button
+                                    aria-label="Choose custom color"
                                     className={styles.colorSwatchAdd}
                                     onClick={() =>
                                         document
@@ -257,6 +266,8 @@ export default function CategoriesSettings({
                                 </button>
                                 <input
                                     id="add-category-color-picker"
+                                    tabIndex={-1}
+                                    aria-label="Custom color"
                                     type="color"
                                     value={addCategoryColor}
                                     onChange={e => setAddCategoryColor(e.target.value)}
@@ -293,6 +304,7 @@ export default function CategoriesSettings({
                                     ></div>
                                     <input
                                         type="color"
+                                        aria-label="Category color"
                                         value={editCategoryColor}
                                         onChange={e => setEditCategoryColor(e.target.value)}
                                         className={styles.colorInputOverlay}
@@ -300,6 +312,7 @@ export default function CategoriesSettings({
                                 </div>
                                 <div className={styles.editPersonInline}>
                                     <input
+                                        aria-label="Category name"
                                         value={editCategoryLabel}
                                         onChange={e => setEditCategoryLabel(e.target.value)}
                                         className={styles.inputDark}
@@ -313,12 +326,14 @@ export default function CategoriesSettings({
                                     <div className={styles.editActions}>
                                         <button
                                             onClick={handleUpdateCategory}
+                                            aria-label="Save category"
                                             className={styles.btnIconCheck}
                                         >
                                             ✓
                                         </button>
                                         <button
                                             onClick={() => setEditingCategory(null)}
+                                            aria-label="Cancel edit"
                                             className={styles.btnIconCross}
                                         >
                                             ✕
@@ -336,6 +351,12 @@ export default function CategoriesSettings({
                                 </div>
                                 <div className={styles.itemCardInfo}>
                                     <span className={styles.itemName}>{category.label}</span>
+                                    <AssetCount
+                                        count={
+                                            assets.filter(asset => asset.category === category.key)
+                                                .length
+                                        }
+                                    />
                                 </div>
 
                                 <div className={styles.itemCardActions}>
@@ -347,6 +368,7 @@ export default function CategoriesSettings({
                                         }}
                                         className={styles.actionIconBtn}
                                         title="Edit"
+                                        aria-label={'Edit ' + category.label}
                                     >
                                         <EditIcon />
                                     </button>
@@ -354,6 +376,7 @@ export default function CategoriesSettings({
                                         onClick={() => handleDeleteCategory(category.id)}
                                         className={cx(styles.actionIconBtn, styles.delete)}
                                         title="Delete"
+                                        aria-label={'Delete ' + category.label}
                                         data-testid="category-delete-btn"
                                     >
                                         <DeleteIcon />
