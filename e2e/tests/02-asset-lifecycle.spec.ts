@@ -120,10 +120,13 @@ test('the latest position remains separate from the selected period and hidden i
         await expect(latest).toContainText('Invested Capital$85');
         await expect(latest).toContainText('Lifetime Gain/Loss+$5');
         const chart = page.getByTestId('total-worth-chart');
-        await chart.getByRole('button', { name: 'MAX' }).click();
-        await chart.getByRole('button', { name: 'Custom' }).click();
-        await chart.getByLabel('From', { exact: true }).fill('2025-02-01');
-        await chart.getByLabel('To', { exact: true }).fill('2025-02-28');
+        const period = page.getByRole('region', { name: 'Selected period' });
+        await period.getByRole('button', { name: 'MAX', exact: true }).click();
+        await period.getByRole('button', { name: 'Custom', exact: true }).click();
+        const dialog = page.getByRole('dialog', { name: 'Custom date range' });
+        await dialog.getByLabel('From', { exact: true }).fill('2025-02-01');
+        await dialog.getByLabel('To', { exact: true }).fill('2025-02-28');
+        await dialog.getByRole('button', { name: 'Apply range' }).click();
         await expect(chart).toContainText('Gain/Loss+$12');
         const plot = chart.getByRole('img');
         await expect(plot).toHaveAccessibleName(/Lifetime Gain\/Loss: \+\$22/);

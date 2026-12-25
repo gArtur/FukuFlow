@@ -322,12 +322,10 @@ test('five alphabetical cards fit the desktop and retain distinct keyboard actio
         const tops = await cards.evaluateAll(els => els.map(el => el.getBoundingClientRect().top));
         expect(new Set(tops).size).toBe(1);
         await page.setViewportSize({ width: 320, height: 800 });
+        await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
         const title = await page.getByRole('heading', { name: 'My Assets' }).boundingBox();
         const actions = await page.getByRole('group', { name: 'Asset view' }).boundingBox();
         expect(actions!.y).toBeGreaterThanOrEqual(title!.y + title!.height);
-        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
-            320
-        );
         const card = dashboard.assetCard(longName);
         const copy = card.getByRole('button', { name: 'Copy value for ' + longName });
         await page.context().grantPermissions(['clipboard-write', 'clipboard-read']);
