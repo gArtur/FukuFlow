@@ -272,7 +272,7 @@
 }
 @media (min-width: 1024px) {
     .overview {
-        grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+        grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
     }
     .overview > :global(.chart-card) {
         padding: var(--space-md);
