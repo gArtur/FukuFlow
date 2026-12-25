@@ -35,6 +35,16 @@ test.describe('02 - Asset lifecycle', () => {
     test('2.1 - create asset via modal', async ({ dashboard }) => {
         await dashboard.goto();
         const modal = await dashboard.openAddAsset();
+        const viewport = dashboard.page.viewportSize()!;
+        const height = (element: Element) => element.getBoundingClientRect().height;
+        for (const width of [1440, 320]) {
+            await dashboard.page.setViewportSize({ width, height: 900 });
+            const nameHeight = await modal.nameInput.evaluate(height);
+            expect(nameHeight).toBe(48);
+            expect(await modal.categorySelect.evaluate(height)).toBe(nameHeight);
+            expect(await modal.ownerSelect.evaluate(height)).toBe(nameHeight);
+        }
+        await dashboard.page.setViewportSize(viewport);
         await modal.fill({ name: ASSET_NAME, owner: OWNER_NAME });
         await modal.submit();
 

@@ -299,13 +299,14 @@
 }
 
 .input-dark {
+    min-height: var(--field-height);
     background: var(--input-bg);
     border: 1px solid var(--input-border);
     border-radius: var(--radius-md);
     padding: 10px 14px;
     color: var(--text-primary);
     outline: none;
-    font-size: 0.95rem;
+    font-size: 1rem;
     transition: border-color 0.2s;
     min-width: 0;
 }
@@ -323,9 +324,12 @@
 .custom-select-trigger,
 .custom-select-option {
     overflow-wrap: anywhere;
+}
+.custom-select-option {
     min-height: 44px;
 }
 .custom-select-trigger {
+    min-height: var(--field-height);
     width: 100%;
     display: flex;
     justify-content: space-between;
@@ -333,11 +337,11 @@
     padding: 10px 14px;
     background: var(--input-bg);
     border: 1px solid var(--input-border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
     color: var(--text-primary);
     cursor: pointer;
     transition: all 0.2s;
-    font-size: 0.95rem;
+    font-size: 1rem;
 }
 
 .custom-select-trigger:hover,
@@ -760,6 +764,7 @@
 }
 
 .form-field input {
+    min-height: var(--field-height);
     padding: 12px 14px;
     background: var(--input-bg);
     border: 1px solid var(--input-border);
@@ -1061,7 +1066,6 @@ input:checked + .toggle-slider:before {
 
     .input-dark {
         padding: 8px 12px;
-        font-size: 0.9rem;
     }
 }
 
@@ -1076,14 +1080,5 @@ input:checked + .toggle-slider:before {
 
     .settings-tab {
         min-height: 44px;
-    }
-
-    .custom-select-trigger {
-        min-height: 48px;
-    }
-
-    .input-dark,
-    .form-field input {
-        min-height: 48px;
     }
 }

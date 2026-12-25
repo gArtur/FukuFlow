@@ -195,14 +195,14 @@
     color: var(--text-primary);
     border: 0;
     padding: 0 6px;
-    height: 28px;
-    min-height: 28px;
+    height: var(--segment-height);
+    min-height: var(--segment-height);
     border-radius: var(--radius-sm);
     font-weight: 500;
     cursor: pointer;
 }
 .controls button {
-    width: 28px;
+    width: var(--segment-height);
     font-size: 18px;
     line-height: 1;
     color: var(--text-secondary);

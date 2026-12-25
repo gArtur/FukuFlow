@@ -56,6 +56,29 @@ test('Insights reconciles a selected owner’s month and moves across a year bou
         await expect(period).toHaveValue('2024-12');
         await page.getByRole('button', { name: 'Next period', exact: true }).click();
         await expect(period).toHaveValue('2025-01');
+
+        for (const width of [640, 390, 320]) {
+            await page.setViewportSize({ width, height: 900 });
+            const height = (element: Element) => element.getBoundingClientRect().height;
+            const segmentHeight = await owner.evaluate(height);
+            expect(segmentHeight).toBe(36);
+            expect(await month.evaluate(height)).toBe(segmentHeight);
+            expect(await period.evaluate(height)).toBe(segmentHeight);
+            expect(
+                await page.getByRole('button', { name: 'Previous period' }).evaluate(height)
+            ).toBe(segmentHeight);
+
+            await page.goto('/');
+            const date = page.getByTestId('time-range-YTD');
+            await expect(date).toBeVisible();
+            expect(await owner.evaluate(height)).toBe(segmentHeight);
+            expect(await date.evaluate(height)).toBe(segmentHeight);
+            expect(await page.getByTestId('time-range-Custom').evaluate(height)).toBe(
+                segmentHeight
+            );
+            await page.goto('/insights');
+            await expect(month).toBeVisible();
+        }
     } finally {
         await deleteAsset(request, token, id);
         await deletePerson(request, token, ownerId);

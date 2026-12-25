@@ -158,7 +158,11 @@ test('mobile settings expose affected assets and keyboard reordering', async ({
         await page.reload({ waitUntil: 'networkidle' });
         await expect(owners.last()).toContainText('Settings E2E Person');
         await owner.getByRole('button', { name: 'Edit' }).press('Enter');
-        await expect(page.getByRole('textbox', { name: 'Person name' })).toBeFocused();
+        const name = page.getByRole('textbox', { name: 'Person name' });
+        await expect(name).toBeFocused();
+        const height = (element: Element) => element.getBoundingClientRect().height;
+        expect(await name.evaluate(height)).toBe(48);
+        expect(await page.getByTestId('setting-filter').evaluate(height)).toBe(48);
         await page.keyboard.press('Escape');
         await expect(owner.getByRole('button', { name: 'Edit' })).toBeVisible();
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(

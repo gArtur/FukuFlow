@@ -9,9 +9,19 @@
     --space-xl: 32px;
     --space-2xl: 48px;
 
+    /* Control sizes */
+    --segment-height: 28px;
+    --field-height: 48px;
+
     /* Border radius */
     --radius-sm: 8px;
     --radius-md: 12px;
     --radius-lg: 16px;
     --radius-xl: 20px;
+}
+
+@media (max-width: 640px) {
+    :root {
+        --segment-height: 36px;
+    }
 }

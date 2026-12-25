@@ -110,11 +110,16 @@ export default function SkeletonDashboard({ cardCount = 8 }: SkeletonDashboardPr
     return (
         <main className="main-content" aria-busy="true" aria-label="Loading your wealth data…">
             {/* Family filter tab row */}
-            <div className="filter-tabs" style={{ paddingBottom: 'var(--space-md)' }}>
+            <div className="filter-tabs">
                 {['All', '', '', ''].map((_, i) => (
                     <Shimmer
                         key={i}
-                        style={{ height: 34, width: i === 0 ? 52 : 72, borderRadius: 20 }}
+                        style={{
+                            height: 'var(--segment-height)',
+                            width: i === 0 ? 52 : 72,
+                            borderRadius: 'var(--radius-sm)',
+                            flexShrink: 0,
+                        }}
                     />
                 ))}
             </div>
