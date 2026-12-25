@@ -1,62 +1,44 @@
 const express = require('express');
 const router = express.Router();
 const { validateBackupRestore } = require('../validation/schemas');
-const { insertAsset, promisifyDb, withTransaction } = require('../db-helpers');
+const { insertAsset } = require('../db-helpers');
 
 // GET backup
 router.get('/', (req, res) => {
     const db = req.app.locals.db;
-    const backup = { persons: [], assets: [], history: [], categories: [], settings: [] };
-
-    db.serialize(() => {
-        db.all('SELECT * FROM persons', (err, rows) => {
-            if (err) return res.status(500).json({ error: 'Failed to create backup' });
-            backup.persons = rows;
-
-            db.all('SELECT * FROM assets', (err, rows) => {
-                if (err) return res.status(500).json({ error: 'Failed to create backup' });
-                backup.assets = rows;
-
-                db.all('SELECT * FROM asset_history', (err, rows) => {
-                    if (err) return res.status(500).json({ error: 'Failed to create backup' });
-                    backup.history = rows;
-
-                    db.all('SELECT * FROM categories', (err, rows) => {
-                        if (err) return res.status(500).json({ error: 'Failed to create backup' });
-                        backup.categories = rows;
-
-                        db.all('SELECT * FROM settings', (err, rows) => {
-                            if (err) return res.status(500).json({ error: 'Failed to create backup' });
-                            backup.settings = rows;
-                            res.json(backup);
-                        });
-                    });
-                });
-            });
-        });
-    });
+    try {
+        res.json(db.transaction(() => ({
+            persons: db.all('SELECT * FROM persons'),
+            assets: db.all('SELECT * FROM assets'),
+            history: db.all('SELECT * FROM asset_history'),
+            categories: db.all('SELECT * FROM categories'),
+            settings: db.all('SELECT * FROM settings'),
+        })));
+    } catch {
+        res.status(500).json({ error: 'Failed to create backup' });
+    }
 });
 
 // POST restore - replaces all data atomically. Insert order (persons →
 // categories → settings → assets → history) respects the foreign keys.
-router.post('/restore', validateBackupRestore, async (req, res) => {
-    const adb = promisifyDb(req.app.locals.db);
+router.post('/restore', validateBackupRestore, (req, res) => {
+    const db = req.app.locals.db;
     const backup = req.body;
 
     try {
-        await withTransaction(adb, async () => {
-            await adb.run('DELETE FROM asset_history');
-            await adb.run('DELETE FROM assets');
-            await adb.run('DELETE FROM persons');
-            await adb.run('DELETE FROM categories');
-            await adb.run('DELETE FROM settings');
+        db.transaction(() => {
+            db.run('DELETE FROM asset_history');
+            db.run('DELETE FROM assets');
+            db.run('DELETE FROM persons');
+            db.run('DELETE FROM categories');
+            db.run('DELETE FROM settings');
 
             for (const p of backup.persons) {
-                await adb.run('INSERT INTO persons (id, name) VALUES (?, ?)', [p.id, p.name]);
+                db.run('INSERT INTO persons (id, name) VALUES (?, ?)', [p.id, p.name]);
             }
 
             for (const c of backup.categories) {
-                await adb.run(
+                db.run(
                     'INSERT INTO categories (id, key, label, color, isDefault) VALUES (?, ?, ?, ?, ?)',
                     [c.id, c.key, c.label, c.color, c.isDefault]
                 );
@@ -64,16 +46,16 @@ router.post('/restore', validateBackupRestore, async (req, res) => {
 
             if (backup.settings) {
                 for (const s of backup.settings) {
-                    await adb.run('INSERT INTO settings (key, value) VALUES (?, ?)', [s.key, s.value]);
+                    db.run('INSERT INTO settings (key, value) VALUES (?, ?)', [s.key, s.value]);
                 }
             }
 
             for (const a of backup.assets) {
-                await insertAsset(adb, a);
+                insertAsset(db, a);
             }
 
             for (const h of backup.history) {
-                await adb.run(
+                db.run(
                     `INSERT INTO asset_history (id, assetId, date, value, investmentChange, notes) VALUES (?, ?, ?, ?, ?, ?)`,
                     [h.id, h.assetId, h.date, h.value, h.investmentChange, h.notes]
                 );

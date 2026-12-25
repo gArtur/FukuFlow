@@ -1,3 +1,4 @@
+import { apiOrigin, webOrigin } from '../environment';
 import { test as base, expect } from '@playwright/test';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -16,7 +17,7 @@ const AUTH_STATE = path.join(AUTH_DIR, 'state.json');
 // After auth tests run, password changes have incremented tokenVersion.
 // Refresh the storageState so subsequent spec files get a valid token.
 test.afterAll(async () => {
-    const res = await fetch('http://localhost:3001/api/auth/login', {
+    const res = await fetch(`${apiOrigin}/api/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ password: TEST_PASSWORD }),
@@ -26,7 +27,7 @@ test.afterAll(async () => {
     fs.mkdirSync(AUTH_DIR, { recursive: true });
     const storageState = {
         cookies: [],
-        origins: [{ origin: 'http://localhost:5173', localStorage: [{ name: 'auth_token', value: token }] }],
+        origins: [{ origin: webOrigin, localStorage: [{ name: 'auth_token', value: token }] }],
     };
     fs.writeFileSync(AUTH_STATE, JSON.stringify(storageState, null, 2));
 });
@@ -128,12 +129,12 @@ test.describe('01 - Authentication flow', () => {
         const oldToken = await page.evaluate(() => localStorage.getItem('auth_token'));
 
         // Change password via API (invalidates old tokenVersion)
-        const loginRes = await request.post('http://localhost:3001/api/auth/login', {
+        const loginRes = await request.post(`${apiOrigin}/api/auth/login`, {
             data: { password: TEST_PASSWORD },
         });
         const { token: freshToken } = await loginRes.json();
 
-        const changeRes = await request.post('http://localhost:3001/api/auth/change-password', {
+        const changeRes = await request.post(`${apiOrigin}/api/auth/change-password`, {
             data: { currentPassword: TEST_PASSWORD, newPassword: TEST_PASSWORD },
             headers: { Authorization: `Bearer ${freshToken}` },
         });

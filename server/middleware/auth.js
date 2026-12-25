@@ -77,11 +77,8 @@ function authMiddleware(req, res, next) {
     // Verify tokenVersion matches current database version
     // This ensures tokens are invalidated when password is changed
     const db = req.app.locals.db;
-    db.get('SELECT tokenVersion FROM auth WHERE id = 1', [], (err, row) => {
-        if (err) {
-            console.error('Token version check error:', err);
-            return res.status(500).json({ error: 'Authentication error' });
-        }
+    try {
+        const row = db.get('SELECT tokenVersion FROM auth WHERE id = 1');
 
         // If no auth record or tokenVersion mismatch, reject the token
         const dbTokenVersion = row?.tokenVersion || 1;
@@ -94,7 +91,10 @@ function authMiddleware(req, res, next) {
         // Attach decoded token to request
         req.user = decoded;
         next();
-    });
+    } catch (err) {
+        console.error('Token version check error:', err);
+        res.status(500).json({ error: 'Authentication error' });
+    }
 }
 
 module.exports = {

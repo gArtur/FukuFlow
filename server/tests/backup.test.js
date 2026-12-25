@@ -1,5 +1,5 @@
 const request = require('supertest');
-const { v4: uuidv4 } = require('uuid');
+const { randomUUID } = require('node:crypto');
 const { createTestApp, setupAndLogin, authHeader } = require('./helpers');
 
 describe('Backup routes', () => {
@@ -77,9 +77,9 @@ describe('Backup routes', () => {
             const backupRes = await request(app).get('/api/backup').set(authHeader(token));
             const backup = backupRes.body;
 
-            const newPersonId = uuidv4();
-            const newCatId = uuidv4();
-            const newAssetId = uuidv4();
+            const newPersonId = randomUUID();
+            const newCatId = randomUUID();
+            const newAssetId = randomUUID();
             const payload = {
                 persons: [{ id: newPersonId, name: 'Restored Person', displayOrder: 0 }],
                 assets: [{
@@ -142,8 +142,8 @@ describe('Backup routes', () => {
                 .send({ name: 'Survivor' });
             const survivorId = survivor.body.id;
 
-            const ownerId = uuidv4();
-            const assetId = uuidv4();
+            const ownerId = randomUUID();
+            const assetId = randomUUID();
             // Two history rows share id=1; the second INSERT violates the
             // asset_history PRIMARY KEY, failing the restore mid-transaction.
             const payload = {
@@ -231,7 +231,7 @@ describe('Backup routes', () => {
                 .set(authHeader(token))
                 .send({
                     ...validBase(),
-                    categories: [{ id: uuidv4(), key: 'k', label: 'L', color: 'not-a-color', isDefault: 0 }],
+                    categories: [{ id: randomUUID(), key: 'k', label: 'L', color: 'not-a-color', isDefault: 0 }],
                 });
             expect(res.status).toBe(400);
         });
@@ -242,9 +242,9 @@ describe('Backup routes', () => {
                 .set(authHeader(token))
                 .send({
                     ...validBase(),
-                    persons: [{ id: uuidv4(), name: 'P', displayOrder: 0 }],
+                    persons: [{ id: randomUUID(), name: 'P', displayOrder: 0 }],
                     assets: [{
-                        id: uuidv4(),
+                        id: randomUUID(),
                         name: 'Bad Asset',
                         category: 'cat',
                         ownerId: 'not-a-uuid',

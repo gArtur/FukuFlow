@@ -1,3 +1,4 @@
+import { apiOrigin } from '../environment';
 import { test, expect } from '../fixtures/pages.fixture';
 import {
     seedPerson,
@@ -56,7 +57,7 @@ test.describe('05 - Settings', () => {
         await dashboard.page.keyboard.press('Escape');
 
         // Delete the category via API (no assets using it)
-        const categoriesRes = await request.get('http://localhost:3001/api/categories', {
+        const categoriesRes = await request.get(`${apiOrigin}/api/categories`, {
             headers: { Authorization: `Bearer ${token}` },
         });
         const categories = (await categoriesRes.json()) as { id: string; label: string }[];

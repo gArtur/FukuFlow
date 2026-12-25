@@ -1,3 +1,4 @@
+import { apiOrigin } from '../environment';
 import { test, expect } from '../fixtures/pages.fixture';
 import {
     seedAsset,
@@ -9,7 +10,7 @@ import {
 } from '../helpers/seed';
 import type { Asset } from '../../src/types';
 
-const api = 'http://localhost:3001/api';
+const api = `${apiOrigin}/api`;
 for (const theme of ['dark', 'light', 'high-contrast']) {
     test(
         'Overview links owners, history, privacy and valuation edits in ' + theme,

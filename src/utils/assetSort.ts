@@ -14,13 +14,7 @@ export interface AssetRow {
 }
 
 export type AssetSortColumn =
-    | 'name'
-    | 'category'
-    | 'owner'
-    | 'invested'
-    | 'value'
-    | 'gain'
-    | 'gainPercent';
+    'name' | 'category' | 'owner' | 'invested' | 'value' | 'gain' | 'gainPercent';
 
 export type SortDirection = 'asc' | 'desc';
 

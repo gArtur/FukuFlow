@@ -1,5 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 import path from 'path';
+import { apiOrigin, apiPort, webOrigin, webPort } from './e2e/environment';
 
 const AUTH_STATE = path.join(__dirname, 'e2e', '.auth', 'state.json');
 
@@ -12,7 +13,7 @@ export default defineConfig({
     outputDir: 'e2e/test-results',
 
     use: {
-        baseURL: 'http://localhost:5173',
+        baseURL: webOrigin,
         trace: 'on-first-retry',
         screenshot: 'only-on-failure',
         video: 'off',
@@ -28,23 +29,24 @@ export default defineConfig({
     webServer: [
         {
             command: 'node server/index.js',
-            url: 'http://localhost:3001/api/health',
-            reuseExistingServer: !process.env.CI,
+            url: `${apiOrigin}/api/health`,
+            reuseExistingServer: false,
             timeout: 30_000,
             env: {
                 NODE_ENV: 'test',
-                PORT: '3001',
-                HOST: '0.0.0.0',
-                CORS_ORIGIN: 'http://localhost:5173',
+                PORT: apiPort,
+                HOST: '127.0.0.1',
+                CORS_ORIGIN: webOrigin,
                 DATABASE_PATH: './db/e2e-test.db',
                 JWT_SECRET: 'e2e-test-secret-32-chars-minimum!!',
             },
         },
         {
-            command: 'npm run dev',
-            url: 'http://localhost:5173',
-            reuseExistingServer: !process.env.CI,
+            command: `npm run dev -- --port ${webPort} --strictPort`,
+            url: webOrigin,
+            reuseExistingServer: false,
             timeout: 60_000,
+            env: { VITE_API_URL: `${apiOrigin}/api` },
         },
     ],
 

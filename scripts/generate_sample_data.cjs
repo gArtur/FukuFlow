@@ -1,20 +1,5 @@
 const { db } = require('../server/db');
-const { v4: uuidv4 } = require('uuid');
-
-// Promisify db functions for easier async/await usage
-const dbRun = (sql, params = []) => new Promise((resolve, reject) => {
-    db.run(sql, params, function (err) {
-        if (err) reject(err);
-        else resolve(this);
-    });
-});
-
-const dbGet = (sql, params = []) => new Promise((resolve, reject) => {
-    db.get(sql, params, (err, row) => {
-        if (err) reject(err);
-        else resolve(row);
-    });
-});
+const { randomUUID } = require('node:crypto');
 
 const USERS = [
     { name: 'Alice', role: 'self' },
@@ -76,26 +61,22 @@ function generateHistory(startValue, startDate, annualReturn, volatility) {
     return history;
 }
 
-async function generateData() {
+function generateData() {
     console.log('Starting sample data generation...');
 
     try {
         // 1. Clean up existing test users if they exist
         console.log('Cleaning up old test data...');
         for (const u of USERS) {
-            const row = await dbGet('SELECT id FROM persons WHERE name = ?', [u.name]);
+            const row = db.get('SELECT id FROM persons WHERE name = ?', [u.name]);
             if (row) {
                 // Delete assets for this user
-                const assets = await new Promise((resolve, reject) => {
-                    db.all('SELECT id FROM assets WHERE ownerId = ?', [row.id], (err, rows) => {
-                        if (err) reject(err); else resolve(rows);
-                    });
-                });
+                const assets = db.all('SELECT id FROM assets WHERE ownerId = ?', [row.id]);
                 for (const asset of assets) {
-                    await dbRun('DELETE FROM asset_history WHERE assetId = ?', [asset.id]);
+                    db.run('DELETE FROM asset_history WHERE assetId = ?', [asset.id]);
                 }
-                await dbRun('DELETE FROM assets WHERE ownerId = ?', [row.id]);
-                await dbRun('DELETE FROM persons WHERE id = ?', [row.id]);
+                db.run('DELETE FROM assets WHERE ownerId = ?', [row.id]);
+                db.run('DELETE FROM persons WHERE id = ?', [row.id]);
             }
         }
 
@@ -103,8 +84,8 @@ async function generateData() {
         console.log('Creating users...');
         const userIds = {};
         for (const u of USERS) {
-            const id = uuidv4();
-            await dbRun('INSERT INTO persons (id, name, displayOrder) VALUES (?, ?, ?)', [id, u.name, 10]);
+            const id = randomUUID();
+            db.run('INSERT INTO persons (id, name, displayOrder) VALUES (?, ?, ?)', [id, u.name, 10]);
             userIds[u.name] = id;
             console.log(`Created user: ${u.name}`);
         }
@@ -121,57 +102,53 @@ async function generateData() {
         const assetsPerUser = Math.floor(ASSET_TEMPLATES.length / USERS.length);
         let templateIndex = 0;
 
-        await dbRun('BEGIN TRANSACTION');
+        db.transaction(() => {
+            for (const u of USERS) {
+                const userId = userIds[u.name];
 
-        for (const u of USERS) {
-            const userId = userIds[u.name];
+                // Assign next batch of assets to this user
+                const userTemplates = ASSET_TEMPLATES.slice(templateIndex, templateIndex + assetsPerUser);
+                templateIndex += assetsPerUser;
 
-            // Assign next batch of assets to this user
-            const userTemplates = ASSET_TEMPLATES.slice(templateIndex, templateIndex + assetsPerUser);
-            templateIndex += assetsPerUser;
+                for (const item of userTemplates) {
+                    // Randomize Purchase Date: between 15 years ago and 6 months ago
+                    const purchaseDate = generateReviewDate(START_DATE_LIMIT, SIX_MONTHS_AGO);
 
-            for (const item of userTemplates) {
-                // Randomize Purchase Date: between 15 years ago and 6 months ago
-                const purchaseDate = generateReviewDate(START_DATE_LIMIT, SIX_MONTHS_AGO);
+                    // Randomize Initial Investment: 1k to 50k
+                    const purchaseAmount = Math.floor(Math.random() * 49000) + 1000;
 
-                // Randomize Initial Investment: 1k to 50k
-                const purchaseAmount = Math.floor(Math.random() * 49000) + 1000;
+                    // Generate History
+                    const history = generateHistory(purchaseAmount, purchaseDate, item.annualReturn, item.volatility);
+                    const currentValue = history.length > 0 ? history[history.length - 1].value : purchaseAmount;
 
-                // Generate History
-                const history = generateHistory(purchaseAmount, purchaseDate, item.annualReturn, item.volatility);
-                const currentValue = history.length > 0 ? history[history.length - 1].value : purchaseAmount;
+                    const assetId = randomUUID();
 
-                const assetId = uuidv4();
+                    // Insert Asset
+                    db.run(
+                        `INSERT INTO assets (id, name, category, ownerId, purchaseAmount, purchaseDate, currentValue, symbol)
+                         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+                        [
+                            assetId,
+                            item.name,
+                            item.category,
+                            userId,
+                            purchaseAmount,
+                            purchaseDate.toISOString().split('T')[0],
+                            currentValue,
+                            item.symbol
+                        ]
+                    );
 
-                // Insert Asset
-                await dbRun(
-                    `INSERT INTO assets (id, name, category, ownerId, purchaseAmount, purchaseDate, currentValue, symbol) 
-                     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-                    [
-                        assetId,
-                        item.name,
-                        item.category,
-                        userId,
-                        purchaseAmount,
-                        purchaseDate.toISOString().split('T')[0],
-                        currentValue,
-                        item.symbol
-                    ]
-                );
+                    // Insert History
+                    history.forEach((h, index) => {
+                        const change = index === 0 ? purchaseAmount : 0;
+                        db.run('INSERT INTO asset_history (assetId, date, value, investmentChange) VALUES (?, ?, ?, ?)', [assetId, h.date, h.value, change]);
+                    });
 
-                // Insert History
-                const stmt = db.prepare('INSERT INTO asset_history (assetId, date, value, investmentChange) VALUES (?, ?, ?, ?)');
-                history.forEach((h, index) => {
-                    const change = index === 0 ? purchaseAmount : 0;
-                    stmt.run(assetId, h.date, h.value, change);
-                });
-                stmt.finalize();
-
-                console.log(`Created asset: ${item.name} for ${u.name} with ${history.length} history points.`);
+                    console.log(`Created asset: ${item.name} for ${u.name} with ${history.length} history points.`);
+                }
             }
-        }
-
-        await dbRun('COMMIT');
+        });
 
         console.log('Sample data generation complete!');
 

@@ -5,24 +5,28 @@ const { validateSetting } = require('../validation/schemas');
 // GET all settings
 router.get('/', (req, res) => {
     const db = req.app.locals.db;
-    db.all('SELECT * FROM settings', [], (err, rows) => {
-        if (err) return res.status(500).json({ error: 'Failed to fetch settings' });
+    try {
+        const rows = db.all('SELECT * FROM settings');
         const settings = rows.reduce((acc, row) => {
             acc[row.key] = row.value;
             return acc;
         }, {});
         res.json(settings);
-    });
+    } catch {
+        res.status(500).json({ error: 'Failed to fetch settings' });
+    }
 });
 
 // POST update setting
 router.post('/', validateSetting, (req, res) => {
     const db = req.app.locals.db;
     const { key, value } = req.body;
-    db.run('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', [key, value], (err) => {
-        if (err) return res.status(500).json({ error: 'Failed to update setting' });
+    try {
+        db.run('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', [key, value]);
         res.json({ key, value });
-    });
+    } catch {
+        res.status(500).json({ error: 'Failed to update setting' });
+    }
 });
 
 module.exports = router;

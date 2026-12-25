@@ -1,6 +1,6 @@
 import { type APIRequestContext } from '@playwright/test';
 
-const BASE = 'http://localhost:3001';
+import { apiOrigin as BASE } from '../environment';
 
 function authHeaders(token: string) {
     return { Authorization: `Bearer ${token}` };

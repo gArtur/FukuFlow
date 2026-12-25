@@ -2,7 +2,7 @@ import { chromium, type FullConfig } from '@playwright/test';
 import * as fs from 'fs';
 import * as path from 'path';
 
-const BASE_URL = 'http://localhost:3001';
+import { apiOrigin as BASE_URL, webOrigin } from './environment';
 const TEST_PASSWORD = 'TestPassword1!';
 // Password used in test 1.6 - if a previous run crashed mid-test, the DB
 // may still have this password set. We recover by changing it back.
@@ -87,7 +87,7 @@ export default async function globalSetup(_config: FullConfig) {
         cookies: [],
         origins: [
             {
-                origin: 'http://localhost:5173',
+                origin: webOrigin,
                 localStorage: [{ name: 'auth_token', value: token }],
             },
         ],
@@ -97,7 +97,7 @@ export default async function globalSetup(_config: FullConfig) {
     // Warm up the Vite dev server
     const browser = await chromium.launch();
     const page = await browser.newPage();
-    await page.goto('http://localhost:5173');
+    await page.goto(webOrigin);
     await page.waitForLoadState('networkidle');
     await browser.close();
 }

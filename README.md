@@ -68,7 +68,7 @@ Together, it symbolizes the continuous flow of good fortune and wealth managemen
 | Frontend | React 19, TypeScript, Vite |
 | Charts | Chart.js, react-chartjs-2 |
 | Backend | Node.js, Express |
-| Database | SQLite3 |
+| Database | SQLite (built-in Node.js driver) |
 
 ### Deployment & CI/CD
 
@@ -274,7 +274,7 @@ The output is `fukuflow.exe` in the `dist-exe/` folder.
   - **Exit** - Stop the server
 - Data is stored in `%APPDATA%\FukuFlow\wealth.db`
 
-**Note on Windows:** This process automatically handles downloading the correct SQLite3 native bindings for the bundled Node.js runtime.
+**Note on Windows:** The bundled Node.js 24 runtime includes SQLite, so no separate database native binding is needed.
 
 
 ### Generating Sample Data

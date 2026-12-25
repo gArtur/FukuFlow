@@ -1,5 +1,5 @@
 /**
- * Promisified SQLite helpers and the single asset-reconciliation operation.
+ * SQLite helpers and the single asset-reconciliation operation.
  *
  * Snapshot reconciliation invariant: an asset's derived columns are ALWAYS
  * re-derived from `asset_history`, never nudged incrementally.
@@ -11,65 +11,16 @@
  * reasons; renaming them is out of scope. See CONTEXT.md for the vocabulary.)
  *
  * Every snapshot mutation must call `reconcileAsset` after changing history,
- * inside a transaction (see `withTransaction`).
+ * inside a database transaction.
  */
-
-/**
- * Wrap a sqlite3 Database in promise-returning `run`/`get`/`all` methods so
- * callers can read linearly with async/await. `run` resolves to the underlying
- * statement (`this`) so `lastID`/`changes` stay available.
- * @param {import('sqlite3').Database} database
- */
-function promisifyDb(database) {
-    return {
-        run(sql, params = []) {
-            return new Promise((resolve, reject) => {
-                database.run(sql, params, function (err) {
-                    if (err) reject(err);
-                    else resolve(this);
-                });
-            });
-        },
-        get(sql, params = []) {
-            return new Promise((resolve, reject) => {
-                database.get(sql, params, (err, row) => (err ? reject(err) : resolve(row)));
-            });
-        },
-        all(sql, params = []) {
-            return new Promise((resolve, reject) => {
-                database.all(sql, params, (err, rows) => (err ? reject(err) : resolve(rows)));
-            });
-        },
-    };
-}
-
-/**
- * Run `fn` inside a BEGIN/COMMIT transaction, rolling back on any error.
- * @param {ReturnType<typeof promisifyDb>} adb
- * @param {() => Promise<T>} fn
- * @returns {Promise<T>}
- * @template T
- */
-async function withTransaction(adb, fn) {
-    await adb.run('BEGIN');
-    try {
-        const result = await fn();
-        await adb.run('COMMIT');
-        return result;
-    } catch (err) {
-        await adb.run('ROLLBACK');
-        throw err;
-    }
-}
 
 /**
  * Re-derive an asset's `currentValue` and `purchaseAmount` from its snapshot
- * history. This is the per-asset form of the startup `syncAssets` derivation.
- * @param {ReturnType<typeof promisifyDb>} adb
+ * history. This is the per-asset form of the startup reconciliation.
  * @param {string} assetId
  */
-async function reconcileAsset(adb, assetId) {
-    const derived = await adb.get(
+function reconcileAsset(db, assetId) {
+    const derived = db.get(
         `SELECT
             (SELECT value FROM asset_history
                 WHERE assetId = ? ORDER BY date DESC, id DESC LIMIT 1) AS latestValue,
@@ -79,28 +30,63 @@ async function reconcileAsset(adb, assetId) {
     );
 
     // No snapshots remain: re-derive Invested Capital (0) but leave the last
-    // known Total Worth untouched, mirroring syncAssets.
+    // known Total Worth untouched, mirroring startup reconciliation.
     if (derived.latestValue === null) {
-        await adb.run('UPDATE assets SET purchaseAmount = ? WHERE id = ?', [
+        db.run('UPDATE assets SET purchaseAmount = ? WHERE id = ?', [
             derived.investedCapital,
             assetId,
         ]);
         return;
     }
 
-    await adb.run('UPDATE assets SET currentValue = ?, purchaseAmount = ? WHERE id = ?', [
+    db.run('UPDATE assets SET currentValue = ?, purchaseAmount = ? WHERE id = ?', [
         derived.latestValue,
         derived.investedCapital,
         assetId,
     ]);
 }
 
-function insertAsset(adb, asset) {
+function insertAsset(db, asset) {
     const { id, name, category, ownerId, purchaseAmount, purchaseDate, currentValue, symbol, valuationFrequency } = asset;
-    return adb.run(
+    return db.run(
         'INSERT INTO assets (id, name, category, ownerId, purchaseAmount, purchaseDate, currentValue, symbol, valuationFrequency) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
         [id, name, category, ownerId, purchaseAmount, purchaseDate, currentValue, symbol, valuationFrequency]
     );
 }
 
-module.exports = { insertAsset, promisifyDb, withTransaction, reconcileAsset };
+function addSnapshots(db, assetId, snapshots) {
+    return db.transaction(() => {
+        if (!db.get('SELECT id FROM assets WHERE id = ?', [assetId])) return false;
+        for (const { date, value, investmentChange = 0, notes = '' } of snapshots) {
+            db.run('INSERT INTO asset_history (assetId, date, value, investmentChange, notes) VALUES (?, ?, ?, ?, ?)',
+                [assetId, date, value, investmentChange, notes]);
+        }
+        reconcileAsset(db, assetId);
+        return true;
+    });
+}
+
+function mutateSnapshot(db, snapshotId, mutate) {
+    return db.transaction(() => {
+        const snapshot = db.get('SELECT assetId FROM asset_history WHERE id = ?', [snapshotId]);
+        if (!snapshot) return false;
+        mutate();
+        reconcileAsset(db, snapshot.assetId);
+        return true;
+    });
+}
+
+function updateSnapshot(db, snapshotId, { date, value, investmentChange, notes }) {
+    return mutateSnapshot(db, snapshotId, () => {
+        db.run('UPDATE asset_history SET date = ?, value = ?, investmentChange = ?, notes = ? WHERE id = ?',
+            [date, value, investmentChange, notes, snapshotId]);
+    });
+}
+
+function deleteSnapshot(db, snapshotId) {
+    return mutateSnapshot(db, snapshotId, () => {
+        db.run('DELETE FROM asset_history WHERE id = ?', [snapshotId]);
+    });
+}
+
+module.exports = { insertAsset, reconcileAsset, addSnapshots, updateSnapshot, deleteSnapshot };
