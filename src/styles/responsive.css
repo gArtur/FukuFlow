@@ -166,10 +166,6 @@
         padding: var(--space-lg);
     }
 
-    .empty-icon {
-        font-size: 36px;
-    }
-
     .empty-title {
         font-size: 16px;
     }

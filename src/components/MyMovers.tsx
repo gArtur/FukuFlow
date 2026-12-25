@@ -1,3 +1,4 @@
+import Icon from './Icon';
 import { cx } from '../utils/cx';
 import { useMemo } from 'react';
 import type { Asset, Person } from '../types';
@@ -68,11 +69,11 @@ export default function MyMovers({
                         onClick={onAddAsset}
                         data-testid="add-asset-btn"
                     >
-                        <span>+</span> Add Asset
+                        <Icon name="plus" size={16} /> Add Asset
                     </button>
                 </div>
                 <div className="empty-state">
-                    <div className="empty-icon">💰</div>
+                    <Icon name="wallet" size={32} className="empty-icon" />
                     <h3 className="empty-title">No assets yet</h3>
                     <p className="empty-text">
                         Add your first investment with <strong>Add Asset</strong> above
@@ -125,7 +126,7 @@ export default function MyMovers({
                         onClick={onAddAsset}
                         data-testid="add-asset-btn"
                     >
-                        <span>+</span> Add Asset
+                        <Icon name="plus" size={16} /> Add Asset
                     </button>
                 </div>
             </div>

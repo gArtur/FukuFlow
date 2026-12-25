@@ -1,3 +1,4 @@
+import Icon from './Icon';
 import { cx } from '../utils/cx';
 import styles from './MyMovers.module.css';
 import type { Asset } from '../types';
@@ -155,7 +156,7 @@ export default function AssetTable({
                                               }
                                     }
                                 >
-                                    +
+                                    <Icon name="plus" size={16} />
                                 </button>
                             </td>
                         </tr>

@@ -1,3 +1,4 @@
+import Icon from '../Icon';
 import { useState, useRef, useEffect } from 'react';
 import { cx } from '../../utils';
 import styles from './Settings.module.css';
@@ -96,7 +97,9 @@ export default function CustomSelect({
                             data-testid={testId ? `${testId}-option` : undefined}
                         >
                             {opt.label}
-                            {opt.value === value && <span className="check-icon">✓</span>}
+                            {opt.value === value && (
+                                <Icon name="check" size={16} className="check-icon" />
+                            )}
                         </button>
                     ))}
                 </div>

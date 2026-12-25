@@ -1,3 +1,4 @@
+import Icon from './Icon';
 import { useState, useRef, useCallback } from 'react';
 import { ApiClient } from '../lib/apiClient';
 
@@ -92,8 +93,8 @@ export default function RestoreDataModal({ isOpen, onClose }: RestoreDataModalPr
             <div className="modal import-modal" onClick={e => e.stopPropagation()}>
                 <div className="modal-header">
                     <h2 className="modal-title">Restore Data</h2>
-                    <button className="modal-close" onClick={handleClose}>
-                        ×
+                    <button className="modal-close" aria-label="Close modal" onClick={handleClose}>
+                        <Icon name="close" />
                     </button>
                 </div>
 
@@ -104,8 +105,8 @@ export default function RestoreDataModal({ isOpen, onClose }: RestoreDataModalPr
                                 className="import-instructions"
                                 style={{ borderLeft: '4px solid var(--accent-red)' }}
                             >
-                                <h4 style={{ color: 'var(--accent-red)' }}>
-                                    ⚠️ WARNING: DATA OVERWRITE
+                                <h4 style={{ color: 'var(--text-loss)' }}>
+                                    <Icon name="triangleAlert" size={18} /> WARNING: DATA OVERWRITE
                                 </h4>
                                 <p>
                                     Restoring a backup will{' '}
@@ -131,7 +132,7 @@ export default function RestoreDataModal({ isOpen, onClose }: RestoreDataModalPr
                                     </>
                                 ) : (
                                     <>
-                                        <span className="drop-icon">📂</span>
+                                        <Icon name="fileUp" size={28} className="drop-icon" />
                                         <span>Drag & drop backup JSON file here</span>
                                         <span className="drop-or">or</span>
                                         <span className="drop-browse">Click to browse</span>
@@ -155,12 +156,12 @@ export default function RestoreDataModal({ isOpen, onClose }: RestoreDataModalPr
                             >
                                 {result.success ? (
                                     <div className="result-item success">
-                                        <span className="result-icon">✓</span>
+                                        <Icon name="check" size={16} className="result-icon" />
                                         <span>Restore successful! Reloading...</span>
                                     </div>
                                 ) : (
                                     <div className="result-item error">
-                                        <span className="result-icon">✗</span>
+                                        <Icon name="close" size={16} className="result-icon" />
                                         <span>Restore failed: {result.error}</span>
                                     </div>
                                 )}

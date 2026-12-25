@@ -1,3 +1,4 @@
+import Icon from './Icon';
 import ValuationFrequencyField from './ValuationFrequencyField';
 import { useState } from 'react';
 import type { Asset, AssetCategory, Person, ValuationFrequency } from '../types';
@@ -87,14 +88,14 @@ export default function AddAssetModal({
             <div className="modal" onClick={e => e.stopPropagation()}>
                 <div className="modal-header">
                     <h2 className="modal-title">{editAsset ? 'Edit Asset' : 'Add Asset'}</h2>
-                    <button className="modal-close" onClick={onClose}>
-                        ×
+                    <button className="modal-close" aria-label="Close modal" onClick={onClose}>
+                        <Icon name="close" />
                     </button>
                 </div>
                 {hasNoPersons && !editAsset ? (
                     <div className="modal-body">
                         <div className="empty-state" style={{ padding: 'var(--space-lg)' }}>
-                            <div className="empty-icon">👤</div>
+                            <Icon name="userRound" size={32} className="empty-icon" />
                             <h3 className="empty-title">No people configured</h3>
                             <p className="empty-text">
                                 Before adding assets, you need to create at least one person. Go to{' '}

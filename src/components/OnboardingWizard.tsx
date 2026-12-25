@@ -1,3 +1,4 @@
+import Icon from './Icon';
 import ValuationFrequencyField from './ValuationFrequencyField';
 import { useState, useEffect } from 'react';
 import { toast } from 'react-hot-toast';
@@ -279,14 +280,14 @@ export default function OnboardingWizard({
                         aria-label="Close setup"
                         data-testid="onboarding-close"
                     >
-                        ×
+                        <Icon name="close" />
                     </button>
                 </div>
 
                 {step === 'welcome' && (
                     <div className="modal-body">
                         <div className="empty-state">
-                            <div className="empty-icon">👋</div>
+                            <Icon name="shieldCheck" size={32} className="empty-icon" />
                             <h3 className="empty-title">Welcome to FukuFlow</h3>
                             <p className="empty-text">
                                 Your password is set. Let&apos;s get your portfolio up and running
@@ -408,7 +409,7 @@ export default function OnboardingWizard({
                                                 onClick={() => handleRemovePerson(p.id)}
                                                 aria-label={`Remove ${p.name}`}
                                             >
-                                                ×
+                                                <Icon name="close" />
                                             </button>
                                         )}
                                     </li>
@@ -582,7 +583,7 @@ export default function OnboardingWizard({
                 {step === 'done' && (
                     <div className="modal-body">
                         <div className="empty-state">
-                            <div className="empty-icon">🎉</div>
+                            <Icon name="circleCheck" size={32} className="empty-icon success" />
                             <h3 className="empty-title">You&apos;re all set!</h3>
                             <p className="empty-text">
                                 {assetName} is on your dashboard. Use the <strong>+</strong> button

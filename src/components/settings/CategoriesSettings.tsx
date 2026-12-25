@@ -1,3 +1,4 @@
+import Icon from '../Icon';
 import AssetCount from './AssetCount';
 import { useState } from 'react';
 import type { Asset } from '../../types';
@@ -197,7 +198,7 @@ export default function CategoriesSettings({
                     onClick={() => setAddingCategory(!addingCategory)}
                     data-testid="add-category-btn"
                 >
-                    <span>{addingCategory ? '✕' : '+'}</span>{' '}
+                    <Icon name={addingCategory ? 'close' : 'plus'} size={16} />{' '}
                     {addingCategory ? 'Cancel' : 'New Category'}
                 </button>
             </div>
@@ -262,7 +263,7 @@ export default function CategoriesSettings({
                                             ?.click()
                                     }
                                 >
-                                    +
+                                    <Icon name="plus" size={16} />
                                 </button>
                                 <input
                                     id="add-category-color-picker"
@@ -329,14 +330,14 @@ export default function CategoriesSettings({
                                             aria-label="Save category"
                                             className={styles.btnIconCheck}
                                         >
-                                            ✓
+                                            <Icon name="check" size={16} />
                                         </button>
                                         <button
                                             onClick={() => setEditingCategory(null)}
                                             aria-label="Cancel edit"
                                             className={styles.btnIconCross}
                                         >
-                                            ✕
+                                            <Icon name="close" size={16} />
                                         </button>
                                     </div>
                                 </div>

@@ -1,3 +1,4 @@
+import Icon from '../Icon';
 import { useState } from 'react';
 import type { Person, Asset } from '../../types';
 import AssetCount from './AssetCount';
@@ -239,7 +240,8 @@ export default function PeopleSettings({
                     onClick={() => setAddingPerson(!addingPerson)}
                     data-testid="add-person-btn"
                 >
-                    <span>{addingPerson ? '✕' : '+'}</span> {addingPerson ? 'Cancel' : 'Add Person'}
+                    <Icon name={addingPerson ? 'close' : 'plus'} size={16} />{' '}
+                    {addingPerson ? 'Cancel' : 'Add Person'}
                 </button>
             </div>
 
@@ -317,14 +319,14 @@ export default function PeopleSettings({
                                         aria-label="Save name"
                                         className={styles.btnIconCheck}
                                     >
-                                        ✓
+                                        <Icon name="check" size={16} />
                                     </button>
                                     <button
                                         onClick={() => setEditingPerson(null)}
                                         aria-label="Cancel edit"
                                         className={styles.btnIconCross}
                                     >
-                                        ✕
+                                        <Icon name="close" size={16} />
                                     </button>
                                 </div>
                             </div>

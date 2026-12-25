@@ -1,3 +1,4 @@
+import Icon from './Icon';
 import { useState } from 'react';
 import type { Asset } from '../types';
 import { useFormatting } from '../hooks/useFormatting';
@@ -44,8 +45,8 @@ export default function UpdateValueModal({
             <div className="modal" onClick={e => e.stopPropagation()}>
                 <div className="modal-header">
                     <h2 className="modal-title">Update Value</h2>
-                    <button className="modal-close" onClick={onClose}>
-                        ×
+                    <button className="modal-close" aria-label="Close modal" onClick={onClose}>
+                        <Icon name="close" />
                     </button>
                 </div>
                 <form className="modal-body" onSubmit={handleSubmit}>

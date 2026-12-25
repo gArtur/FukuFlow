@@ -338,7 +338,7 @@ test('five alphabetical cards fit the desktop and retain distinct keyboard actio
         const modal = page.getByTestId('add-snapshot-modal');
         await expect(modal).toContainText(longName);
         await expect(page).toHaveURL('/');
-        await modal.getByRole('button', { name: '×' }).click();
+        await modal.getByRole('button', { name: 'Close modal' }).click();
         await page.getByTitle('Hide amounts', { exact: true }).click();
         await expect(snapshot).toBeDisabled();
         await expect(copy).toBeDisabled();

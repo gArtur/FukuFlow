@@ -1,3 +1,4 @@
+import Icon from './Icon';
 import { Doughnut } from 'react-chartjs-2';
 import { Chart as ChartJS, ArcElement, Tooltip, Legend } from 'chart.js';
 import type { PortfolioStats, AssetCategory } from '../types';
@@ -19,7 +20,7 @@ export default function PortfolioChart({ stats }: PortfolioChartProps) {
                 <div className="chart-card">
                     <h3 className="chart-title">Asset Allocation</h3>
                     <div className="empty-state">
-                        <div className="empty-icon">📊</div>
+                        <Icon name="chartPie" size={32} className="empty-icon" />
                         <p className="empty-text">Add investments to see allocation</p>
                     </div>
                 </div>

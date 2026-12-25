@@ -1,3 +1,4 @@
+import Icon from './Icon';
 import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { Doughnut } from 'react-chartjs-2';
 import { Chart as ChartJS, ArcElement } from 'chart.js';
@@ -238,7 +239,7 @@ export default function AllocationChart({
                     <h3 className="chart-title">Current allocation</h3>
                 </div>
                 <div className="empty-state">
-                    <div className="empty-icon">📊</div>
+                    <Icon name="chartPie" size={32} className="empty-icon" />
                     <p className="empty-text">Add investments to see allocation</p>
                 </div>
             </div>

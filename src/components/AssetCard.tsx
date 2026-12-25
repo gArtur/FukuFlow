@@ -1,3 +1,4 @@
+import Icon from './Icon';
 import styles from './MyMovers.module.css';
 import { lossColor } from './chartTooltip';
 import { cx } from '../utils/cx';
@@ -139,7 +140,7 @@ export default function AssetCard({ asset, persons, onCardClick, onAddSnapshot }
                     title={isHidden ? 'Disabled in Private Mode' : 'Add Snapshot'}
                     disabled={isHidden}
                 >
-                    +
+                    <Icon name="plus" size={16} />
                 </button>
             </div>
 

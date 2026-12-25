@@ -1,3 +1,4 @@
+import Icon from './Icon';
 import type { Asset, Person } from '../types';
 import { CATEGORY_LABELS } from '../types';
 import { useFormatting } from '../hooks/useFormatting';
@@ -27,7 +28,7 @@ export default function AssetList({
                     <span className="section-count">0 assets</span>
                 </div>
                 <div className="empty-state">
-                    <div className="empty-icon">💰</div>
+                    <Icon name="wallet" size={32} className="empty-icon" />
                     <h3 className="empty-title">No assets yet</h3>
                     {persons.length === 0 ? (
                         <p className="empty-text">

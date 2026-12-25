@@ -1,3 +1,4 @@
+import Icon from './Icon';
 import { useState, type FormEvent } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import '../styles/login_styles.css';
@@ -49,9 +50,10 @@ export default function LoginPage() {
                             type="button"
                             className="auth-toggle-password"
                             onClick={() => setShowPassword(!showPassword)}
-                            tabIndex={-1}
+                            aria-label={showPassword ? 'Hide password' : 'Show password'}
+                            disabled={isLoading}
                         >
-                            {showPassword ? '👁️' : '👁️‍🗨️'}
+                            <Icon name={showPassword ? 'eyeOff' : 'eye'} />
                         </button>
                     </div>
 
