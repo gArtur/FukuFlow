@@ -3,6 +3,9 @@
  */
 import type { TimeRange } from '../types';
 
+export const presets = ['YTD', '6M', '1Y', '2Y', '5Y', 'MAX'] as const;
+export const presetMonths = { '6M': 6, '1Y': 12, '2Y': 24, '5Y': 60 } as const;
+
 export const chartDate = new Intl.DateTimeFormat('en-US', {
     timeZone: 'UTC',
     month: 'short',
@@ -153,7 +156,7 @@ export function getDateRangeFromTimeRange(
     let endDate = now;
 
     if (timeRange === '6M' || timeRange === '1Y' || timeRange === '2Y' || timeRange === '5Y') {
-        const months = { '6M': 6, '1Y': 12, '2Y': 24, '5Y': 60 }[timeRange];
+        const months = presetMonths[timeRange];
         const month = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - months, 1));
         const last = new Date(
             Date.UTC(month.getUTCFullYear(), month.getUTCMonth() + 1, 0)

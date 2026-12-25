@@ -1,5 +1,6 @@
 import type { Person } from '../../types';
 import type { TimeRange } from '../../types';
+import { presets } from '../../utils/dateRange';
 import { SegmentedControl } from '../ChartControls';
 import { CURRENCY_OPTIONS, THEME_OPTIONS } from '../../constants/settingsOptions';
 import CustomSelect from './CustomSelect';
@@ -20,8 +21,6 @@ interface GeneralSettingsProps {
     setDefaultDateRange: (range: TimeRange) => Promise<void>;
     persons: Person[];
 }
-
-const DATE_RANGE_OPTIONS: TimeRange[] = ['YTD', '6M', '1Y', '2Y', '5Y', 'MAX'];
 
 export default function GeneralSettings({
     currency,
@@ -85,7 +84,7 @@ export default function GeneralSettings({
                         <span className={styles.settingsLabel}>Default date range</span>
                         <SegmentedControl
                             label="Default date range"
-                            options={DATE_RANGE_OPTIONS}
+                            options={presets as readonly TimeRange[]}
                             selected={defaultDateRange}
                             onSelect={setDefaultDateRange}
                         />

@@ -106,3 +106,19 @@ it('shows all 24 periods even before the first valuation', () => {
     fireEvent.click(trends.getByRole('button', { name: '2Y' }));
     expect(trends.getAllByRole('button', { name: /No history/ })).toHaveLength(24);
 });
+
+it('uses the same two-year span for monthly, quarterly and annual trends', () => {
+    render(
+        <MemoryRouter>
+            <Insights assets={[]} persons={[]} />
+        </MemoryRouter>
+    );
+    const trends = within(screen.getByRole('region', { name: 'Trends' }));
+    fireEvent.click(trends.getByRole('button', { name: '2Y' }));
+    expect(trends.getAllByRole('button', { name: /No history/ })).toHaveLength(24);
+    fireEvent.click(screen.getByRole('button', { name: 'Quarter', exact: true }));
+    expect(trends.getAllByRole('button', { name: /No history/ })).toHaveLength(8);
+    fireEvent.click(screen.getByRole('button', { name: 'Year', exact: true }));
+    expect(trends.getAllByRole('button', { name: /No history/ })).toHaveLength(2);
+    expect(trends.getByRole('button', { name: '6M' })).toBeDisabled();
+});

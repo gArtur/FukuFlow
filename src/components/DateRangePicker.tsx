@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { cx } from '../utils/cx';
 import { chartDate } from '../utils/dateUtils';
 import {
     periodStart,
@@ -44,13 +45,19 @@ export default function DateRangePicker({
     const dialog = useRef<HTMLDivElement>(null);
     const min = periodStart(bounds.from, unit);
     const max = periodEnd(bounds.to, unit);
+    function pageStart(date: string) {
+        if (unit === 'Day') return date.slice(0, 7) + '-01';
+        const year = Number(date.slice(0, 4));
+        return String(unit === 'Year' ? year - (year % 12) : year).padStart(4, '0') + '-01-01';
+    }
     const calendarStep = unit === 'Day' ? 1 : unit === 'Year' ? 144 : 12;
     function close() {
         setDraft(null);
         trigger.current?.focus();
     }
+    const open = Boolean(draft);
     useEffect(() => {
-        if (!draft) return;
+        if (!open) return;
         function escape(event: KeyboardEvent) {
             if (event.key === 'Tab' && dialog.current) {
                 const items = Array.from(
@@ -79,8 +86,7 @@ export default function DateRangePicker({
         }
         document.addEventListener('keydown', escape);
         return () => document.removeEventListener('keydown', escape);
-    }, [draft]);
-    const open = Boolean(draft);
+    }, [open]);
     useEffect(() => {
         if (open) dialog.current?.focus();
     }, [open]);
@@ -218,10 +224,15 @@ export default function DateRangePicker({
                     <button
                         key={preset}
                         type="button"
-                        className={`time-tab ${selection.preset === preset ? 'active' : ''}`}
+                        className={cx('time-tab', selection.preset === preset && 'active')}
                         aria-pressed={selection.preset === preset}
                         data-testid={`time-range-${preset}`}
                         disabled={unit === 'Year' && preset === '6M'}
+                        title={
+                            unit === 'Year' && preset === '6M'
+                                ? 'Unavailable for annual periods'
+                                : undefined
+                        }
                         onClick={() => onSelect(preset)}
                     >
                         {preset}
@@ -230,7 +241,7 @@ export default function DateRangePicker({
                 <button
                     type="button"
                     ref={trigger}
-                    className={`time-tab ${selection.preset === 'Custom' ? 'active' : ''}`}
+                    className={cx('time-tab', selection.preset === 'Custom' && 'active')}
                     aria-pressed={selection.preset === 'Custom'}
                     aria-expanded={open}
                     aria-haspopup="dialog"
@@ -238,8 +249,8 @@ export default function DateRangePicker({
                     onClick={event => {
                         setPosition(event.currentTarget.getBoundingClientRect());
                         setDraft({
-                            from: selection.from < min ? min : selection.from,
-                            to: selection.to > max ? max : selection.to,
+                            from: selection.from,
+                            to: selection.to,
                         });
                         setPage(selection.from < min ? min : selection.from);
                         setChoosingEnd(false);
@@ -282,7 +293,7 @@ export default function DateRangePicker({
                             style={
                                 {
                                     '--anchor-top': `${Math.min(position?.bottom ?? 0, window.innerHeight - 480)}px`,
-                                    '--anchor-right': `${Math.max(12, window.innerWidth - (position?.right ?? window.innerWidth))}px`,
+                                    '--anchor-right': `${Math.max(12, Math.min(window.innerWidth - Math.min(580, window.innerWidth - 24) - 12, window.innerWidth - (position?.right ?? window.innerWidth)))}px`,
                                 } as React.CSSProperties
                             }
                         >
@@ -320,18 +331,16 @@ export default function DateRangePicker({
                                 <button
                                     type="button"
                                     aria-label="Previous calendar page"
-                                    disabled={
-                                        shift(page, 0).slice(0, 7) <= shift(min, 0).slice(0, 7)
-                                    }
-                                    onClick={() => setPage(shift(page, -calendarStep))}
+                                    disabled={pageStart(page) <= pageStart(min)}
+                                    onClick={() => setPage(shift(pageStart(page), -calendarStep))}
                                 >
                                     ‹
                                 </button>
                                 <button
                                     type="button"
                                     aria-label="Next calendar page"
-                                    disabled={shift(page, calendarStep) > max}
-                                    onClick={() => setPage(shift(page, calendarStep))}
+                                    disabled={shift(pageStart(page), calendarStep) > max}
+                                    onClick={() => setPage(shift(pageStart(page), calendarStep))}
                                 >
                                     ›
                                 </button>

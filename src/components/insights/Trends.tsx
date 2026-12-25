@@ -28,6 +28,7 @@ interface Props {
 
     period: string;
     periods: string[];
+    historyFrom: string;
     unit: Unit;
     select: (period: string) => void;
     range: TimeRange;
@@ -46,6 +47,7 @@ export default function Trends({
 
     period,
     periods,
+    historyFrom,
     unit,
     select,
     range,
@@ -58,7 +60,15 @@ export default function Trends({
 }: Props) {
     // Selecting a report inside the visible window preserves its anchor.
     const [anchor, setAnchor] = useState(period);
-    const bounds = { from: periods.at(-1)! + '-01', to: periodEnd(periods[0] + '-01', unit) };
+    const bounds = {
+        from:
+            range === 'MAX'
+                ? historyFrom < period + '-01'
+                    ? historyFrom
+                    : period + '-01'
+                : periods.at(-1)! + '-01',
+        to: periodEnd(periods[0] + '-01', unit),
+    };
     const anchored = resolveRange(
         range === 'Custom' ? 'MAX' : range,
         bounds,
@@ -66,6 +76,7 @@ export default function Trends({
         periods.includes(anchor) ? anchor + '-01' : period + '-01'
     );
     const inside = period + '-01' >= anchored.from && period + '-01' <= anchored.to;
+    if (!inside && range !== 'Custom' && anchor !== period) setAnchor(period);
     const selection =
         range === 'Custom' && customRange
             ? normalizeRange({ from: customRange.from, to: customRange.to }, bounds, unit)
@@ -99,15 +110,7 @@ export default function Trends({
                         setAnchor(period);
                         setRange(value);
                     }}
-                    onApply={value => {
-                        setRange('Custom', value);
-                        if (period + '-01' < value.from || period + '-01' > value.to)
-                            select(
-                                periods.find(
-                                    key => key + '-01' <= value.to && key + '-01' >= value.from
-                                ) ?? period
-                            );
-                    }}
+                    onApply={value => setRange('Custom', value)}
                 />
                 <ViewTabs label="History view" options={views} selected={view} onSelect={setView} />
             </div>

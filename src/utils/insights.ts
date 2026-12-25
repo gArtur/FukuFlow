@@ -4,7 +4,7 @@ import { lacksOpeningBasis, toPeriodReturnSeries } from './performance';
 
 export const units = ['Month', 'Quarter', 'Year'] as const;
 export type Unit = (typeof units)[number];
-const monthsPerUnit: Record<Unit, number> = { Month: 1, Quarter: 3, Year: 12 };
+export const monthsPerUnit: Record<Unit, number> = { Month: 1, Quarter: 3, Year: 12 };
 
 export function shiftPeriod(period: string, delta: number, unit: Unit = 'Month') {
     const [year, month] = period.split('-').map(Number);

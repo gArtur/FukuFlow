@@ -3,7 +3,7 @@ import { ChartCard, SegmentedControl, ViewTabs } from '../ChartControls';
 import ValuationStatus from './ValuationStatus';
 import { useState, useMemo } from 'react';
 
-import type { Asset, Person } from '../../types';
+import type { Asset, Person, TimeRange } from '../../types';
 import FamilyFilter, { type OwnerSelection } from '../FamilyFilter';
 import {
     createReportLookup,
@@ -12,11 +12,12 @@ import {
     periodLabel,
     shiftPeriod,
     units,
+    monthsPerUnit,
 } from '../../utils/insights';
 import { useReportFormat } from './useReportFormat';
 import ReportSettings from './ReportSettings';
 import { loadPreferences, type Preferences } from './preferences';
-import { normalizeRange, type DateRange } from '../../utils/dateRange';
+import { normalizeRange, periodStart, historyStart, type DateRange } from '../../utils/dateRange';
 import Trends from './Trends';
 import KeyInsights from './KeyInsights';
 import Waterfall from './Waterfall';
@@ -43,10 +44,7 @@ export default function Insights({
     const periods = useMemo(() => {
         let earliest = shiftPeriod(
             current,
-            -Math.max(
-                60 / { Month: 1, Quarter: 3, Year: 12 }[unit],
-                Math.min(preferences.offset, 120)
-            ),
+            -Math.max(60 / monthsPerUnit[unit], Math.min(preferences.offset, 120)),
             unit
         );
         for (const asset of assets)
@@ -59,12 +57,35 @@ export default function Insights({
         return list;
     }, [assets, current, unit, preferences.offset]);
 
-    const period = periods[preferences.offset] ?? periods[1] ?? current;
+    const custom =
+        range === 'Custom' && preferences.customRange
+            ? normalizeRange(
+                  preferences.customRange,
+                  { from: periods.at(-1)! + '-01', to: current + '-01' },
+                  unit
+              )
+            : undefined;
+    const reportingPeriods = custom
+        ? periods.filter(p => p + '-01' >= custom.from && p + '-01' <= custom.to)
+        : periods;
+    const preferredPeriod = periods[preferences.offset] ?? periods[1] ?? current;
+    const period = reportingPeriods.includes(preferredPeriod)
+        ? preferredPeriod
+        : reportingPeriods[0];
     function update(changes: Partial<Preferences>) {
         setPreferences(previous => ({ ...previous, ...changes }));
     }
     function setPeriod(value: string) {
         update({ offset: periods.indexOf(value) });
+    }
+    function setTrendsRange(value: TimeRange, customRange?: DateRange) {
+        const selected =
+            customRange && (period + '-01' < customRange.from || period + '-01' > customRange.to)
+                ? (periods.find(
+                      p => p + '-01' >= customRange.from && p + '-01' <= customRange.to
+                  ) ?? period)
+                : period;
+        update({ range: value, customRange, offset: periods.indexOf(selected) });
     }
     const scopedAssets = useMemo(
         () => assets.filter(a => personId === 'all' || a.ownerId === personId),
@@ -89,7 +110,7 @@ export default function Insights({
                     <div className={cx(styles.controls, 'time-range-tabs')}>
                         <button
                             aria-label="Previous period"
-                            disabled={period === periods.at(-1)}
+                            disabled={period === reportingPeriods.at(-1)}
                             onClick={() => setPeriod(shiftPeriod(period, -1, unit))}
                         >
                             ‹
@@ -99,7 +120,7 @@ export default function Insights({
                             value={period}
                             onChange={event => setPeriod(event.target.value)}
                         >
-                            {periods.map(p => (
+                            {reportingPeriods.map(p => (
                                 <option key={p} value={p}>
                                     {periodLabel(p, unit)}
                                 </option>
@@ -107,7 +128,7 @@ export default function Insights({
                         </select>
                         <button
                             aria-label="Next period"
-                            disabled={period === current}
+                            disabled={period === reportingPeriods[0]}
                             onClick={() => setPeriod(shiftPeriod(period, 1, unit))}
                         >
                             ›
@@ -236,11 +257,12 @@ export default function Insights({
                 reportFor={reportFor}
                 period={period}
                 periods={periods}
+                historyFrom={periodStart(historyStart(scopedAssets), unit)}
                 unit={unit}
                 select={setPeriod}
                 range={range}
                 customRange={preferences.customRange}
-                setRange={(value, customRange?: DateRange) => update({ range: value, customRange })}
+                setRange={setTrendsRange}
             />
             <button
                 className={styles.defaultsToggle}

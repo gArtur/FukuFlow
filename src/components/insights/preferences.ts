@@ -52,14 +52,21 @@ export function loadPreferences(): Preferences {
             ![1, 2, 3].includes(saved.limit)
         )
             return defaults;
-        const legacy: Record<number, TimeRange> = { 0: 'MAX', 6: '6M', 12: '1Y', 24: '2Y' };
-        if (typeof saved.range === 'number') saved.range = legacy[saved.range] ?? defaults.range;
+        const legacy: Record<Unit, Record<number, TimeRange>> = {
+            Month: { 0: 'MAX', 6: '6M', 12: '1Y', 24: '2Y' },
+            Quarter: { 0: 'MAX', 6: '2Y', 12: '5Y', 24: 'MAX' },
+            Year: { 0: 'MAX', 6: '5Y', 12: 'MAX', 24: 'MAX' },
+        };
+        if (typeof saved.range === 'number')
+            saved.range = legacy[saved.unit as Unit][saved.range] ?? defaults.range;
         if (![...presets, 'Custom'].includes(saved.range)) saved.range = defaults.range;
         if (
             saved.range === 'Custom' &&
             (!saved.customRange ||
                 !/^\d{4}-\d{2}-\d{2}$/.test(saved.customRange.from) ||
                 !/^\d{4}-\d{2}-\d{2}$/.test(saved.customRange.to) ||
+                !Number.isFinite(Date.parse(saved.customRange.from)) ||
+                !Number.isFinite(Date.parse(saved.customRange.to)) ||
                 saved.customRange.from > saved.customRange.to)
         )
             saved.range = defaults.range;
