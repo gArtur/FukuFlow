@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import ConfirmationModal from './ConfirmationModal';
 import type { Asset, Person, ValueEntry, TimeRange } from '../types';
+import PortfolioDateRange from './PortfolioDateRange';
+import dateStyles from './DateRangePicker.module.css';
 import TotalWorthChart from './TotalWorthChart';
 import AssetHeatmap from './AssetHeatmap';
 import { useSettings } from '../contexts/SettingsContext';
@@ -56,7 +58,20 @@ export default function AssetDetail({
             />
 
             <section className="mb-8" aria-label="Selected period">
-                <h2 className={styles.heading}>Selected period</h2>
+                <div className={dateStyles.filterRow}>
+                    <h2 className={styles.heading}>Selected period</h2>
+                    <PortfolioDateRange
+                        assets={chartAssets}
+                        {...{
+                            timeRange,
+                            setTimeRange,
+                            customStartDate,
+                            setCustomStartDate,
+                            customEndDate,
+                            setCustomEndDate,
+                        }}
+                    />
+                </div>
                 <PortfolioPerformanceProvider
                     assets={chartAssets}
                     window={{
@@ -66,20 +81,14 @@ export default function AssetDetail({
                         customEndDate,
                     }}
                 >
-                    <TotalWorthChart
-                        timeRange={timeRange}
-                        setTimeRange={setTimeRange}
-                        customStartDate={customStartDate}
-                        setCustomStartDate={setCustomStartDate}
-                        customEndDate={customEndDate}
-                        setCustomEndDate={setCustomEndDate}
-                    />
+                    <TotalWorthChart />
                 </PortfolioPerformanceProvider>
             </section>
 
             {/* Monthly Returns Heatmap */}
             {showAssetHeatmap && (
-                <div className="mb-8">
+                <div className="mb-8" aria-label="Asset heatmap, full history">
+                    <p className={dateStyles.scope}>Full history</p>
                     <AssetHeatmap asset={asset} />
                 </div>
             )}

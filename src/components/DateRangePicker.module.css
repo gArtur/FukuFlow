@@ -1,0 +1,282 @@
+.picker {
+    min-width: 0;
+    display: grid;
+}
+.picker > div {
+    flex-wrap: wrap;
+    max-width: 100%;
+}
+.picker button {
+    display: inline-flex;
+    position: relative;
+    align-items: center;
+    gap: 4px;
+}
+.overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+}
+.dialog {
+    position: absolute;
+    top: max(8px, var(--anchor-top));
+    right: var(--anchor-right);
+    width: min(580px, calc(100vw - 24px));
+    max-height: calc(100dvh - 16px);
+    overflow: auto;
+    padding: 16px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    box-shadow: var(--shadow-lg);
+}
+.fields,
+.calendars {
+    display: flex;
+    gap: 16px;
+}
+.fields label,
+.calendars section {
+    flex: 1;
+    min-width: 0;
+}
+.fields input {
+    width: 100%;
+    min-width: 0;
+    display: block;
+    padding: 8px 10px;
+    margin-top: 5px;
+    background: var(--input-bg);
+    color: var(--text-primary);
+    border: 1px solid var(--input-border);
+    border-radius: var(--radius-sm);
+    font: inherit;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    min-height: 36px;
+}
+.navigation,
+.actions {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 10px;
+}
+.navigation button,
+.days button,
+.periods button {
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-primary);
+    min-height: 32px;
+    border-radius: var(--radius-sm);
+    font: inherit;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+}
+.navigation button {
+    min-width: 32px;
+    min-height: 32px;
+    font-size: 20px;
+    border-color: var(--border-color);
+    background: var(--bg-card);
+}
+.days,
+.periods {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 2px;
+    text-align: center;
+}
+.periods {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.dialog h4 {
+    text-align: center;
+    margin: 0 0 8px;
+    font-size: 14px;
+    font-weight: 600;
+}
+.dialog button[data-in-range='true'] {
+    background: var(--accent-primary-glow);
+}
+.dialog button[aria-pressed='true'] {
+    background: var(--tab-active-bg);
+    color: var(--tab-active-text);
+}
+.dialog button:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+.dialog button:focus-visible,
+.dialog input:focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
+}
+@media (max-width: 640px) {
+    .overlay {
+        background: color-mix(in srgb, var(--text-primary) 40%, transparent);
+    }
+    .dialog {
+        position: absolute;
+        inset: auto 0 0;
+        width: 100%;
+        border-radius: 16px 16px 0 0;
+        padding: 16px;
+    }
+    .second {
+        display: none;
+    }
+    .days button,
+    .periods button {
+        min-height: 40px;
+    }
+    .actions > button {
+        flex: 1;
+        min-height: 44px;
+    }
+}
+.filterRow {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-top: var(--space-md);
+    margin-bottom: var(--space-md);
+}
+.filterRow > :global(.filter-tabs) {
+    margin-block: 0;
+    min-width: 0;
+}
+.scope {
+    color: var(--text-secondary);
+    font-size: 12px;
+    margin-bottom: 6px;
+}
+.picker button:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+@media (max-width: 640px) {
+    .filterRow {
+        align-items: stretch;
+        gap: var(--space-sm);
+    }
+    .picker {
+        width: 100%;
+    }
+    .picker > div > button {
+        flex: 1 1 auto;
+        justify-content: center;
+        padding-inline: 8px;
+        min-height: 36px;
+    }
+}
+.fields label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-secondary);
+}
+.calendars {
+    grid-area: 1 / 1;
+}
+.calendarFrame {
+    display: grid;
+    margin-top: 10px;
+}
+.navigation {
+    grid-area: 1 / 1;
+    align-self: start;
+    z-index: 1;
+    margin-top: 0;
+    pointer-events: none;
+}
+.navigation button {
+    pointer-events: auto;
+}
+.calendars h4 {
+    padding-inline: 34px;
+    min-height: 32px;
+    line-height: 32px;
+}
+.days small {
+    padding: 4px 0;
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 500;
+}
+.dialog button:not(:disabled):hover:not([aria-pressed='true']) {
+    background: var(--bg-card-hover);
+    border-color: var(--accent-primary);
+}
+.actions {
+    border-top: 1px solid var(--border-color);
+    padding-top: 12px;
+    margin-top: 14px;
+    justify-content: flex-end;
+}
+.actions > button {
+    width: auto;
+    min-height: 36px;
+    padding: 7px 15px;
+    font-size: 13px;
+}
+@media (max-width: 640px) {
+    .actions > button {
+        min-height: 44px;
+    }
+}
+.picker button[data-range-tooltip]::after {
+    content: attr(data-range-tooltip);
+    position: absolute;
+    top: calc(100% + 7px);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 30;
+    width: max-content;
+    max-width: min(230px, calc(100vw - 32px));
+    white-space: normal;
+    text-align: center;
+    padding: 6px 9px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-color);
+    background: var(--bg-card);
+    color: var(--text-primary);
+    box-shadow: var(--shadow-md);
+    font-weight: 400;
+    font-size: 12px;
+    line-height: 1.4;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+        opacity 0.12s,
+        visibility 0.12s;
+}
+.picker button[data-range-tooltip]:focus-visible::after {
+    opacity: 1;
+    visibility: visible;
+}
+@media (hover: hover) {
+    .picker button[data-range-tooltip]:hover::after {
+        opacity: 1;
+        visibility: visible;
+    }
+}
+.picker button:first-child::after,
+.picker button:nth-child(2)::after {
+    left: 0;
+    transform: none;
+}
+.picker button:last-child::after,
+.picker button:nth-last-child(2)::after {
+    left: auto;
+    right: 0;
+    transform: none;
+}
+.picker button[aria-expanded='true']::after {
+    visibility: hidden;
+}

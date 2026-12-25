@@ -3,6 +3,10 @@ import styles from './PortfolioHeatmap.module.css';
 import { formatFullMonthYear } from '../utils/dateUtils';
 import { formatCellChange, signedValue } from './heatmap/heatmapUtils';
 import { formatCurrency } from '../utils';
+import DateRangePicker from './DateRangePicker';
+import dateStyles from './DateRangePicker.module.css';
+import { resolveRange, normalizeRange, periodEnd, type DateRange } from '../utils/dateRange';
+import type { TimeRange } from '../types';
 import FamilyFilter from './FamilyFilter';
 import { useState, useMemo, useCallback, useRef, useLayoutEffect, Fragment } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -12,12 +16,7 @@ import { useIsMobile, useIsTouchDevice } from '../hooks/useMediaQuery';
 import { formatMonthLabel, generateMonthRange } from '../utils/dateUtils';
 import { generateAssetUrl } from '../utils/navigation';
 import { buildAssetHeatmapRow, buildPortfolioHeatmapRow } from './heatmap/buildRows';
-import {
-    getColorClass,
-    formatCompactValue,
-    isFirstMonthOfYear,
-    getQuickFilterRange,
-} from './heatmap/heatmapUtils';
+import { getColorClass, formatCompactValue, isFirstMonthOfYear } from './heatmap/heatmapUtils';
 import HeatmapTooltip from './heatmap/HeatmapTooltip';
 import HeatmapStats from './heatmap/HeatmapStats';
 import HeatmapMobileCard from './heatmap/HeatmapMobileCard';
@@ -29,7 +28,6 @@ import type {
     PortfolioHeatmapProps,
     ViewMode,
     SortDirection,
-    QuickFilter,
 } from './heatmap/types';
 
 export default function PortfolioHeatmap({
@@ -53,7 +51,6 @@ export default function PortfolioHeatmap({
     const [tooltip, setTooltip] = useState<(TooltipData & { touch: boolean }) | null>(null);
     const [sortDirection, setSortDirection] = useState<SortDirection>(null);
     // mobileGridToggled tracks the user's toggle; showMobileGrid derives from it + isMobile
-    const [custom, setCustom] = useState(false);
     const [mobileGridToggled, setMobileGridToggled] = useState(false);
     const showMobileGrid = isMobile && mobileGridToggled;
     const gridRef = useRef<HTMLDivElement>(null);
@@ -74,6 +71,7 @@ export default function PortfolioHeatmap({
         assets.forEach(asset => {
             asset.valueHistory.forEach(entry => {
                 const month = entry.date.substring(0, 7);
+                if (month > new Date().toISOString().slice(0, 7)) return;
                 if (month < min) min = month;
                 if (month > max) max = month;
             });
@@ -88,36 +86,22 @@ export default function PortfolioHeatmap({
         return { minMonth: min, maxMonth: max };
     }, [assets]);
 
-    // Resolved default range from the app-wide default date range setting -
-    // null means "no quick-filter default", i.e. full history. Updates
-    // reactively when settings load/change, mirroring how settingsPersonId
-    // resolves the default person filter above. MAX / Custom / undefined all
-    // fall through to full history (live min/max).
-    const settingsRange = useMemo(() => {
-        if (settingsLoading) return null;
-        if (defaultDateRange === 'YTD' || defaultDateRange === '1Y' || defaultDateRange === '5Y') {
-            return getQuickFilterRange(defaultDateRange, minMonth, maxMonth);
-        }
-        return null;
-    }, [settingsLoading, defaultDateRange, minMonth, maxMonth]);
-
-    // undefined override = follow the settings default; null = user-selected MAX
-    // (follow live min/max); string = user/quick-filter selection.
-    const [rangeStartOverride, setRangeStartOverride] = useState<string | null | undefined>(
-        undefined
-    );
-    const [rangeEndOverride, setRangeEndOverride] = useState<string | null | undefined>(undefined);
-    const rangeStart =
-        (rangeStartOverride !== undefined ? rangeStartOverride : (settingsRange?.start ?? null)) ??
-        minMonth;
-    const rangeEnd =
-        (rangeEndOverride !== undefined ? rangeEndOverride : (settingsRange?.end ?? null)) ??
-        maxMonth;
+    const bounds = { from: minMonth + '-01', to: maxMonth + '-01' };
+    const [override, setOverride] = useState<TimeRange>();
+    const [customRange, setCustomRange] = useState<DateRange>();
+    const preset =
+        override ?? (!defaultDateRange || defaultDateRange === 'Custom' ? 'MAX' : defaultDateRange);
+    const selection =
+        preset === 'Custom' && customRange
+            ? normalizeRange(customRange, bounds, 'Month')
+            : resolveRange(preset === 'Custom' ? 'MAX' : preset, bounds, 'Month');
+    const rangeStart = selection.from.slice(0, 7);
+    const rangeEnd = selection.to.slice(0, 7);
 
     // Keep the grid scrolled to its far right so the latest months stay in view
     // (the user can scroll back for older history). Runs on open - desktop mount,
     // or when the mobile "Show full grid" toggle reveals it - and again whenever
-    // the visible time range changes (quick filter or slider), so the latest
+    // the visible time range changes (preset or custom range), so the latest
     // month of the new range is shown. Sort/view/person changes don't touch the
     // range, so they leave the user's scroll position alone.
     useLayoutEffect(() => {
@@ -125,7 +109,6 @@ export default function PortfolioHeatmap({
         if (grid) grid.scrollLeft = grid.scrollWidth;
     }, [isMobile, showMobileGrid, settingsLoading, rangeStart, rangeEnd]);
 
-    const allMonths = useMemo(() => generateMonthRange(minMonth, maxMonth), [minMonth, maxMonth]);
     const visibleMonths = useMemo(
         () => generateMonthRange(rangeStart, rangeEnd),
         [rangeStart, rangeEnd]
@@ -233,44 +216,11 @@ export default function PortfolioHeatmap({
         );
     }
 
-    // ── Quick filter helpers ─────────────────────────────────────────────────
-
-    const applyQuickFilter = (filter: QuickFilter) => {
-        setCustom(false);
-        setTooltip(null);
-        if (filter === 'MAX') {
-            // null = follow live min/max automatically
-            setRangeStartOverride(null);
-            setRangeEndOverride(null);
-        } else {
-            const { start, end } = getQuickFilterRange(filter, minMonth, maxMonth);
-            setRangeStartOverride(start);
-            setRangeEndOverride(end);
-        }
-    };
-
-    const activeQuickFilter = useMemo((): QuickFilter | null => {
-        const ytd = getQuickFilterRange('YTD', minMonth, maxMonth);
-        const oneY = getQuickFilterRange('1Y', minMonth, maxMonth);
-        const fiveY = getQuickFilterRange('5Y', minMonth, maxMonth);
-        const max = getQuickFilterRange('MAX', minMonth, maxMonth);
-
-        if (rangeStart === max.start && rangeEnd === max.end) return 'MAX';
-        if (rangeStart === ytd.start && rangeEnd === ytd.end) return 'YTD';
-        if (rangeStart === oneY.start && rangeEnd === oneY.end) return '1Y';
-        if (rangeStart === fiveY.start && rangeEnd === fiveY.end) return '5Y';
-        return null;
-    }, [rangeStart, rangeEnd, minMonth, maxMonth]);
-
     const toggleSort = () => {
         if (sortDirection === null) setSortDirection('desc');
         else if (sortDirection === 'desc') setSortDirection('asc');
         else setSortDirection(null);
     };
-
-    // Slider indices
-    const startIndex = allMonths.indexOf(rangeStart);
-    const endIndex = allMonths.indexOf(rangeEnd);
 
     // ── Shared tooltip props ─────────────────────────────────────────────────
 
@@ -286,11 +236,27 @@ export default function PortfolioHeatmap({
 
     return (
         <>
-            <FamilyFilter
-                persons={persons}
-                selected={selectedPersonId}
-                onSelect={onOwner ?? setLocalOwner}
-            />
+            <div className={dateStyles.filterRow}>
+                <FamilyFilter
+                    persons={persons}
+                    selected={selectedPersonId}
+                    onSelect={onOwner ?? setLocalOwner}
+                />
+                <DateRangePicker
+                    selection={{ ...selection, preset }}
+                    bounds={{ ...bounds, to: periodEnd(bounds.to, 'Month') }}
+                    unit="Month"
+                    onSelect={value => {
+                        setOverride(value);
+                        setTooltip(null);
+                    }}
+                    onApply={value => {
+                        setCustomRange(value);
+                        setOverride('Custom');
+                        setTooltip(null);
+                    }}
+                />
+            </div>
             <div
                 className={cx('chart-card', 'heatmap-card', styles.panel)}
                 data-testid="heatmap-grid"
@@ -298,9 +264,6 @@ export default function PortfolioHeatmap({
                 <div className="chart-header">
                     <div className="chart-header-left">
                         <h3 className="chart-title">Portfolio Heatmap</h3>
-                        <div className="heatmap-period-label">
-                            {formatMonthLabel(rangeStart)} → {formatMonthLabel(rangeEnd)}
-                        </div>
                     </div>
                     <div className="chart-header-right">
                         <div className={cx('time-range-tabs', styles.rangeTabs)}>
@@ -320,75 +283,6 @@ export default function PortfolioHeatmap({
                             </button>
                         </div>
                     </div>
-                </div>
-
-                {/* Time Range Slider */}
-                <div className="heatmap-slider-section">
-                    <div className={cx('slider-header', styles.sliderHeader)}>
-                        <label className="slider-label">Time Range</label>
-                        <div className={cx('time-range-tabs', styles.rangeTabs)}>
-                            {(['YTD', '1Y', '5Y', 'MAX'] as const).map(filter => (
-                                <button
-                                    key={filter}
-                                    aria-pressed={!custom && activeQuickFilter === filter}
-                                    className={cx(
-                                        'time-tab',
-                                        !custom && activeQuickFilter === filter && 'active'
-                                    )}
-                                    onClick={() => applyQuickFilter(filter)}
-                                >
-                                    {filter}
-                                </button>
-                            ))}
-                            <button
-                                className={cx('time-tab', custom && 'active')}
-                                aria-pressed={custom}
-                                onClick={() => {
-                                    if (startIndex < 0) setRangeStartOverride(minMonth);
-                                    setCustom(true);
-                                }}
-                            >
-                                Custom
-                            </button>
-                        </div>
-                    </div>
-                    {custom && (
-                        <div className={cx('range-slider-container', styles.rangeSlider)}>
-                            <input
-                                type="range"
-                                min={0}
-                                max={allMonths.length - 1}
-                                aria-label="First month"
-                                aria-valuetext={formatFullMonthYear(rangeStart)}
-                                value={startIndex}
-                                onChange={e => {
-                                    const newStart = allMonths[parseInt(e.target.value)];
-                                    if (newStart <= rangeEnd) setRangeStartOverride(newStart);
-                                }}
-                                className="range-slider range-slider-start"
-                            />
-                            <input
-                                type="range"
-                                min={0}
-                                max={allMonths.length - 1}
-                                aria-label="Last month"
-                                aria-valuetext={formatFullMonthYear(rangeEnd)}
-                                value={endIndex}
-                                onChange={e => {
-                                    const newEnd = allMonths[parseInt(e.target.value)];
-                                    if (newEnd >= rangeStart) setRangeEndOverride(newEnd);
-                                }}
-                                className="range-slider range-slider-end"
-                            />
-                            <div
-                                className="range-slider-track"
-                                style={{
-                                    left: `${(startIndex / Math.max(1, allMonths.length - 1)) * 100}%`,
-                                    width: `${((endIndex - startIndex) / Math.max(1, allMonths.length - 1)) * 100}%`,
-                                }}
-                            />
-                        </div>
-                    )}
                 </div>
 
                 {/* Heatmap Grid / Mobile Card List */}

@@ -45,7 +45,7 @@ export const DEFAULT_PERSON_IDS = {
     daughter: 'person-daughter',
 } as const;
 
-export type TimeRange = 'YTD' | '1Y' | '5Y' | 'MAX' | 'Custom';
+export type TimeRange = 'YTD' | '6M' | '1Y' | '2Y' | '5Y' | 'MAX' | 'Custom';
 
 export const CATEGORY_LABELS: Record<string, string> = {
     etf: 'ETFs',

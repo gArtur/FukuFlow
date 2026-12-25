@@ -3,14 +3,6 @@
     --total-width: 106px;
     min-width: 0;
 }
-.panel .sliderHeader {
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 0;
-}
-.panel .rangeSlider {
-    margin: 12px 10px 0;
-}
 .panel .gridWrapper {
     isolation: isolate;
     scroll-padding-inline: var(--asset-width) var(--total-width);

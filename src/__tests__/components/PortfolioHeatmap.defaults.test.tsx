@@ -85,13 +85,13 @@ function quickFilterButton(name: 'YTD' | '1Y' | '5Y' | 'MAX'): HTMLElement {
 
 describe('PortfolioHeatmap default date range', () => {
     it('opens scoped to the configured default range (1Y), not full history', () => {
-        // 37 months of data → MAX shows 37 columns; 1Y shows 13 (now-12 .. now).
+        // 37 months of data → MAX shows 37 columns; 1Y shows 12 months.
         setSettings({ defaultDateRange: '1Y' });
         render(<PortfolioHeatmap assets={[assetSpanningMonthsBack(36)]} persons={[PERSON]} />);
 
         expect(quickFilterButton('1Y').className).toContain('active');
         expect(quickFilterButton('MAX').className).not.toContain('active');
-        expect(monthColumnCount()).toBe(13);
+        expect(monthColumnCount()).toBe(12);
     });
 
     it('opens at full history (MAX) when no default range is configured', () => {

@@ -8,7 +8,6 @@ import { useAssetView } from '../hooks/useAssetView';
 import { sortAssetRows, type AssetRow } from '../utils/assetSort';
 import AssetCard from './AssetCard';
 import AssetTable from './AssetTable';
-import { formatPortfolioRange } from '../utils/dateUtils';
 import styles from './MyMovers.module.css';
 
 interface MyMoversProps {
@@ -131,12 +130,7 @@ export default function MyMovers({
                 </div>
             </div>
 
-            <p className={styles.range}>
-                Gain/Loss · {assetWindow ? 'Dashboard ' + assetWindow.timeRange + ' · ' : ''}
-                {assetWindow && assetWindow.timeRange !== 'MAX'
-                    ? formatPortfolioRange(assetWindow.startDate, assetWindow.endDate)
-                    : 'All history'}
-            </p>
+            {!assetWindow && <p className={styles.range}>Gain/Loss · All-time returns</p>}
             {view === 'cards' ? (
                 <div className={styles.grid}>
                     {sortedAssets.map(asset => (

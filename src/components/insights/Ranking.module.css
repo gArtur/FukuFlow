@@ -13,7 +13,7 @@
 .asset {
     display: grid;
     width: 100%;
-    grid-template-columns: minmax(0, 38fr) minmax(0, 41fr) minmax(0, 21fr);
+    grid-template-columns: minmax(0, 45fr) minmax(0, 37fr) minmax(0, 18fr);
     align-items: center;
     text-align: left;
     background: none;
@@ -124,5 +124,8 @@
 }
 
 .owner {
-    display: block;
+    display: inline-block;
+    vertical-align: middle;
+    max-width: 100%;
+    margin-inline-start: var(--space-xs);
 }
