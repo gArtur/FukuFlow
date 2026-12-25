@@ -127,5 +127,5 @@
     display: inline-block;
     vertical-align: middle;
     max-width: 100%;
-    margin-inline-start: 4px;
+    margin-inline-start: var(--space-xs);
 }
