@@ -6,7 +6,16 @@ import type { AssetRow } from '../../utils/assetSort';
 import type { Asset } from '../../types';
 
 function makeRow(name: string, over: Partial<AssetRow> = {}): AssetRow {
-    const asset = { id: name, name } as Asset;
+    const asset: Asset = {
+        id: name,
+        name,
+        category: 'etf',
+        ownerId: 'p1',
+        purchaseDate: '2025-01-01',
+        purchaseAmount: over.invested ?? 1000,
+        currentValue: over.value ?? 1200,
+        valueHistory: [],
+    };
     return {
         asset,
         name,

@@ -3,6 +3,7 @@ import { test, expect } from '../fixtures/pages.fixture';
 import {
     seedPerson,
     seedAsset,
+    seedSnapshot,
     deleteAsset,
     deletePerson,
     seedCategory,
@@ -27,16 +28,23 @@ test.describe('05 - Settings', () => {
     test('5.1 - currency change: EUR symbol appears on dashboard', async ({
         settings,
         dashboard,
+        request,
     }) => {
-        await settings.goto();
-        await settings.setCurrency('EUR');
-
-        await dashboard.goto();
-        await dashboard.expectTotalContains('€');
-
-        // Restore
-        await settings.goto();
-        await settings.setCurrency('USD');
+        const asset = await seedAsset(request, token, {
+            ownerId: settingsPersonId,
+            name: 'Currency test fund',
+        });
+        try {
+            await seedSnapshot(request, token, asset, { date: '2025-01-31', value: 100 });
+            await settings.goto();
+            await settings.setCurrency('EUR');
+            await dashboard.goto();
+            await dashboard.expectTotalContains('€');
+        } finally {
+            await settings.goto();
+            await settings.setCurrency('USD');
+            await deleteAsset(request, token, asset);
+        }
     });
 
     test('5.2 - add custom category appears in add-asset dropdown', async ({
@@ -104,9 +112,9 @@ test.describe('05 - Settings', () => {
             persons: expect.arrayContaining([expect.objectContaining({ id: marker })]),
         });
 
-        // Dashboard should still render after restore
+        // Dashboard should still offer portfolio setup after restoring an empty portfolio.
         await dashboard.goto();
-        await dashboard.expectTotalWorthVisible();
+        await expect(dashboard.page.getByTestId('get-started-hero')).toBeVisible();
     });
 });
 

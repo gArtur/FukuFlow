@@ -2,6 +2,16 @@ import type { Asset, TimeRange } from '../types';
 import { getDateRangeFromTimeRange } from './dateUtils';
 import { calculatePerformance } from './performance';
 
+/** Legacy assets may have an imported current value before their first snapshot. */
+export function hasKnownAssetValue(asset: Asset): boolean {
+    return asset.valueHistory.length > 0 || asset.currentValue !== 0 || asset.purchaseAmount !== 0;
+}
+
+/** Measured changes require valuations on distinct dates. */
+export function hasValuationHistory(asset: Asset): boolean {
+    return new Set(asset.valueHistory.map(entry => entry.date.slice(0, 10))).size > 1;
+}
+
 export interface AssetGainOptions {
     /** When true and a bounded time range is active, gain reflects that period (Modified-Dietz). */
     assetsFollowGeneral?: boolean;

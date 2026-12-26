@@ -265,3 +265,11 @@
         padding: 28px 20px;
     }
 }
+.auth-field-label {
+    display: block;
+    text-align: left;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: -10px;
+}

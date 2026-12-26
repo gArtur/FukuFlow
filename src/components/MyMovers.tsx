@@ -17,8 +17,6 @@ interface MyMoversProps {
     onCardClick: (asset: Asset) => void;
     onAddSnapshot: (asset: Asset) => void;
     onAddAsset: () => void;
-    /** Re-open the guided setup wizard (used by the first-run empty state). */
-    onStartOnboarding?: () => void;
 }
 
 export default function MyMovers({
@@ -27,7 +25,6 @@ export default function MyMovers({
     onCardClick,
     onAddSnapshot,
     onAddAsset,
-    onStartOnboarding,
 }: MyMoversProps) {
     const { categories } = useSettings();
     const { formatAmount, isHidden } = usePrivacy();
@@ -76,18 +73,8 @@ export default function MyMovers({
                     <Icon name="wallet" size={32} className="empty-icon" />
                     <h3 className="empty-title">No assets yet</h3>
                     <p className="empty-text">
-                        Add your first investment with <strong>Add Asset</strong> above
-                        {onStartOnboarding ? ', or let the setup guide walk you through it.' : '.'}
+                        Add an asset with <strong>Add Asset</strong> above.
                     </p>
-                    {onStartOnboarding && (
-                        <button
-                            className="empty-link-btn"
-                            onClick={onStartOnboarding}
-                            data-testid="empty-open-guide-btn"
-                        >
-                            Open the setup guide
-                        </button>
-                    )}
                 </div>
             </section>
         );

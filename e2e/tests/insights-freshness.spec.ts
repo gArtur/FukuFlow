@@ -16,6 +16,7 @@ test('a fresh Snapshot replaces an estimated valuation for the selected owner', 
     const ownerId = await seedPerson(request, token, 'Freshness owner');
     const id = await seedAsset(request, token, { ownerId, name: 'Monthly fund' });
     try {
+        await seedSnapshot(request, token, id, { date: '2024-11-30', value: 100 });
         await seedSnapshot(request, token, id, { date: '2024-12-31', value: 100 });
         const january = async () => {
             await page.goto('/insights');

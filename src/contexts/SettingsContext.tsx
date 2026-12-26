@@ -23,9 +23,9 @@ interface Category {
 
 interface SettingsContextType {
     currency: string;
-    setCurrency: (currency: string) => Promise<void>;
+    setCurrency: (currency: string) => Promise<boolean>;
     theme: 'dark' | 'light' | 'high-contrast';
-    setTheme: (theme: 'dark' | 'light' | 'high-contrast') => Promise<void>;
+    setTheme: (theme: 'dark' | 'light' | 'high-contrast') => Promise<boolean>;
     showAssetHeatmap: boolean;
     setShowAssetHeatmap: (show: boolean) => Promise<void>;
     assetsFollowGeneral: boolean;
@@ -107,8 +107,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         try {
             await ApiClient.updateSetting('currency', newCurrency);
             setSettings(prev => ({ ...prev, currency: newCurrency }));
+            return true;
         } catch (error) {
             console.error('Failed to update currency:', error);
+            return false;
         }
     };
 
@@ -117,8 +119,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
             await ApiClient.updateSetting('theme', newTheme);
             setSettings(prev => ({ ...prev, theme: newTheme }));
             document.documentElement.setAttribute('data-theme', newTheme);
+            return true;
         } catch (error) {
             console.error('Failed to update theme:', error);
+            return false;
         }
     };
 

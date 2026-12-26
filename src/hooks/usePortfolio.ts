@@ -73,9 +73,11 @@ export function usePortfolio() {
                     })
                 );
                 toast.success('Asset updated successfully');
+                return true;
             } catch (error) {
                 console.error('Failed to update asset:', error);
                 toast.error('Failed to update asset');
+                return false;
             }
         },
         []

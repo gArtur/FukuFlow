@@ -95,7 +95,12 @@ export default function TotalWorthChart() {
     const seriesLabel = isPerformance ? 'Period Return' : 'Total Worth';
     const referenceLabel = isPerformance ? '0% baseline' : 'Invested Capital';
     const formatPoint = isPerformance ? formatPercent : formatAmount;
-    const tone = unavailable ? undefined : isPositiveOverall ? styles.gain : styles.loss;
+    const tone =
+        unavailable || displayGain === 0
+            ? undefined
+            : isPositiveOverall
+              ? styles.gain
+              : styles.loss;
 
     function pointGain(index: number, compact = false) {
         const item = history[index];
@@ -309,7 +314,9 @@ export default function TotalWorthChart() {
             <dl className={styles.results}>
                 <div>
                     <dt>Total Worth</dt>
-                    <dd data-testid="total-worth-value">{formatAmount(currentValue)}</dd>
+                    <dd data-testid="total-worth-value">
+                        {history.length === 0 ? '—' : formatAmount(currentValue)}
+                    </dd>
                 </div>
                 <div>
                     <dt>Gain/Loss</dt>
@@ -351,7 +358,7 @@ export default function TotalWorthChart() {
                 ) : (
                     <div className="empty-state">
                         <p className="empty-text">
-                            Add more investments or updates to see performance over time
+                            Record another valuation on a later date to see changes over time.
                         </p>
                     </div>
                 )}

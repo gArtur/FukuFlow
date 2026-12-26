@@ -1,82 +1,62 @@
-import Icon from './Icon';
-import ValuationFrequencyField from './ValuationFrequencyField';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useLayoutEffect } from 'react';
 import { toast } from 'react-hot-toast';
 import type { Asset, AssetCategory, ValuationFrequency, Person } from '../types';
 import { useSettings } from '../contexts/SettingsContext';
 import { ApiClient } from '../lib/apiClient';
 import { parseValue, handleNumberInput, formatCurrency } from '../utils';
 import { CURRENCY_OPTIONS, THEME_OPTIONS } from '../constants/settingsOptions';
+import Icon from './Icon';
+import ValuationFrequencyField from './ValuationFrequencyField';
+import styles from './Onboarding.module.css';
 
-interface OnboardingWizardProps {
+interface Props {
     isOpen: boolean;
-    /** Skip or close: parent persists dismissal and hides the wizard. */
     onClose: () => void;
-    /** Called after the first value is saved so the parent can refresh data. */
-    onComplete: () => void;
-    /** The real people already in the database - the household list reads from this. */
+    onComplete: () => void | Promise<void>;
     persons: Person[];
     addPerson: (name: string) => Promise<Person | undefined>;
     addAsset: (asset: Omit<Asset, 'id' | 'valueHistory'>) => Promise<Asset | undefined>;
-    /** Syncs edits onto an asset already created by an earlier (failed) finish. */
     updateAsset?: (
         id: string,
         updates: Partial<Omit<Asset, 'id' | 'valueHistory'>>
-    ) => Promise<void>;
-    /** Optional: enables removing a person added by mistake during onboarding. */
-    deletePerson?: (id: string) => Promise<boolean>;
+    ) => Promise<boolean | void>;
+    assets?: Asset[];
+    initialOwnerId?: string;
 }
 
-type Step = 'welcome' | 'preferences' | 'person' | 'asset' | 'value' | 'done';
-
-// Full step order, used for Back navigation.
-const FLOW: Step[] = ['welcome', 'preferences', 'person', 'asset', 'value', 'done'];
-// Steps that count toward the "Step X of N" progress indicator.
-const STEP_ORDER: Step[] = ['preferences', 'person', 'asset', 'value'];
-
-const STEP_TITLES: Record<Step, string> = {
-    welcome: 'Welcome',
-    preferences: 'Your preferences',
-    person: 'Your household',
-    asset: 'Your first asset',
-    value: "Today's value",
-    done: 'All set',
+const steps = ['preferences', 'asset', 'value'] as const;
+type Step = (typeof steps)[number];
+const titles = {
+    preferences: 'Set up your portfolio',
+    asset: 'Add your first asset',
+    value: 'Record its first valuation',
 };
-
-// In-progress wizard state is mirrored to localStorage so closing the browser
-// mid-onboarding resumes on the same step with the same details. People are NOT
-// persisted here - they live in the database and arrive via the `persons` prop.
-const PROGRESS_KEY = 'onboardingProgress';
-
-interface OnboardingProgress {
+const progressKey = 'onboardingProgress';
+interface Progress {
     step: Step;
     personName: string;
     createdAsset: Asset | null;
     ownerId: string;
     assetName: string;
     category: AssetCategory;
-    valuationFrequency?: ValuationFrequency;
+    valuationFrequency: ValuationFrequency;
     value: string;
     invested: string;
     date: string;
 }
 
-function loadProgress(): Partial<OnboardingProgress> | null {
+function loadProgress(): Partial<Progress> {
     try {
-        const raw = localStorage.getItem(PROGRESS_KEY);
-        return raw ? (JSON.parse(raw) as Partial<OnboardingProgress>) : null;
+        const draft = JSON.parse(localStorage.getItem(progressKey) || '{}') as Partial<Progress>;
+        return {
+            ...draft,
+            step: draft.step && steps.includes(draft.step) ? draft.step : 'preferences',
+        };
     } catch {
-        return null;
+        return {};
     }
 }
 
-/**
- * First-run guided setup. Walks a brand-new user from an empty install to a
- * populated, configured dashboard - preferences -> household -> first asset ->
- * first value - reusing the existing settings/portfolio hooks. The household
- * list reflects the real people in the database, so restarting or resuming
- * onboarding shows anyone already added. Supports going back to edit steps.
- */
 export default function OnboardingWizard({
     isOpen,
     onClose,
@@ -85,37 +65,58 @@ export default function OnboardingWizard({
     addPerson,
     addAsset,
     updateAsset,
-    deletePerson,
-}: OnboardingWizardProps) {
+    assets,
+    initialOwnerId,
+}: Props) {
     const { categories, currency, setCurrency, theme, setTheme } = useSettings();
-
-    // Restore any saved progress once on mount.
     const [saved] = useState(loadProgress);
-
-    const [step, setStep] = useState<Step>(saved?.step ?? 'welcome');
-    const [submitting, setSubmitting] = useState(false);
-
-    // Pre-fill a sample name only for a truly fresh start (no people yet).
-    const [personName, setPersonName] = useState(
-        saved?.personName ?? (persons.length > 0 ? '' : 'John')
-    );
-    const [createdAsset, setCreatedAsset] = useState<Asset | null>(saved?.createdAsset ?? null);
-    const [ownerId, setOwnerId] = useState(saved?.ownerId ?? '');
-    const [assetName, setAssetName] = useState(saved?.assetName ?? '');
+    const [step, setStep] = useState<Step>(saved.step ?? 'preferences');
+    const [personName, setPersonName] = useState(saved.personName ?? 'Me');
+    const [ownerId, setOwnerId] = useState(saved.ownerId || initialOwnerId || '');
+    const [assetName, setAssetName] = useState(saved.assetName ?? '');
     const [category, setCategory] = useState<AssetCategory>(
-        saved?.category ?? categories[0]?.key ?? 'stocks'
+        saved.category ?? categories[0]?.key ?? 'stocks'
     );
     const [valuationFrequency, setValuationFrequency] = useState<ValuationFrequency>(
-        saved?.valuationFrequency ?? 'monthly'
+        saved.valuationFrequency ?? 'monthly'
     );
-    const [value, setValue] = useState(saved?.value ?? '');
-    const [invested, setInvested] = useState(saved?.invested ?? '');
-    const [date, setDate] = useState(saved?.date ?? new Date().toISOString().split('T')[0]);
+    const [value, setValue] = useState(saved.value ?? '');
+    const [invested, setInvested] = useState(saved.invested ?? '');
+    const [date, setDate] = useState(saved.date ?? new Date().toISOString().slice(0, 10));
+    const [createdAsset, setCreatedAsset] = useState(saved.createdAsset ?? null);
+    const [submitting, setSubmitting] = useState(false);
+    const [error, setError] = useState('');
+    const dialog = useRef<HTMLDialogElement>(null);
+    const heading = useRef<HTMLHeadingElement>(null);
+    const owner = persons.find(p => p.id === ownerId) ?? persons[0];
+    const selectedCategory = categories.find(c => c.key === category) ?? categories[0];
+    const currentValue = parseValue(value);
+    const hasValidValue = /\d/.test(value) && Number.isFinite(currentValue);
+    const hasValidInvestment =
+        !invested.trim() || (/\d/.test(invested) && Number.isFinite(parseValue(invested)));
+    const investedCapital = invested.trim() ? parseValue(invested) : currentValue;
+    const rawGain = currentValue - investedCapital;
+    const gain = Math.abs(rawGain) < 0.0001 ? 0 : rawGain;
+    const gainPercent = investedCapital > 0 ? (gain / investedCapital) * 100 : null;
+    const stepNumber = steps.indexOf(step) + 1;
 
-    // Persist progress whenever it changes (but not the terminal "done" step).
+    useLayoutEffect(() => {
+        const element = dialog.current;
+        if (!isOpen || !element) return;
+        const trigger = document.activeElement;
+        element.showModal?.();
+        heading.current?.focus();
+        return () => {
+            element.close?.();
+            if (trigger instanceof HTMLElement) trigger.focus({ preventScroll: true });
+        };
+    }, [isOpen]);
     useEffect(() => {
-        if (!isOpen || step === 'done') return;
-        const progress: OnboardingProgress = {
+        if (isOpen) heading.current?.focus();
+    }, [isOpen, step]);
+    useEffect(() => {
+        if (!isOpen) return;
+        const progress: Progress = {
             step,
             personName,
             createdAsset,
@@ -128,9 +129,9 @@ export default function OnboardingWizard({
             date,
         };
         try {
-            localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+            localStorage.setItem(progressKey, JSON.stringify(progress));
         } catch {
-            /* ignore storage quota errors */
+            /* storage unavailable */
         }
     }, [
         isOpen,
@@ -148,461 +149,505 @@ export default function OnboardingWizard({
 
     if (!isOpen) return null;
 
-    const stepNumber = STEP_ORDER.indexOf(step) + 1;
-
-    // Live profit/loss for the value step (first snapshot starts from a 0 basis).
-    const currentValueNum = parseValue(value);
-    const investedNum = invested.trim() === '' ? currentValueNum : parseValue(invested);
-    let gain = currentValueNum - investedNum;
-    if (Math.abs(gain) < 0.0001) gain = 0;
-    const gainPercent = investedNum > 0 ? (gain / investedNum) * 100 : 0;
-
-    const goBack = () => {
-        const idx = FLOW.indexOf(step);
-        if (idx > 0) setStep(FLOW[idx - 1]);
-    };
-
-    const handleAddPerson = async (e: React.FormEvent) => {
-        e.preventDefault();
-        const name = personName.trim();
-        if (!name || submitting) return;
+    async function savePreference(save: () => Promise<boolean>, field: string) {
         setSubmitting(true);
-        const person = await addPerson(name);
-        setSubmitting(false);
-        // On failure the hook already shows a toast; keep the typed name.
-        // On success the parent updates `persons`, so the list re-renders.
-        if (!person) return;
-        setPersonName('');
-    };
-
-    const handleRemovePerson = async (id: string) => {
-        if (!deletePerson) return;
-        await deletePerson(id);
-    };
-
-    const handleContinueFromPerson = () => {
-        if (persons.length === 0) return;
-        // Default the first asset's owner to a valid person.
-        setOwnerId(prev => (prev && persons.some(p => p.id === prev) ? prev : persons[0].id));
-        setStep('asset');
-    };
-
-    // The asset is not created until "Finish" so the user can step back and edit
-    // the name/category/owner without creating duplicates.
-    const handleAssetContinue = (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!assetName.trim()) return;
-        setStep('value');
-    };
-
-    const handleFinish = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!value || submitting) return;
-        // Guard against a stale owner (e.g. the person was deleted before a
-        // resumed session) by falling back to a person that still exists.
-        const finalOwnerId =
-            ownerId && persons.some(p => p.id === ownerId) ? ownerId : persons[0]?.id;
-        if (!finalOwnerId || !assetName.trim()) return;
-
-        setSubmitting(true);
+        setError('');
         try {
-            // Reuse an asset created on a previous (failed) finish attempt so a
-            // retry - even after a reload - never creates a duplicate.
-            let asset: Asset | null = createdAsset;
-            if (!asset) {
-                const created = await addAsset({
-                    name: assetName.trim(),
-                    category,
-                    valuationFrequency,
-                    ownerId: finalOwnerId,
-                    purchaseDate: new Date().toISOString().split('T')[0],
-                    purchaseAmount: 0,
-                    currentValue: 0,
-                });
-                if (!created) {
-                    setSubmitting(false);
-                    return;
-                }
-                asset = created;
-                setCreatedAsset(created);
-            } else if (updateAsset) {
-                // The asset already exists from an earlier failed finish; apply any
-                // edits the user made via Back so they aren't silently dropped.
-                await updateAsset(asset.id, {
-                    name: assetName.trim(),
-                    category,
-                    valuationFrequency,
-                    ownerId: finalOwnerId,
-                });
-            }
-            // investmentChange records how much was put in, so the asset shows
-            // real profit/loss from day one (value - invested).
-            await ApiClient.addSnapshot(asset.id, {
-                value: currentValueNum,
-                date: new Date(date).toISOString(),
-                investmentChange: investedNum,
-                notes: '',
-            });
-            onComplete();
-            setStep('done');
-        } catch (error) {
-            console.error('Failed to finish onboarding:', error);
-            toast.error('Failed to save your asset');
+            if (!(await save())) setError('Could not save your ' + field + '. Try again.');
         } finally {
             setSubmitting(false);
         }
-    };
+    }
 
-    const backButton = (
+    async function configure(event: React.FormEvent) {
+        event.preventDefault();
+        if (submitting) return;
+        setError('');
+        if (owner) {
+            setOwnerId(owner.id);
+            setStep('asset');
+            return;
+        }
+        if (!personName.trim()) return;
+        setSubmitting(true);
+        try {
+            const person = await addPerson(personName.trim());
+            if (!person) {
+                setError('Could not save your owner. Try again.');
+                return;
+            }
+            toast.dismiss();
+            setOwnerId(person.id);
+            setStep('asset');
+        } catch {
+            setError('Could not save your owner. Try again.');
+        } finally {
+            setSubmitting(false);
+        }
+    }
+
+    async function finish(event: React.FormEvent) {
+        event.preventDefault();
+        if (submitting || !hasValidValue || !hasValidInvestment || !date) return;
+        if (!owner) {
+            setStep('preferences');
+            return;
+        }
+        if (!assetName.trim() || !selectedCategory) {
+            setStep('asset');
+            return;
+        }
+        setSubmitting(true);
+        setError('');
+        try {
+            const details = {
+                name: assetName.trim(),
+                category: selectedCategory.key,
+                valuationFrequency,
+                ownerId: owner.id,
+            };
+            let asset =
+                createdAsset && (!assets || assets.some(a => a.id === createdAsset.id))
+                    ? createdAsset
+                    : null;
+            if (!asset) {
+                asset =
+                    (await addAsset({
+                        ...details,
+                        purchaseDate: date,
+                        purchaseAmount: 0,
+                        currentValue: 0,
+                    })) ?? null;
+                if (!asset) {
+                    setError('Could not create your asset. Try again.');
+                    return;
+                }
+                setCreatedAsset(asset);
+                try {
+                    localStorage.setItem(
+                        progressKey,
+                        JSON.stringify({
+                            step,
+                            personName,
+                            createdAsset: asset,
+                            ownerId,
+                            assetName,
+                            category,
+                            valuationFrequency,
+                            value,
+                            invested,
+                            date,
+                        })
+                    );
+                } catch {
+                    /* storage unavailable */
+                }
+            } else if (updateAsset) {
+                if ((await updateAsset(asset.id, details)) === false) {
+                    setError('Could not update your asset. Try again.');
+                    return;
+                }
+            }
+            await ApiClient.addSnapshot(asset.id, {
+                value: currentValue,
+                date: new Date(date).toISOString(),
+                investmentChange: investedCapital,
+                notes: '',
+            });
+            toast.dismiss();
+            await onComplete();
+            localStorage.removeItem(progressKey);
+            onClose();
+            toast.success('Your first valuation is saved.');
+        } catch {
+            setError('Could not save your valuation. Try again.');
+        } finally {
+            setSubmitting(false);
+        }
+    }
+
+    const back = (
         <button
             type="button"
             className="btn-secondary"
-            onClick={goBack}
+            onClick={() => {
+                setError('');
+                setStep(steps[stepNumber - 2]);
+            }}
+            disabled={submitting}
             data-testid="onboarding-back"
         >
             Back
         </button>
     );
+    const feedback = error && (
+        <p role="alert" className={styles.error}>
+            {error}
+        </p>
+    );
 
     return (
-        <div className="modal-overlay" data-testid="onboarding-wizard">
-            <div className="modal" onClick={e => e.stopPropagation()}>
-                <div className="modal-header">
-                    <h2 className="modal-title">{STEP_TITLES[step]}</h2>
-                    {stepNumber > 0 && (
-                        <span className="onboarding-step-count">
-                            Step {stepNumber} of {STEP_ORDER.length}
-                        </span>
-                    )}
-                    <button
-                        className="modal-close"
-                        onClick={onClose}
-                        aria-label="Close setup"
-                        data-testid="onboarding-close"
-                    >
-                        <Icon name="close" />
-                    </button>
+        <dialog
+            ref={dialog}
+            className={styles.dialog}
+            aria-labelledby="onboarding-title"
+            data-testid="onboarding-wizard"
+            onCancel={event => {
+                event.preventDefault();
+                if (!submitting) onClose();
+            }}
+        >
+            <div className={styles.wizardHeader}>
+                <div className={styles.brand}>
+                    <img src="/logo.svg" alt="" /> FukuFlow
                 </div>
-
-                {step === 'welcome' && (
-                    <div className="modal-body">
-                        <div className="empty-state">
-                            <Icon name="shieldCheck" size={32} className="empty-icon" />
-                            <h3 className="empty-title">Welcome to FukuFlow</h3>
-                            <p className="empty-text">
-                                Your password is set. Let&apos;s get your portfolio up and running
-                                in a few quick steps - no menus to hunt through.
-                            </p>
-                        </div>
-                        <div className="modal-actions">
-                            <button
-                                type="button"
-                                className="btn-secondary"
-                                onClick={onClose}
-                                data-testid="onboarding-skip"
-                            >
-                                Skip for now
-                            </button>
-                            <button
-                                type="button"
-                                className="btn-primary"
-                                onClick={() => setStep('preferences')}
-                                data-testid="onboarding-get-started"
-                            >
-                                Get Started
-                            </button>
-                        </div>
-                    </div>
-                )}
-
-                {step === 'preferences' && (
-                    <form
-                        className="modal-body"
-                        onSubmit={e => {
-                            e.preventDefault();
-                            setStep('person');
-                        }}
+                <button
+                    type="button"
+                    className={styles.textButton}
+                    onClick={onClose}
+                    disabled={submitting}
+                    data-testid="onboarding-close"
+                >
+                    Save and exit
+                </button>
+            </div>
+            <ol className={styles.progress} aria-label="Setup progress">
+                {steps.map((item, index) => (
+                    <li
+                        key={item}
+                        aria-current={item === step ? 'step' : undefined}
+                        className={index < stepNumber ? styles.activeStep : undefined}
                     >
-                        <p className="empty-text onboarding-step-intro">
-                            Choose how FukuFlow looks and which currency to track your wealth in.
-                            You can change these anytime in Settings.
-                        </p>
-                        <div className="form-group">
-                            <label className="form-label">Currency</label>
-                            <select
-                                className="form-select"
-                                value={currency}
-                                onChange={e => setCurrency(e.target.value)}
-                                data-testid="onboarding-currency-select"
-                            >
-                                {CURRENCY_OPTIONS.map(opt => (
-                                    <option key={opt.value} value={opt.value}>
-                                        {opt.label}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                        <div className="form-group">
-                            <label className="form-label">Theme</label>
-                            <select
-                                className="form-select"
-                                value={theme}
-                                onChange={e =>
-                                    setTheme(e.target.value as 'dark' | 'light' | 'high-contrast')
-                                }
-                                data-testid="onboarding-theme-select"
-                            >
-                                {THEME_OPTIONS.map(opt => (
-                                    <option key={opt.value} value={opt.value}>
-                                        {opt.label}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                        <div className="modal-actions">
-                            {backButton}
-                            <button type="submit" className="btn-primary">
-                                Continue
-                            </button>
-                        </div>
-                    </form>
-                )}
-
-                {step === 'person' && (
-                    <div className="modal-body">
-                        <p className="empty-text onboarding-step-intro">
-                            Add everyone whose assets you want to track - yourself and any family
-                            members. You can add or change these later in Settings.
-                        </p>
-                        <form className="onboarding-add-row" onSubmit={handleAddPerson}>
-                            <input
-                                type="text"
-                                className="form-input"
-                                value={personName}
-                                onChange={e => setPersonName(e.target.value)}
-                                placeholder="e.g., John, Jane, Alex"
-                                autoFocus
-                                data-testid="onboarding-person-input"
-                            />
-                            <button
-                                type="submit"
-                                className="btn-secondary onboarding-add-btn"
-                                disabled={submitting || !personName.trim()}
-                                data-testid="onboarding-person-add"
-                            >
-                                {submitting ? 'Adding…' : 'Add'}
-                            </button>
-                        </form>
-
-                        {persons.length > 0 && (
-                            <ul
-                                className="onboarding-person-list"
-                                data-testid="onboarding-person-list"
-                            >
-                                {persons.map(p => (
-                                    <li key={p.id} className="onboarding-person-chip">
-                                        <span>{p.name}</span>
-                                        {deletePerson && (
-                                            <button
-                                                type="button"
-                                                className="onboarding-person-remove"
-                                                onClick={() => handleRemovePerson(p.id)}
-                                                aria-label={`Remove ${p.name}`}
-                                            >
-                                                <Icon name="close" />
-                                            </button>
-                                        )}
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-
-                        <div className="modal-actions">
-                            {backButton}
-                            <button
-                                type="button"
-                                className="btn-primary"
-                                onClick={handleContinueFromPerson}
-                                disabled={persons.length === 0}
-                                data-testid="onboarding-person-submit"
-                            >
-                                Continue
-                            </button>
-                        </div>
-                    </div>
-                )}
-
-                {step === 'asset' && (
-                    <form className="modal-body" onSubmit={handleAssetContinue}>
-                        <p className="empty-text onboarding-step-intro">
-                            Add your first asset - a stock, some crypto, a property, anything you
-                            want to track.
-                        </p>
-                        <div className="form-group">
-                            <label className="form-label">Asset Name</label>
-                            <input
-                                type="text"
-                                className="form-input"
-                                value={assetName}
-                                onChange={e => setAssetName(e.target.value)}
-                                placeholder="e.g., Apple Stock, Bitcoin, Apartment"
-                                autoFocus
-                                required
-                                data-testid="onboarding-asset-name-input"
-                            />
-                        </div>
-                        <div className="form-group">
-                            <label className="form-label">Category</label>
-                            <select
-                                className="form-select"
-                                value={category}
-                                onChange={e => setCategory(e.target.value as AssetCategory)}
-                                data-testid="onboarding-asset-category-select"
-                            >
-                                {categories.map(cat => (
-                                    <option key={cat.key} value={cat.key}>
-                                        {cat.label}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                        <ValuationFrequencyField
-                            initial={valuationFrequency}
-                            onChange={setValuationFrequency}
-                        />
-                        {persons.length > 1 && (
+                        <span>
+                            {index < stepNumber - 1 ? <Icon name="check" size={15} /> : index + 1}
+                        </span>
+                        {['Portfolio', 'Asset', 'Valuation'][index]}
+                    </li>
+                ))}
+            </ol>
+            <div className={styles.wizardGrid}>
+                <div className={styles.wizardContent}>
+                    <h1 id="onboarding-title" ref={heading} tabIndex={-1}>
+                        {titles[step]}
+                    </h1>
+                    {step === 'preferences' && (
+                        <form onSubmit={configure} className={styles.wizardForm}>
+                            <p>Choose your portfolio currency and who owns your first asset.</p>
                             <div className="form-group">
-                                <label className="form-label">Owner</label>
+                                <label className="form-label" htmlFor="onboarding-currency">
+                                    Portfolio currency
+                                </label>
                                 <select
+                                    id="onboarding-currency"
                                     className="form-select"
-                                    value={ownerId}
-                                    onChange={e => setOwnerId(e.target.value)}
-                                    data-testid="onboarding-asset-owner-select"
+                                    value={currency}
+                                    disabled={submitting}
+                                    onChange={e => {
+                                        const next = e.target.value;
+                                        void savePreference(() => setCurrency(next), 'currency');
+                                    }}
+                                    data-testid="onboarding-currency-select"
                                 >
-                                    {persons.map(p => (
-                                        <option key={p.id} value={p.id}>
-                                            {p.name}
+                                    {CURRENCY_OPTIONS.map(opt => (
+                                        <option key={opt.value} value={opt.value}>
+                                            {opt.label}
                                         </option>
                                     ))}
                                 </select>
                             </div>
-                        )}
-                        <div className="modal-actions">
-                            {backButton}
-                            <button
-                                type="submit"
-                                className="btn-primary"
-                                disabled={!assetName.trim()}
-                                data-testid="onboarding-asset-submit"
-                            >
-                                Continue
-                            </button>
-                        </div>
-                    </form>
-                )}
-
-                {step === 'value' && (
-                    <form className="modal-body" onSubmit={handleFinish}>
-                        <p className="empty-text onboarding-step-intro">
-                            What&apos;s <strong>{assetName}</strong> worth today, and how much did
-                            you put in? We&apos;ll show whether it&apos;s in profit.
-                        </p>
-                        <div className="form-group">
-                            <label className="form-label">Date</label>
-                            <input
-                                type="date"
-                                className="form-input"
-                                value={date}
-                                onChange={e => setDate(e.target.value)}
-                                required
-                                data-testid="onboarding-value-date"
-                            />
-                        </div>
-                        <div className="form-group">
-                            <label className="form-label">Current value</label>
-                            <input
-                                type="text"
-                                inputMode="decimal"
-                                className="form-input"
-                                value={value}
-                                onChange={e => handleNumberInput(e.target.value, setValue)}
-                                placeholder="e.g., 5000"
-                                autoFocus
-                                required
-                                data-testid="onboarding-value-input"
-                            />
-                        </div>
-                        <div className="form-group">
-                            <label className="form-label">Amount invested</label>
-                            <input
-                                type="text"
-                                inputMode="decimal"
-                                className="form-input"
-                                value={invested}
-                                onChange={e => handleNumberInput(e.target.value, setInvested)}
-                                placeholder="How much you put in"
-                                data-testid="onboarding-invested-input"
-                            />
-                            <small className="form-hint">
-                                Leave blank if it&apos;s the same as the current value (no profit
-                                yet).
-                            </small>
-                        </div>
-                        {value && (
-                            <div
-                                className={`value-change-indicator ${
-                                    gain > 0 ? 'positive' : gain < 0 ? 'negative' : 'neutral'
-                                }`}
-                                data-testid="onboarding-profit-preview"
-                            >
-                                {gain === 0 ? (
-                                    'No profit yet'
-                                ) : (
-                                    <>
-                                        {gain > 0 ? 'Profit: +' : 'Loss: '}
-                                        {formatCurrency(Math.abs(gain), currency, 2)}
-                                        {` (${gainPercent >= 0 ? '+' : ''}${gainPercent.toFixed(2)}%)`}
-                                    </>
-                                )}
+                            {owner ? (
+                                <div className="form-group">
+                                    <label className="form-label" htmlFor="onboarding-owner-select">
+                                        Owner
+                                    </label>
+                                    <select
+                                        id="onboarding-owner-select"
+                                        className="form-select"
+                                        value={owner.id}
+                                        onChange={e => setOwnerId(e.target.value)}
+                                    >
+                                        {persons.map(p => (
+                                            <option key={p.id} value={p.id}>
+                                                {p.name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <small className="form-hint">
+                                        Manage people anytime in Settings.
+                                    </small>
+                                </div>
+                            ) : (
+                                <div className="form-group">
+                                    <label className="form-label" htmlFor="onboarding-owner">
+                                        Owner name
+                                    </label>
+                                    <input
+                                        id="onboarding-owner"
+                                        className="form-input"
+                                        value={personName}
+                                        onChange={e => setPersonName(e.target.value)}
+                                        placeholder="Your name or Me"
+                                        required
+                                        data-testid="onboarding-person-input"
+                                    />
+                                    <small className="form-hint">
+                                        You can track assets for other people later.
+                                    </small>
+                                </div>
+                            )}
+                            <details className={styles.options}>
+                                <summary>Appearance</summary>
+                                <div className="form-group">
+                                    <label className="form-label" htmlFor="onboarding-theme">
+                                        Theme
+                                    </label>
+                                    <select
+                                        id="onboarding-theme"
+                                        className="form-select"
+                                        value={theme}
+                                        disabled={submitting}
+                                        onChange={e => {
+                                            const next = e.target.value as typeof theme;
+                                            void savePreference(() => setTheme(next), 'theme');
+                                        }}
+                                        data-testid="onboarding-theme-select"
+                                    >
+                                        {THEME_OPTIONS.map(opt => (
+                                            <option key={opt.value} value={opt.value}>
+                                                {opt.label}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+                            </details>
+                            {feedback}
+                            <div className={styles.actions}>
+                                <button
+                                    type="button"
+                                    className="btn-secondary"
+                                    onClick={onClose}
+                                    disabled={submitting}
+                                    data-testid="onboarding-skip"
+                                >
+                                    Explore first
+                                </button>
+                                <button
+                                    type="submit"
+                                    className="btn-primary"
+                                    disabled={submitting || (!owner && !personName.trim())}
+                                    data-testid="onboarding-person-submit"
+                                >
+                                    {submitting ? 'Saving…' : 'Continue'}
+                                </button>
                             </div>
-                        )}
-                        <div className="modal-actions">
-                            {backButton}
-                            <button
-                                type="submit"
-                                className="btn-primary"
-                                disabled={submitting || !value}
-                                data-testid="onboarding-value-submit"
-                            >
-                                {submitting ? 'Saving…' : 'Finish'}
-                            </button>
-                        </div>
-                    </form>
-                )}
-
-                {step === 'done' && (
-                    <div className="modal-body">
-                        <div className="empty-state">
-                            <Icon name="circleCheck" size={32} className="empty-icon success" />
-                            <h3 className="empty-title">You&apos;re all set!</h3>
-                            <p className="empty-text">
-                                {assetName} is on your dashboard. Use the <strong>+</strong> button
-                                anytime to record new values or add more assets.
+                        </form>
+                    )}
+                    {step === 'asset' && (
+                        <form
+                            onSubmit={e => {
+                                e.preventDefault();
+                                if (assetName.trim()) setStep('value');
+                            }}
+                            className={styles.wizardForm}
+                        >
+                            <p>
+                                Start with something you already own, such as a savings account, ETF
+                                or property.
                             </p>
-                        </div>
-                        <div className="modal-actions">
-                            <button
-                                type="button"
-                                className="btn-primary"
-                                onClick={onClose}
-                                data-testid="onboarding-done"
-                            >
-                                Go to my dashboard
-                            </button>
+                            <div className="form-group">
+                                <label className="form-label" htmlFor="onboarding-asset">
+                                    Asset name
+                                </label>
+                                <input
+                                    id="onboarding-asset"
+                                    className="form-input"
+                                    value={assetName}
+                                    onChange={e => setAssetName(e.target.value)}
+                                    placeholder="e.g. Global ETF"
+                                    required
+                                    data-testid="onboarding-asset-name-input"
+                                />
+                            </div>
+                            <div className="form-group">
+                                <label className="form-label" htmlFor="onboarding-category">
+                                    Category
+                                </label>
+                                <select
+                                    id="onboarding-category"
+                                    className="form-select"
+                                    value={selectedCategory?.key ?? ''}
+                                    onChange={e => setCategory(e.target.value as AssetCategory)}
+                                    data-testid="onboarding-asset-category-select"
+                                >
+                                    {categories.map(cat => (
+                                        <option key={cat.key} value={cat.key}>
+                                            {cat.label}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                            {persons.length > 1 && (
+                                <div className="form-group">
+                                    <label className="form-label" htmlFor="onboarding-asset-owner">
+                                        Owner
+                                    </label>
+                                    <select
+                                        id="onboarding-asset-owner"
+                                        className="form-select"
+                                        value={owner?.id ?? ''}
+                                        onChange={e => setOwnerId(e.target.value)}
+                                        data-testid="onboarding-asset-owner-select"
+                                    >
+                                        {persons.map(p => (
+                                            <option key={p.id} value={p.id}>
+                                                {p.name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+                            )}
+                            <details className={styles.options}>
+                                <summary>Valuation schedule</summary>
+                                <ValuationFrequencyField
+                                    initial={valuationFrequency}
+                                    onChange={setValuationFrequency}
+                                />
+                                <small className="form-hint">
+                                    How often you plan to record its value. Monthly by default.
+                                </small>
+                            </details>
+                            <div className={styles.actions}>
+                                {back}
+                                <button
+                                    type="submit"
+                                    className="btn-primary"
+                                    disabled={!assetName.trim() || !selectedCategory}
+                                    data-testid="onboarding-asset-submit"
+                                >
+                                    Continue
+                                </button>
+                            </div>
+                        </form>
+                    )}
+                    {step === 'value' && (
+                        <form onSubmit={finish} className={styles.wizardForm}>
+                            <p>
+                                Enter what your asset is worth and how much you have invested so
+                                far.
+                            </p>
+                            <div className="form-group">
+                                <label className="form-label" htmlFor="onboarding-value">
+                                    Current value ({currency})
+                                </label>
+                                <input
+                                    id="onboarding-value"
+                                    className="form-input"
+                                    inputMode="decimal"
+                                    value={value}
+                                    onChange={e => handleNumberInput(e.target.value, setValue)}
+                                    placeholder="0.00"
+                                    required
+                                    data-testid="onboarding-value-input"
+                                />
+                            </div>
+                            <div className="form-group">
+                                <label className="form-label" htmlFor="onboarding-invested">
+                                    Invested Capital ({currency})
+                                </label>
+                                <input
+                                    id="onboarding-invested"
+                                    className="form-input"
+                                    inputMode="decimal"
+                                    value={invested}
+                                    onChange={e => handleNumberInput(e.target.value, setInvested)}
+                                    placeholder="Same as current value"
+                                    data-testid="onboarding-invested-input"
+                                />
+                                <small className="form-hint">
+                                    Leave empty to start with the current value as your Invested
+                                    Capital.
+                                </small>
+                            </div>
+                            <div className="form-group">
+                                <label className="form-label" htmlFor="onboarding-date">
+                                    Valuation date
+                                </label>
+                                <input
+                                    id="onboarding-date"
+                                    type="date"
+                                    className="form-input"
+                                    value={date}
+                                    onChange={e => setDate(e.target.value)}
+                                    required
+                                    data-testid="onboarding-value-date"
+                                />
+                            </div>
+                            {feedback}
+                            <div className={styles.actions}>
+                                {back}
+                                <button
+                                    type="submit"
+                                    className="btn-primary"
+                                    disabled={
+                                        submitting || !hasValidValue || !hasValidInvestment || !date
+                                    }
+                                    data-testid="onboarding-value-submit"
+                                >
+                                    {submitting ? 'Saving…' : 'Create portfolio'}
+                                </button>
+                            </div>
+                        </form>
+                    )}
+                </div>
+                <aside className={styles.preview} aria-label="Portfolio preview">
+                    <span className={styles.previewLabel}>Portfolio preview</span>
+                    <div className={styles.previewWorth}>
+                        <span>Total Worth</span>
+                        <strong>
+                            {hasValidValue ? formatCurrency(currentValue, currency, 2) : '—'}
+                        </strong>
+                    </div>
+                    <div className={styles.previewLine}>
+                        <span>Invested Capital</span>
+                        <strong>
+                            {hasValidValue && hasValidInvestment
+                                ? formatCurrency(investedCapital, currency, 2)
+                                : '—'}
+                        </strong>
+                    </div>
+                    <div className={styles.previewLine}>
+                        <span>Gain/Loss</span>
+                        <strong
+                            className={gain > 0 ? styles.gain : gain < 0 ? styles.loss : undefined}
+                            data-testid="onboarding-profit-preview"
+                        >
+                            {hasValidValue && hasValidInvestment
+                                ? (gain > 0 ? '+' : '') +
+                                  formatCurrency(gain, currency, 2) +
+                                  (gainPercent !== null
+                                      ? ' (' +
+                                        (gainPercent > 0 ? '+' : '') +
+                                        gainPercent.toFixed(2) +
+                                        '%)'
+                                      : '')
+                                : '—'}
+                        </strong>
+                    </div>
+                    <div className={styles.previewAsset}>
+                        <Icon name="wallet" size={24} />
+                        <div>
+                            <strong>{assetName.trim() || 'First asset'}</strong>
+                            <span>
+                                {owner?.name || personName || 'Owner'} ·{' '}
+                                {selectedCategory?.label || 'Category'}
+                            </span>
                         </div>
                     </div>
-                )}
+                    <p>
+                        Your first valuation is the starting point for tracking changes over time.
+                    </p>
+                </aside>
             </div>
-        </div>
+        </dialog>
     );
 }

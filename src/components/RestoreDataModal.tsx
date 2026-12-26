@@ -40,6 +40,8 @@ export default function RestoreDataModal({ isOpen, onClose }: RestoreDataModalPr
             try {
                 const json = JSON.parse(event.target?.result as string);
                 await ApiClient.restoreBackup(json);
+                localStorage.removeItem('onboardingProgress');
+                localStorage.setItem('onboardingDismissed', 'true');
                 setResult({ success: true });
                 // Reload after a short delay to let the user see the success message
                 setTimeout(() => {

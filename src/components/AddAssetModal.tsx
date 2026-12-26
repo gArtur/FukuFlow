@@ -11,6 +11,7 @@ interface AddAssetModalProps {
     editAsset?: Asset | null;
     onUpdate?: (id: string, updates: Partial<Omit<Asset, 'id' | 'valueHistory'>>) => void;
     persons: Person[];
+    defaultOwnerId?: string;
 }
 
 export default function AddAssetModal({
@@ -20,8 +21,11 @@ export default function AddAssetModal({
     editAsset,
     onUpdate,
     persons,
+    defaultOwnerId,
 }: AddAssetModalProps) {
     const { categories } = useSettings();
+    const preferredOwner =
+        persons.find(person => person.id === defaultOwnerId)?.id ?? persons[0]?.id ?? '';
     const [prevEditAssetId, setPrevEditAssetId] = useState(editAsset?.id);
 
     // Initialize state (logic handled in useState or prop change check)
@@ -29,9 +33,7 @@ export default function AddAssetModal({
     const [category, setCategory] = useState<AssetCategory>(
         editAsset?.category || categories[0]?.key || 'stocks'
     );
-    const [ownerId, setOwnerId] = useState(
-        editAsset?.ownerId || (persons.length > 0 ? persons[0].id : '')
-    );
+    const [ownerId, setOwnerId] = useState(editAsset?.ownerId || preferredOwner);
 
     // Detect changes in editAsset prop (e.g. switching assets or switching between Add/Edit mode)
     if (editAsset?.id !== prevEditAssetId) {
@@ -44,7 +46,7 @@ export default function AddAssetModal({
             // Reset for Add mode
             setName('');
             setCategory(categories[0]?.key || 'stocks');
-            setOwnerId(persons.length > 0 ? persons[0].id : '');
+            setOwnerId(preferredOwner);
         }
     }
 
