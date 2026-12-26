@@ -28,6 +28,15 @@ _Avoid_: returns view, ROI chart, percentage mode.
 The full-period Modified Dietz money-weighted estimate from the effective opening close to the closing date. Divide Period Gain/Loss by opening value plus each signed external Investment Change weighted by the remaining calendar days / elapsed calendar days (EOD convention). The chart starts at its established 0% baseline; the final point equals the headline. A non-positive or invalid weighted basis, missing observation or missing opening/closing evidence yields an unavailable rate.
 _Avoid_: ROI (which implies an all-time figure), TWR.
 
+**Annualized Return**:
+Annual equivalent of the full-period Modified Dietz estimate, shown only for valid compounding and adequate valuation coverage over at least one complete calendar year. Full anniversary years count exactly, including leap years; actual days determine any partial year.
+_Avoid_: bare CAGR for cash-flow-adjusted returns, annualized short-term performance.
+
+**Monthly Volatility**:
+Sample standard deviation of at least two comparable complete-month Modified Dietz returns within the longest contiguous linked segment, with the most recent segment preferred on ties. Coverage and observation count are visible. Expressed at monthly cadence.
+
+**Monthly Max Drawdown**:
+Largest observed monthly peak-to-trough decline in geometrically linked Modified Dietz estimates (an estimated TWR wealth index). Invalid or missing monthly observations break linkage; total loss ends a segment and later funding starts another. Partial coverage and observation cadence are identified.
 **Total Worth** (view):
 The chart view that plots actual currency values: the Total Worth line plus the Invested Capital line, which steps upward as capital is deposited over time.
 _Avoid_: value mode, absolute view, portfolio value.
@@ -65,8 +74,9 @@ The first recorded market valuation for an existing holding. Historical Invested
 
 **Transfer**:
 A paired, explicitly linked departure and arrival between assets. When both assets are included in the scope, the movement is internal and its amount is counted as in-transit value between the two recorded dates. With only one asset included, its signed leg is an external Investment Change. Unmatched and unclassified legacy movements retain their recorded amounts with estimated classification.
+
 **Sub-period Return**:
-The cash-flow-adjusted return over a single sub-period (typically one month). A period return for one sub-period, distinct from the full-period Modified Dietz estimate. Insights, Portfolio and Asset Heatmaps use the same calendar-period estimates and show actual valuation dates when carried forward. Monthly risk uses geometrically linked comparable observations.
+The cash-flow-adjusted return over a single sub-period (typically one calendar month), independently calculated with dated weighted movements. Linking these estimates geometrically for risk is distinct from the full-period money-weighted Modified Dietz estimate. Insights, Portfolio and Asset Heatmaps use the same calendar-period estimates and show actual valuation dates when carried forward. Monthly risk uses geometrically linked comparable observations.
 _Avoid_: sub-period gain, raw monthly change.
 
 
@@ -87,6 +97,6 @@ _Avoid_: sub-period gain, raw monthly change.
 ## Flagged ambiguities
 
 - "Total Worth" names both the chart card and its currency view. Resolved as intentional: the currency view *is* the total worth, so the toggle label and card concept coincide. The percentage view is the only one needing a distinct name - **Performance**.
-- "Invested capital" vs "cost basis" - use **Invested Capital** everywhere; it is the running sum of Investment Changes, not a per-lot accounting cost basis.
+- "Invested capital" vs "cost basis" - use **Invested Capital** everywhere; it includes recorded historical opening capital and subsequent signed Investment Changes.
 - "view" labels two distinct toggles: **chart views** (Performance / Total Worth) and **asset views** (Cards / Table). They live in different sections and are unrelated.
 - "list or table" - resolved to a single **Table View** (sortable rows). "List" is an avoided alias, not a separate view.

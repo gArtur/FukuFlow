@@ -34,7 +34,12 @@ vi.mock('react-chartjs-2', () => ({
     },
 }));
 
-function renderPortfolio(history: ValueEntry[], hidden = false) {
+function renderPortfolio(
+    history: ValueEntry[],
+    hidden = false,
+    from = '2025-06-01',
+    to = '2025-06-30'
+) {
     localStorage.setItem('privacyMode', JSON.stringify(hidden));
     const asset: Asset = {
         id: 'a',
@@ -46,7 +51,7 @@ function renderPortfolio(history: ValueEntry[], hidden = false) {
             (sum, point) => sum + (point.investmentChange ?? 0) + (point.openingCapital ?? 0),
             0
         ),
-        purchaseDate: '2025-05-31',
+        purchaseDate: history[0]?.date ?? from,
         valueHistory: history,
     };
     render(
@@ -56,8 +61,8 @@ function renderPortfolio(history: ValueEntry[], hidden = false) {
                 window={{
                     assetsFollowGeneral: true,
                     timeRange: 'Custom',
-                    customStartDate: '2025-06-01',
-                    customEndDate: '2025-06-30',
+                    customStartDate: from,
+                    customEndDate: to,
                 }}
             >
                 <TotalWorthChart />
@@ -136,5 +141,56 @@ describe('Dashboard and My Assets financial agreement', () => {
         expect(within(chart).getByTestId('plot-tooltip')).not.toHaveTextContent('$20');
         expect(screen.getByTestId('asset-card')).toHaveTextContent('+20.0%');
         expect(screen.getByTestId('asset-card')).not.toHaveTextContent('$20');
+    });
+});
+
+describe('Dashboard annualized return and monthly risk', () => {
+    beforeEach(() => localStorage.clear());
+    const metric = (label: string) =>
+        within(screen.getByText(label, { selector: '.chart-metric-label' }).parentElement!);
+    it('withholds annualization for a sub-year period and shows a closing-day gain withdrawal as monthly performance', () => {
+        renderPortfolio([
+            opening,
+            { date: '2025-06-30', value: 0, investmentChange: -120, flowKind: 'external' },
+        ]);
+        expect(metric('Annualized Return').getByText('—')).toBeInTheDocument();
+        expect(screen.getByText('Modified Dietz estimate')).toBeInTheDocument();
+        expect(metric('Monthly Volatility').getByText('—')).toBeInTheDocument();
+        expect(screen.getByTestId('risk-coverage')).toHaveTextContent('1/1 full months');
+    });
+    it('shows a complete leap-year annual equivalent and partial observed risk with gaps', () => {
+        renderPortfolio(
+            [
+                { date: '2023-12-31', value: 100, openingCapital: 100, flowKind: 'opening' },
+                { date: '2024-01-31', value: 120, flowKind: 'external' },
+                { date: '2024-02-29', value: 90, flowKind: 'external' },
+                { date: '2024-12-31', value: 125, flowKind: 'external' },
+            ],
+            false,
+            '2024-01-01',
+            '2024-12-31'
+        );
+        expect(metric('Annualized Return').getByText('+25.00%')).toBeInTheDocument();
+        expect(metric('Monthly Volatility').getByText('31.8%')).toBeInTheDocument();
+        expect(screen.getByTestId('chart-metrics-row')).toHaveTextContent('-25.0%');
+        expect(screen.getByTestId('risk-coverage')).toHaveTextContent(
+            '2/12 full months · partial coverage'
+        );
+    });
+    it('keeps a flat measured monthly series distinct from missing data', () => {
+        renderPortfolio(
+            [
+                { date: '2024-12-31', value: 100, openingCapital: 100, flowKind: 'opening' },
+                { date: '2025-01-31', value: 100, flowKind: 'external' },
+                { date: '2025-02-28', value: 100, flowKind: 'external' },
+            ],
+            false,
+            '2025-01-01',
+            '2025-02-28'
+        );
+        expect(metric('Monthly Volatility').getByText('0.0%')).toBeInTheDocument();
+        expect(screen.getByTestId('risk-coverage')).toHaveTextContent(
+            '2/2 full months · complete coverage'
+        );
     });
 });

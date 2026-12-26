@@ -4,6 +4,7 @@ import { computeAssetGain, type AssetGain } from '../utils/assetGain';
 import { portfolioRange } from '../utils/dateRange';
 import { useReportingDate } from './useReportingDate';
 import { calculatePerformance, type PerformanceStats } from '../utils/performance';
+import { calculateMonthlyRisk, type MonthlyRisk } from '../utils/performanceRisk';
 
 /** The active range (and follow-general flag) that performance is computed over. */
 export interface PerformanceWindow {
@@ -21,6 +22,7 @@ export interface PortfolioPerformance {
     getAssetGain: (asset: Asset) => AssetGain;
     /** Portfolio performance series over the active window, as the Total Worth chart plots it. */
     portfolio: PerformanceStats;
+    risk: MonthlyRisk;
 }
 
 /**
@@ -68,6 +70,7 @@ export function usePortfolioPerformance(
                 assetsFollowGeneral && timeRange ? { timeRange, startDate, endDate } : null,
             getAssetGain: (asset: Asset) => gains.get(asset.id) ?? computeAssetGain(asset, options),
             portfolio,
+            risk: calculateMonthlyRisk(assets, portfolio),
         };
     }, [assets, assetsFollowGeneral, timeRange, customStartDate, customEndDate, today]);
 }

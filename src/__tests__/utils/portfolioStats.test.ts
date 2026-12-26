@@ -22,8 +22,6 @@ describe('computePortfolioStats', () => {
         expect(stats).toEqual({
             totalValue: 0,
             totalInvested: 0,
-            totalGain: 0,
-            gainPercentage: 0,
             byCategory: {},
             byOwner: {},
         });
@@ -35,8 +33,6 @@ describe('computePortfolioStats', () => {
         ]);
         expect(stats.totalValue).toBe(1200);
         expect(stats.totalInvested).toBe(1000);
-        expect(stats.totalGain).toBe(200);
-        expect(stats.gainPercentage).toBeCloseTo(20);
     });
 
     it('aggregates Total Worth and Invested Capital across multiple assets', () => {
@@ -46,8 +42,6 @@ describe('computePortfolioStats', () => {
         ]);
         expect(stats.totalValue).toBe(2000);
         expect(stats.totalInvested).toBe(2000);
-        expect(stats.totalGain).toBe(0);
-        expect(stats.gainPercentage).toBe(0);
     });
 
     it('breaks Total Worth down by category', () => {
@@ -66,19 +60,5 @@ describe('computePortfolioStats', () => {
             makeAsset({ id: 'a3', ownerId: 'p1', currentValue: 300 }),
         ]);
         expect(stats.byOwner).toEqual({ p1: 1500, p2: 500 });
-    });
-
-    it('reports a negative Gain/Loss when Total Worth is below Invested Capital', () => {
-        const stats = computePortfolioStats([
-            makeAsset({ currentValue: 800, purchaseAmount: 1000 }),
-        ]);
-        expect(stats.totalGain).toBe(-200);
-        expect(stats.gainPercentage).toBeCloseTo(-20);
-    });
-
-    it('guards gainPercentage to 0% when Invested Capital is non-positive', () => {
-        const stats = computePortfolioStats([makeAsset({ currentValue: 500, purchaseAmount: 0 })]);
-        expect(stats.totalGain).toBe(500);
-        expect(stats.gainPercentage).toBe(0);
     });
 });

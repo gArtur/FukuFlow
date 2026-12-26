@@ -10,12 +10,15 @@ import { useRef, useEffect } from 'react';
 import { Line } from 'react-chartjs-2';
 import type { Chart } from 'chart.js';
 import {
-    calculateCAGR,
-    calculateMaxDrawdown,
-    calculateVolatilityFromHistory,
+    annualizedModifiedDietz,
     toPeriodReturnSeries,
     performanceReasonLabels,
 } from '../utils/performance';
+import {
+    monthlyRiskMethod,
+    monthlyRiskCoverageLabel,
+    volatilityCoverageLabel,
+} from '../utils/performanceRisk';
 import { usePortfolioPerformanceContext } from '../contexts/PortfolioPerformanceContext';
 import { useChartView } from '../hooks/useChartView';
 import {
@@ -33,7 +36,7 @@ ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Filler, 
 export default function TotalWorthChart() {
     const { theme } = useSettings();
     const { isHidden, formatAmount } = usePrivacy();
-    const { portfolio } = usePortfolioPerformanceContext();
+    const { portfolio, risk } = usePortfolioPerformanceContext();
     const [view, setView] = useChartView();
     const isPerformance = view === 'performance';
     const axisNumber = new Intl.NumberFormat('en', {
@@ -78,8 +81,7 @@ export default function TotalWorthChart() {
     const displayGainPercent = calculatedGainPercent;
 
     const unavailable = displayGainPercent === null;
-    const cagr =
-        unavailable || history.length < 2 ? null : calculateCAGR(history, displayGainPercent);
+    const annualized = annualizedModifiedDietz(portfolio);
     const formatPercent = (value: number | null) => {
         if (value === null) return '—';
         const sign = value >= 0 ? '+' : '';
@@ -415,48 +417,45 @@ export default function TotalWorthChart() {
                 <div className="chart-metric">
                     <span
                         className="chart-metric-label"
-                        title="Compound Annual Growth Rate - annualised return"
+                        title="Annual equivalent of full-period Modified Dietz; requires at least one full measured calendar year"
                     >
-                        CAGR
+                        Annualized Return
                     </span>
                     <span
                         className={cx(
                             'chart-metric-value',
-                            cagr !== null && (cagr >= 0 ? 'positive' : 'negative')
+                            annualized !== null && (annualized >= 0 ? 'positive' : 'negative')
                         )}
                     >
-                        {cagr === null ? '—' : formatPercent(cagr)}
+                        {annualized === null ? '—' : formatPercent(annualized)}
                     </span>
+                    <small className="chart-metric-detail">Modified Dietz estimate</small>
                 </div>
                 <div className="chart-metric">
                     <span
                         className="chart-metric-label"
-                        title="Largest peak-to-trough decline in portfolio value"
+                        title="Largest observed monthly peak-to-trough decline in linked estimated TWR wealth"
                     >
-                        <span className="metric-label-full">Max Drawdown</span>
-                        <span className="metric-label-short">Max DD</span>
+                        <span className="metric-label-full">Monthly Max Drawdown</span>
+                        <span className="metric-label-short">Monthly Max DD</span>
                     </span>
                     <span className="chart-metric-value negative">
-                        {(() => {
-                            const dd = unavailable ? null : calculateMaxDrawdown(history);
-                            return dd === null ? '-' : `${dd.toFixed(1)}%`;
-                        })()}
+                        {risk.maxDrawdown === null ? '—' : risk.maxDrawdown.toFixed(1) + '%'}
                     </span>
                 </div>
                 <div className="chart-metric">
-                    <span
-                        className="chart-metric-label"
-                        title="Standard deviation of returns - a measure of risk"
-                    >
-                        Volatility
+                    <span className="chart-metric-label" title={volatilityCoverageLabel(risk)}>
+                        Monthly Volatility
                     </span>
                     <span className="chart-metric-value risk">
-                        {unavailable || history.length < 2
-                            ? '-'
-                            : `${calculateVolatilityFromHistory(history).toFixed(1)}%`}
+                        {risk.volatility === null ? '—' : risk.volatility.toFixed(1) + '%'}
                     </span>
                 </div>
             </MetricRow>
+            <p className="chart-risk-coverage" data-testid="risk-coverage">
+                {monthlyRiskMethod} · {monthlyRiskCoverageLabel(risk)}.{' '}
+                {volatilityCoverageLabel(risk)}. Drawdown uses monthly observations only.
+            </p>
         </ChartCard>
     );
 }

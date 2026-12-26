@@ -2,6 +2,7 @@ import type { Asset, TimeRange, ValueEntry } from '../types';
 import { portfolioRange, type DateRange } from './dateRange';
 import {
     calculatePerformance,
+    calculateLifetimeGain,
     type PerformanceQuality,
     type PerformanceReason,
 } from './performance';
@@ -61,17 +62,13 @@ export function computeAssetGain(asset: Asset, options: AssetGainOptions = {}): 
     const { assetsFollowGeneral, timeRange, customStartDate, customEndDate } = options;
 
     const capitalKnown = hasKnownAssetCapital(asset);
-    let gain: number | null =
-        capitalKnown && Number.isFinite(asset.currentValue - asset.purchaseAmount)
-            ? asset.currentValue - asset.purchaseAmount
-            : null;
-    let gainPercent: number | null =
-        gain !== null &&
-        asset.purchaseAmount > 0 &&
-        Number.isFinite((gain / asset.purchaseAmount) * 100)
-            ? (gain / asset.purchaseAmount) * 100
-            : null;
-    let quality: PerformanceQuality = gainPercent === null ? 'unavailable' : 'measured';
+    let { lifetimeGain: gain, lifetimeReturn: gainPercent } = calculateLifetimeGain(
+        asset.currentValue,
+        asset.purchaseAmount,
+        capitalKnown
+    );
+    let quality: PerformanceQuality =
+        gainPercent === null ? 'unavailable' : asset.valueHistory.length ? 'measured' : 'estimated';
     let reasons: PerformanceReason[] =
         gain === null ? ['missing-opening'] : gainPercent === null ? ['non-positive-basis'] : [];
     let history: { date: string; value: number }[] = (asset.valueHistory || []).map(h => ({

@@ -2,19 +2,15 @@ import type { Asset, PortfolioStats } from '../types';
 
 /**
  * Aggregate a set of assets into the portfolio rollup: Total Worth
- * (sum of currentValue), Invested Capital (sum of purchaseAmount), Gain/Loss,
+ * (sum of currentValue), Invested Capital (sum of purchaseAmount),
  * and the per-category / per-owner Total Worth breakdowns.
  *
- * Pure and side-effect-free - the same rollup the dashboard reads. gainPercentage
- * is guarded to 0% when Invested Capital is non-positive, consistent with the
- * basis guard in subPeriodReturn.
+ * Period and lifetime returns are calculated from Snapshot history by the shared performance engine.
  */
 export function computePortfolioStats(assets: Asset[]): PortfolioStats {
     const stats: PortfolioStats = {
         totalValue: 0,
         totalInvested: 0,
-        totalGain: 0,
-        gainPercentage: 0,
         byCategory: {},
         byOwner: {},
     };
@@ -34,10 +30,6 @@ export function computePortfolioStats(assets: Asset[]): PortfolioStats {
         }
         stats.byOwner[asset.ownerId] += asset.currentValue;
     });
-
-    stats.totalGain = stats.totalValue - stats.totalInvested;
-    stats.gainPercentage =
-        stats.totalInvested > 0 ? (stats.totalGain / stats.totalInvested) * 100 : 0;
 
     return stats;
 }

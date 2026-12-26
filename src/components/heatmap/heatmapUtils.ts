@@ -21,6 +21,7 @@ export const getColorClass = (changePercent: number | null): string => {
  * Format a value in compact notation (e.g., "15.2k" or "1.5M")
  */
 export const formatCompactValue = (value: number, isHidden: boolean): string => {
+    if (!Number.isFinite(value)) return '—';
     if (isHidden) return '***';
     if (Math.abs(value) >= 1_000_000) {
         return `${(value / 1_000_000).toFixed(1)}M`;
@@ -37,18 +38,6 @@ export const formatCompactValue = (value: number, isHidden: boolean): string => 
 export const isFirstMonthOfYear = (month: string, index: number): boolean => {
     if (index === 0) return false; // Don't show separator before first column
     return month.endsWith('-01');
-};
-
-/**
- * Calculate volatility (standard deviation of monthly returns)
- */
-export const calculateVolatility = (monthlyReturns: number[]): number => {
-    if (monthlyReturns.length === 0) return 0;
-    const mean = monthlyReturns.reduce((sum, val) => sum + val, 0) / monthlyReturns.length;
-    const variance =
-        monthlyReturns.reduce((sum, val) => sum + Math.pow(val - mean, 2), 0) /
-        monthlyReturns.length;
-    return Math.sqrt(variance);
 };
 
 const MONTH_ABBRS = [

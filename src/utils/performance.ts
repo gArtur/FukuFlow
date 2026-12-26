@@ -1,6 +1,5 @@
 import { previousDay, isDateOnly } from './dateUtils';
 import type { Asset } from '../types';
-import { monthlyReturns } from './subPeriodReturn';
 import {
     capitalChangeForSnapshot,
     hasRecordedCapital,
@@ -63,7 +62,9 @@ export interface PerformanceStats {
     coverage: {
         assetId: string;
         openingValuationDate?: string;
+        openingValue?: number;
         closingValuationDate?: string;
+        closingValue?: number;
         observedInPeriod: boolean;
     }[];
     flows: ScopeFlow[];
@@ -128,6 +129,16 @@ export function modifiedDietz(
     };
 }
 
+/** Lifetime monetary gain and percentage, when historical invested capital is recorded. */
+export function calculateLifetimeGain(value: number, invested: number, capitalKnown: boolean) {
+    const gain = capitalKnown && Number.isFinite(value - invested) ? value - invested : null;
+    const rate = gain !== null && invested > 0 ? (gain / invested) * 100 : null;
+    return {
+        lifetimeGain: gain,
+        lifetimeReturn: rate !== null && Number.isFinite(rate) ? rate : null,
+    };
+}
+
 function latestBefore(history: Valuation[], date: string): Valuation | undefined {
     let left = 0;
     let right = history.length - 1;
@@ -147,8 +158,7 @@ function latestBefore(history: Valuation[], date: string): Valuation | undefined
 export function calculatePerformance(
     assets: Asset[],
     startDate: Date,
-    endDate: Date,
-    _legacyIncludeStart?: boolean
+    endDate: Date
 ): PerformanceStats {
     const start = startDate.toISOString().slice(0, 10);
     const end = endDate.toISOString().slice(0, 10);
@@ -303,18 +313,11 @@ export function calculatePerformance(
             : noAmount
               ? null
               : math.gainPercent;
-        const lifetimeGain =
-            point.valuationDate &&
-            point.capitalKnown &&
-            Number.isFinite(point.value - point.invested)
-                ? point.value - point.invested
-                : null;
-        const lifetimeReturn =
-            lifetimeGain !== null &&
-            point.invested > 0 &&
-            Number.isFinite((lifetimeGain / point.invested) * 100)
-                ? (lifetimeGain / point.invested) * 100
-                : null;
+        const { lifetimeGain, lifetimeReturn } = calculateLifetimeGain(
+            point.value,
+            point.invested,
+            Boolean(point.valuationDate) && point.capitalKnown
+        );
         const quality: PerformanceQuality =
             gainPercent === null ? 'unavailable' : reasons.length ? 'estimated' : 'measured';
         return {
@@ -370,7 +373,9 @@ export function calculatePerformance(
         coverage: histories.map(({ assetId, history }) => ({
             assetId,
             openingValuationDate: latestBefore(history, openingDate)?.date,
+            openingValue: latestBefore(history, openingDate)?.value,
             closingValuationDate: latestBefore(history, end)?.date,
+            closingValue: latestBefore(history, end)?.value,
             observedInPeriod: history.some(point => openingDate < point.date && point.date <= end),
         })),
         flows,
@@ -382,39 +387,70 @@ export function calculatePerformance(
 export function toPeriodReturnSeries(history: PerformanceDatum[]): (number | null)[] {
     return history.map(point => point.periodReturn ?? null);
 }
-export function calculateCAGR(history: PerformanceDatum[], gainPercent: number): number {
-    if (history.length < 2) return 0;
-    const ms =
-        new Date(history[history.length - 1].date).getTime() - new Date(history[0].date).getTime();
-    const years = ms / (365.25 * 24 * 60 * 60 * 1000);
-    if (years < 0.1) return gainPercent;
-    // Annualise the already cash-flow-adjusted gainPercent (Modified Dietz return).
-    // Using raw endValue/startValue would inflate CAGR by treating deposits as returns.
-    return (Math.pow(1 + gainPercent / 100, 1 / years) - 1) * 100;
+/** Anniversary on the same calendar day, clamped to February 28 when necessary. */
+function anniversary(day: string, years: number) {
+    const [year, month, date] = day.split('-').map(Number);
+    const endOfMonth = new Date(0);
+    endOfMonth.setUTCFullYear(year + years, month, 0);
+    const result = new Date(0);
+    result.setUTCFullYear(year + years, month - 1, Math.min(date, endOfMonth.getUTCDate()));
+    return result.toISOString().slice(0, 10);
 }
 
-export function calculateMaxDrawdown(history: PerformanceDatum[]): number | null {
-    if (history.length < 2) return null;
-    const returns = monthlyReturns(history);
-    if (returns.length === 0) return null;
-
-    // Build a wealth index from cash-flow-adjusted returns, then find peak-to-trough.
-    let peak = 1;
-    let wealth = 1;
-    let maxDD = 0;
-    for (const r of returns) {
-        wealth *= 1 + r / 100;
-        if (wealth > peak) peak = wealth;
-        const dd = ((wealth - peak) / peak) * 100;
-        if (dd < maxDD) maxDD = dd;
-    }
-    return maxDD;
+/** Full anniversaries count as years; a remaining fraction uses actual days in its anniversary year. */
+function calendarYears(from: string, to: string) {
+    let years = Number(to.slice(0, 4)) - Number(from.slice(0, 4));
+    if (anniversary(from, years) > to) years--;
+    const last = anniversary(from, years);
+    const next = anniversary(from, years + 1);
+    return years + dayDistance(last, to) / dayDistance(last, next);
 }
 
-export function calculateVolatilityFromHistory(history: PerformanceDatum[]): number {
-    const returns = monthlyReturns(history);
-    if (returns.length === 0) return 0;
-    const mean = returns.reduce((sum, r) => sum + r, 0) / returns.length;
-    const variance = returns.reduce((sum, r) => sum + Math.pow(r - mean, 2), 0) / returns.length;
-    return Math.sqrt(variance);
+/** Annual equivalent of the full-period Modified Dietz estimate with adequate valuation coverage. */
+export function annualizedModifiedDietz(performance: PerformanceStats): number | null {
+    const {
+        openingDate,
+        closingDate,
+        gainPercent,
+        weightedCapital,
+        coverage,
+        flows,
+        reasons,
+        startValue,
+        currentValue,
+    } = performance;
+    if (!isDateOnly(openingDate) || !isDateOnly(closingDate) || closingDate < openingDate)
+        return null;
+    if (
+        gainPercent === null ||
+        !Number.isFinite(gainPercent) ||
+        gainPercent < -100 ||
+        weightedCapital === null ||
+        !Number.isFinite(weightedCapital) ||
+        weightedCapital <= 0 ||
+        !Number.isFinite(startValue) ||
+        !Number.isFinite(currentValue) ||
+        startValue < 0 ||
+        currentValue < 0
+    )
+        return null;
+    // An opening close is required, except a documented first funding on the first included day.
+    if (
+        !coverage.some(c => c.openingValuationDate) &&
+        !flows.some(
+            flow =>
+                flow.date === performance.requested.from &&
+                flow.kind === 'external' &&
+                !flow.estimated &&
+                flow.amount > 0
+        )
+    )
+        return null;
+    if (reasons.some(reason => reason !== 'estimated-flow' && reason !== 'shortened-period'))
+        return null;
+    const years = calendarYears(openingDate, closingDate);
+    if (!Number.isFinite(years) || years < 1) return null;
+    if (years === 1 || gainPercent === -100) return gainPercent;
+    const annualized = Math.expm1(Math.log1p(gainPercent / 100) / years) * 100;
+    return Number.isFinite(annualized) ? annualized : null;
 }

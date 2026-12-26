@@ -177,7 +177,7 @@ it('excludes missing months from extrema and volatility but counts measured zero
     const { rerender } = render(
         <PortfolioHeatmap assets={[asset('Savings', observations)]} persons={[PERSON]} />
     );
-    expect(document.body).toHaveTextContent('Worst Month+10.0%');
+    expect(document.body).toHaveTextContent('Worst Month—');
     expect(document.body).toHaveTextContent('Volatility—');
     rerender(
         <PortfolioHeatmap
@@ -186,5 +186,5 @@ it('excludes missing months from extrema and volatility but counts measured zero
         />
     );
     expect(document.body).toHaveTextContent('Worst Month0.0%');
-    expect(document.body).toHaveTextContent('Volatility5.0%');
+    expect(document.body).toHaveTextContent('Volatility—');
 });

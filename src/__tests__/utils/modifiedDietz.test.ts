@@ -88,7 +88,7 @@ describe('Modified Dietz period performance', () => {
         existing.purchaseAmount = 100;
         const maximal = measure([existing], '2025-05-31', '2025-06-30');
         expect(maximal).toEqual(
-            calculatePerformance([existing], new Date('2025-05-31'), new Date('2025-06-30'), false)
+            calculatePerformance([existing], new Date('2025-05-31'), new Date('2025-06-30'))
         );
         expect(maximal).toMatchObject({
             openingDate: '2025-05-31',

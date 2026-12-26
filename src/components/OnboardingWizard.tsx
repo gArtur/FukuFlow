@@ -1,3 +1,4 @@
+import { calculateLifetimeGain } from '../utils/performance';
 import { useState, useEffect, useRef, useLayoutEffect } from 'react';
 import { toast } from 'react-hot-toast';
 import type { Asset, AssetCategory, ValuationFrequency, Person } from '../types';
@@ -104,10 +105,12 @@ export default function OnboardingWizard({
     const hasValidInvestment =
         (!invested.trim() || (/\d/.test(invested) && Number.isFinite(parseValue(invested)))) &&
         (flowKind === 'opening' || (investedCapital ?? 0) > 0);
-    const rawGain = currentValue - (investedCapital ?? 0);
-    const gain = Math.abs(rawGain) < 0.0001 ? 0 : rawGain;
-    const gainPercent =
-        investedCapital !== null && investedCapital > 0 ? (gain / investedCapital) * 100 : null;
+    const { lifetimeGain: rawGain, lifetimeReturn: gainPercent } = calculateLifetimeGain(
+        currentValue,
+        investedCapital ?? 0,
+        investedCapital !== null
+    );
+    const gain = rawGain === null || Math.abs(rawGain) < 0.0001 ? 0 : rawGain;
     const stepNumber = steps.indexOf(step) + 1;
 
     useLayoutEffect(() => {

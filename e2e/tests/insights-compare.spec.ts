@@ -16,7 +16,7 @@ test('Compare flags stale valuations separately and permits another distinct mon
     const ownerId = await seedPerson(request, token, 'Comparison owner');
     const id = await seedAsset(request, token, { ownerId, name: 'Comparison fund' });
     try {
-        await seedSnapshot(request, token, id, { date: '2025-01-31', value: 100 });
+        await seedSnapshot(request, token, id, { date: '2025-01-31', value: 100, flowKind: 'opening', openingCapital: 100 });
         await seedSnapshot(request, token, id, { date: '2025-02-28', value: 120 });
         await page.goto('/insights');
         await page.getByTestId('filter-person-' + ownerId).click();
@@ -60,12 +60,13 @@ test('a withdrawal reconciles with the opening value and Compare stays readable 
     const ownerId = await seedPerson(request, token, 'Reconciliation owner');
     const id = await seedAsset(request, token, { ownerId, name: 'Income fund' });
     try {
-        await seedSnapshot(request, token, id, { date: '2025-01-31', value: 100 });
+        await seedSnapshot(request, token, id, { date: '2025-01-31', value: 100, flowKind: 'opening', openingCapital: 100 });
         await seedSnapshot(request, token, id, { date: '2025-02-28', value: 120 });
         await seedSnapshot(request, token, id, {
             date: '2025-03-31',
             value: 90,
             investmentChange: -20,
+            flowKind: 'external',
         });
         await page.setViewportSize({ width: 320, height: 780 });
         await page.goto('/insights');
@@ -77,7 +78,7 @@ test('a withdrawal reconciles with the opening value and Compare stays readable 
         );
         await summary.getByRole('button', { name: 'Compare' }).click();
         const table = page.getByRole('table', { name: 'Period comparison' });
-        await expect(table.getByRole('row', { name: /Period Return/ })).toContainText('-30.00 pp');
+        await expect(table.getByRole('row', { name: /Period Return/ })).toContainText('-28.33 pp');
         const bounds = (await table.boundingBox())!;
         expect(bounds.x + bounds.width).toBeLessThanOrEqual(320);
         await summary.getByRole('button', { name: 'Waterfall' }).click();

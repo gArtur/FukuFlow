@@ -54,7 +54,7 @@ describe('usePortfolioPerformance - portfolio series', () => {
             '2024-01-01',
             '2024-12-31'
         );
-        const expected = calculatePerformance(assets, startDate, endDate, true);
+        const expected = calculatePerformance(assets, startDate, endDate);
         const { result } = renderHook(() => usePortfolioPerformance(assets, customWindow));
         expect(result.current.portfolio).toEqual(expected);
     });
@@ -68,7 +68,7 @@ describe('usePortfolioPerformance - portfolio series', () => {
             undefined,
             '2024-01-15'
         );
-        const expected = calculatePerformance(assets, startDate, endDate, false);
+        const expected = calculatePerformance(assets, startDate, endDate);
         const { result } = renderHook(() => usePortfolioPerformance(assets, { timeRange: 'MAX' }));
         expect(result.current.portfolio).toEqual(expected);
     });

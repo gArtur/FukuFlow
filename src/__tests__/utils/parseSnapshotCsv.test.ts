@@ -26,13 +26,17 @@ describe('parseSnapshotCsv', () => {
         expect(rows[0].notes).toBe('Added funds, again');
     });
 
-    it('drops rows with value <= 0 (explicit behaviour)', () => {
-        const csv = ['2024-01-01,0,0,zero', '2024-02-01,-5,0,negative', '2024-03-01,100,0,ok'].join(
-            '\n'
-        );
-        const rows = parseSnapshotCsv(csv);
-        expect(rows).toHaveLength(1);
-        expect(rows[0].value).toBe(100);
+    it('preserves zero and negative legacy valuations including a full withdrawal', () => {
+        const csv = [
+            '2024-01-31,100,100,Opening',
+            '2024-02-29,0,-120,Full withdrawal',
+            '2024-03-31,-5,0,Negative valuation',
+        ].join('\n');
+        expect(parseSnapshotCsv(csv)).toMatchObject([
+            { value: 100, investmentChange: 100, notes: 'Opening' },
+            { value: 0, investmentChange: -120, notes: 'Full withdrawal' },
+            { value: -5, investmentChange: 0, notes: 'Negative valuation' },
+        ]);
     });
 
     it('drops rows with an unparseable date', () => {

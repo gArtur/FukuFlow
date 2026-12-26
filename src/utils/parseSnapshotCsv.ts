@@ -10,7 +10,7 @@ export type ParsedSnapshot = SnapshotInput;
 function utcDate(year: string, month: string, day: string): Date | null {
     const iso = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}T00:00:00.000Z`;
     const date = new Date(iso);
-    return isNaN(date.getTime()) ? null : date;
+    return !Number.isFinite(date.getTime()) || date.toISOString() !== iso ? null : date;
 }
 
 /**
@@ -48,10 +48,7 @@ function parseDateFlexible(dateStr: string): Date | null {
  * Columns: Date, Value, Invested (investmentChange), Notes. An optional header
  * row is detected when the first line contains "date".
  *
- * Rows are intentionally dropped when:
- *   - the date is missing or unparseable, or
- *   - the value is <= 0 (a snapshot must record a positive total worth).
- * This drop is deliberate, not silent - see the `value > 0` test.
+ * Rows with unparseable dates or non-finite valuations are dropped. Zero and negative valuations are valid historical facts. Legacy fields remain unclassified.
  */
 export function parseSnapshotCsv(text: string): ParsedSnapshot[] {
     const records: string[][] = [];
@@ -90,12 +87,14 @@ export function parseSnapshotCsv(text: string): ParsedSnapshot[] {
             transferId,
         ] = row;
         const date = parseDateFlexible(dateStr);
-        const parsedValue = Number.parseFloat(valueStr);
-        if (!date || !Number.isFinite(parsedValue) || (!extended && parsedValue <= 0)) continue;
+        const parsedValue = valueStr?.trim() ? Number(valueStr) : NaN;
+        if (!date || !Number.isFinite(parsedValue)) continue;
+        const flow = investmentChangeStr?.trim() ? Number(investmentChangeStr) : 0;
+        if (!Number.isFinite(flow)) throw new Error('Invalid Investment Change');
         const snapshot: SnapshotInput = {
             date: date.toISOString(),
             value: parsedValue,
-            investmentChange: Number.parseFloat(investmentChangeStr) || 0,
+            investmentChange: flow,
             notes: extended ? (notes ?? '') : row.slice(3).join(','),
         };
         if (extended) {

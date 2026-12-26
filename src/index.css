@@ -358,6 +358,18 @@
     }
 }
 
+.chart-metric-detail,
+.chart-risk-coverage {
+    color: var(--text-muted);
+    font-size: 11px;
+    text-align: center;
+}
+
+.chart-risk-coverage {
+    margin-top: var(--space-sm);
+    overflow-wrap: anywhere;
+}
+
 .chart-metric-value {
     font-size: 15px;
     font-weight: 600;

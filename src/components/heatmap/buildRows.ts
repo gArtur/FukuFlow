@@ -2,14 +2,16 @@ import type { Asset } from '../../types';
 import { heatmapCoverage, monthCell, monthRangePerformance } from '../../utils/heatmapLogic';
 import { reportDate } from '../../utils/dateUtils';
 import type { HeatmapRow } from './types';
+import type { PerformanceStats } from '../../utils/performance';
+import { calculateMonthlyRisk, type MonthlyRisk } from '../../utils/performanceRisk';
 
 function buildRow(
     assets: Asset[],
     visibleMonths: string[],
     identity: Pick<HeatmapRow, 'id' | 'name' | 'category' | 'ownerName'>,
-    today: string
+    today: string,
+    total: PerformanceStats = monthRangePerformance(assets, visibleMonths, today)
 ): HeatmapRow {
-    const total = monthRangePerformance(assets, visibleMonths, today);
     return {
         ...identity,
         cells: visibleMonths.map(month => monthCell(assets, month, today)),
@@ -40,8 +42,9 @@ export function buildPortfolioHeatmapRow(
     assets: Asset[],
     visibleMonths: string[],
     today = reportDate()
-): HeatmapRow {
-    return buildRow(
+): HeatmapRow & { risk: MonthlyRisk } {
+    const total: PerformanceStats = monthRangePerformance(assets, visibleMonths, today);
+    const row = buildRow(
         assets,
         visibleMonths,
         {
@@ -50,6 +53,8 @@ export function buildPortfolioHeatmapRow(
             category: 'Total',
             ownerName: 'Portfolio',
         },
-        today
+        today,
+        total
     );
+    return { ...row, risk: calculateMonthlyRisk(assets, total) };
 }

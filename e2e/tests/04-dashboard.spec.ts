@@ -137,7 +137,7 @@ test.describe('04 - Dashboard display', () => {
         const metricsRow = dashboard.page.getByTestId('chart-metrics-row');
         await expect(metricsRow).toBeVisible();
         const text = await metricsRow.textContent();
-        expect(text).toContain('CAGR');
+        expect(text).toContain('Annualized Return');
         expect(text).toContain('Max Drawdown');
         expect(text).toContain('Volatility');
     });

@@ -89,7 +89,7 @@ describe('computeAssetGain - time-range behaviour', () => {
             '2024-01-01',
             '2024-12-31'
         );
-        const expected = calculatePerformance([asset], startDate, endDate, true);
+        const expected = calculatePerformance([asset], startDate, endDate);
         const result = computeAssetGain(asset, {
             assetsFollowGeneral: true,
             timeRange: 'Custom',

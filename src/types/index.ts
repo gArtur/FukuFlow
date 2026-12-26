@@ -60,8 +60,6 @@ export interface Asset {
 export interface PortfolioStats {
     totalValue: number;
     totalInvested: number;
-    totalGain: number;
-    gainPercentage: number;
     byCategory: Record<string, number>;
     byOwner: Record<string, number>; // Changed to use person IDs
 }
