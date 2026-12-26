@@ -97,10 +97,14 @@ export function useReportNavigation(assets: Asset[], owner: string) {
         setPreferences(previous => ({ ...previous, ...changes }));
     }
 
-    function selectPeriod(value: string) {
-        if (!reportingPeriods.includes(value)) return;
+    function keepWindowFor(value: string) {
         // Keep the visible window when selecting one of its reports.
         if (range !== 'Custom') setAnchor(includesPeriod(selection, value) ? visibleAnchor : value);
+    }
+
+    function selectPeriod(value: string) {
+        if (!reportingPeriods.includes(value)) return;
+        keepWindowFor(value);
         update({ offset: periods.indexOf(value) });
     }
 
@@ -135,11 +139,12 @@ export function useReportNavigation(assets: Asset[], owner: string) {
         if (
             value === defaults ||
             value.unit !== unit ||
-            value.offset !== offset ||
             value.range !== range ||
             value.customRange !== customRange
         ) {
             setAnchor(null);
+        } else if (value.offset !== offset) {
+            keepWindowFor(periods[value.offset] ?? periods[1] ?? current);
         }
         setPreferences(value);
     }
@@ -156,8 +161,8 @@ export function useReportNavigation(assets: Asset[], owner: string) {
         period,
         selectPeriod,
         selectUnit,
-        previousPeriod: reportingPeriods[periodIndex + 1],
-        nextPeriod: reportingPeriods[periodIndex - 1],
+        previousPeriod: reportingPeriods.at(periodIndex + 1),
+        nextPeriod: periodIndex > 0 ? reportingPeriods[periodIndex - 1] : undefined,
         report,
         reportFor,
         trends: {

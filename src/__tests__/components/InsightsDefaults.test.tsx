@@ -56,6 +56,19 @@ it('keeps the active person when report preferences reset', () => {
     expect(screen.getByRole('button', { name: 'Owner' })).toHaveAttribute('aria-pressed', 'true');
 });
 
+it('preserves the visible Trends range when changing the opening period within it', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2025, 7, 15));
+    open();
+    click('Next period');
+    const range = screen.getByRole('button', { name: '1Y' });
+    expect(range).toHaveAccessibleDescription('Sep 1, 2024 – Aug 31, 2025');
+    click('Report settings');
+    fireEvent.change(screen.getByLabelText('Opening period'), { target: { value: '1' } });
+    expect(screen.getByLabelText('Period')).toHaveValue('2025-07');
+    expect(range).toHaveAccessibleDescription('Sep 1, 2024 – Aug 31, 2025');
+});
+
 it('persists the pinned comparison and clears it on reset', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2025, 5, 10));
