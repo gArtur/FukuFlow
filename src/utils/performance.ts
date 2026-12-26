@@ -1,5 +1,5 @@
 import { previousDay, isDateOnly } from './dateUtils';
-import type { Asset, ValueEntry } from '../types';
+import type { Asset } from '../types';
 import { monthlyReturns } from './subPeriodReturn';
 import {
     capitalChangeForSnapshot,
@@ -126,11 +126,6 @@ export function modifiedDietz(
         calculatedGain,
         gainPercent: rawReturn !== null && Number.isFinite(rawReturn) ? rawReturn : null,
     };
-}
-
-/** Transitional predicate used by the legacy report adapter, pending its migration. */
-export function lacksOpeningBasis(first: ValueEntry) {
-    return first.value > 0 && (first.investmentChange ?? 0) <= 0;
 }
 
 function latestBefore(history: Valuation[], date: string): Valuation | undefined {

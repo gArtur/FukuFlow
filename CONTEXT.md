@@ -66,7 +66,7 @@ The first recorded market valuation for an existing holding. Historical Invested
 **Transfer**:
 A paired, explicitly linked departure and arrival between assets. When both assets are included in the scope, the movement is internal and its amount is counted as in-transit value between the two recorded dates. With only one asset included, its signed leg is an external Investment Change. Unmatched and unclassified legacy movements retain their recorded amounts with estimated classification.
 **Sub-period Return**:
-The cash-flow-adjusted return over a single sub-period (typically one month). A period return for one sub-period, distinct from the full-period Modified Dietz estimate. Monthly risk uses geometrically linked comparable observations; final risk and report migration are in #83 and #84.
+The cash-flow-adjusted return over a single sub-period (typically one month). A period return for one sub-period, distinct from the full-period Modified Dietz estimate. Insights, Portfolio and Asset Heatmaps use the same calendar-period estimates and show actual valuation dates when carried forward. Monthly risk uses geometrically linked comparable observations.
 _Avoid_: sub-period gain, raw monthly change.
 
 

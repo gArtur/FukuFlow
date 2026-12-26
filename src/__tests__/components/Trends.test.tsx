@@ -172,8 +172,8 @@ it('separates signed flows from results and lets the user inspect returns', () =
     expect(trends.getByText('Sub-period Return')).toBeVisible();
     expect(trends.getByRole('button', { name: /February 2025.*0\.00%/ })).toBeVisible();
     expect(trends.getByRole('button', { name: /March 2025.*—/ })).toBeVisible();
-    // Heatmap retains the legacy calculation until the adapter migrates in #83.
-    fireEvent.click(trends.getByRole('button', { name: /January 2025.*-4\.55%/ }));
+    // Heatmap uses the same weighted period return as the chart and table.
+    fireEvent.click(trends.getByRole('button', { name: /January 2025.*-5\.00%/ }));
     expect(screen.getByLabelText('Period')).toHaveValue('2025-01');
 });
 

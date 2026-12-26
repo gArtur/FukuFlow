@@ -3,6 +3,8 @@ import type { Asset } from '../types';
 import { useSettings } from '../contexts/SettingsContext';
 import { usePrivacy } from '../contexts/PrivacyContext';
 import { useIsTouchDevice, useIsMobile } from '../hooks/useMediaQuery';
+import { useReportingDate } from '../hooks/useReportingDate';
+import { formatFullMonthYear } from '../utils/dateUtils';
 import { calculateHeatmapData } from '../utils/heatmapLogic';
 import type { HeatmapCell, HeatmapYearRow } from '../utils/heatmapLogic';
 import { getColorClass } from './heatmap/heatmapUtils';
@@ -40,6 +42,11 @@ function buildCellTooltip(asset: Asset, cell: HeatmapCell, rect: DOMRect): Toolt
         previousValue: cell.previousValue,
         change: cell.changeValue,
         changePercent: cell.changePercent,
+        missing: !cell.hasData,
+        quality: cell.quality,
+        reasons: cell.reasons,
+        openingValuationDate: cell.openingValuationDate,
+        closingValuationDate: cell.closingValuationDate,
         category: '',
         owner: '',
     };
@@ -55,6 +62,10 @@ function buildYearTooltip(asset: Asset, row: HeatmapYearRow, rect: DOMRect): Too
         previousValue: row.startValue,
         change: row.totalChange,
         changePercent: row.totalReturn,
+        quality: row.quality,
+        reasons: row.reasons,
+        openingValuationDate: row.openingValuationDate,
+        closingValuationDate: row.closingValuationDate,
         category: '',
         owner: '',
     };
@@ -67,7 +78,8 @@ export default function AssetHeatmap({ asset }: AssetHeatmapProps) {
     const isMobile = useIsMobile();
     const [tooltip, setTooltip] = useState<TooltipData | null>(null);
 
-    const heatmapData = useMemo(() => calculateHeatmapData(asset), [asset]);
+    const today = useReportingDate();
+    const heatmapData = useMemo(() => calculateHeatmapData(asset, today), [asset, today]);
 
     const monthLabels = isMobile || isTouchDevice ? MONTH_LABELS_SHORT : MONTH_LABELS_FULL;
 
@@ -126,6 +138,43 @@ export default function AssetHeatmap({ asset }: AssetHeatmapProps) {
                                     <div
                                         key={idx}
                                         className={`asset-heatmap-cell ${getColorClass(cell.changePercent)}`}
+                                        role="button"
+                                        tabIndex={0}
+                                        aria-label={
+                                            formatFullMonthYear(cell.month) +
+                                            ' · ' +
+                                            (cell.changePercent === null
+                                                ? 'Unavailable'
+                                                : cell.changePercent.toFixed(2) + '%') +
+                                            (cell.quality === 'estimated' ? ' · Estimated' : '')
+                                        }
+                                        onFocus={e => {
+                                            if (
+                                                !isTouchDevice ||
+                                                e.currentTarget.matches(':focus-visible')
+                                            )
+                                                setTooltip(
+                                                    buildCellTooltip(
+                                                        asset,
+                                                        cell,
+                                                        e.currentTarget.getBoundingClientRect()
+                                                    )
+                                                );
+                                        }}
+                                        onBlur={handleLeave}
+                                        onKeyDown={e => {
+                                            if (e.key === 'Escape') handleLeave();
+                                            if (e.key === 'Enter' || e.key === ' ') {
+                                                e.preventDefault();
+                                                setTooltip(
+                                                    buildCellTooltip(
+                                                        asset,
+                                                        cell,
+                                                        e.currentTarget.getBoundingClientRect()
+                                                    )
+                                                );
+                                            }
+                                        }}
                                         onMouseEnter={e => handleCellEnter(e, cell)}
                                         onMouseLeave={handleLeave}
                                         onClick={
@@ -139,8 +188,13 @@ export default function AssetHeatmap({ asset }: AssetHeatmapProps) {
                                         }
                                     >
                                         <span className="cell-text">
-                                            {cell.changePercent > 0 ? '+' : ''}
-                                            {cell.changePercent.toFixed(1)}%
+                                            {cell.changePercent !== null && cell.changePercent > 0
+                                                ? '+'
+                                                : ''}
+                                            {cell.changePercent === null
+                                                ? '—'
+                                                : cell.changePercent.toFixed(1) + '%'}
+                                            {cell.quality === 'estimated' ? '*' : ''}
                                         </span>
                                     </div>
                                 ) : (
@@ -148,7 +202,7 @@ export default function AssetHeatmap({ asset }: AssetHeatmapProps) {
                                 )
                             )}
                             <div
-                                className={`asset-heatmap-total-cell ${row.totalReturn >= 0 ? 'positive' : 'negative'}`}
+                                className={`asset-heatmap-total-cell ${(row.totalReturn ?? 0) >= 0 ? 'positive' : 'negative'}`}
                                 onMouseEnter={e => handleTotalEnter(e, row)}
                                 onMouseLeave={handleLeave}
                                 onClick={
@@ -162,8 +216,11 @@ export default function AssetHeatmap({ asset }: AssetHeatmapProps) {
                                 }
                             >
                                 <span className="cell-text">
-                                    {row.totalReturn > 0 ? '+' : ''}
-                                    {row.totalReturn.toFixed(1)}%
+                                    {row.totalReturn !== null && row.totalReturn > 0 ? '+' : ''}
+                                    {row.totalReturn === null
+                                        ? '—'
+                                        : row.totalReturn.toFixed(1) + '%'}
+                                    {row.quality === 'estimated' ? '*' : ''}
                                 </span>
                             </div>
                         </div>
@@ -184,6 +241,7 @@ export default function AssetHeatmap({ asset }: AssetHeatmapProps) {
                     <div className="legend-cell gain-high" />
                 </div>
                 <span className="legend-label">Gain</span>
+                <small>* Estimated · — Unavailable</small>
             </div>
 
             {tooltip && (

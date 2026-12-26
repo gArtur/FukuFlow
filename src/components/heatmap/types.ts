@@ -1,15 +1,20 @@
-import type { Asset, Person } from '../../types';
+import type { Asset } from '../../types';
+import type { PerformanceQuality, PerformanceReason } from '../../utils/performance';
 
 export interface HeatmapCell {
-    month: string; // "2024-01", "2024-02", etc.
-    value: number; // Current value
-    previousValue: number; // Previous month value
-    change: number; // Change in currency
-    changePercent: number; // Change percentage
-    hasData: boolean; // Whether this month had actual data
-    exists: boolean; // Whether the asset existed in this month
-    isInception: boolean; // Whether this is the first month of data
-    monthlyFlow?: number; // Investment flow for the month
+    month: string;
+    value: number;
+    previousValue: number;
+    change: number | null;
+    changePercent: number | null;
+    hasData: boolean;
+    exists: boolean;
+    isInception: boolean;
+    monthlyFlow: number | null;
+    quality: PerformanceQuality;
+    reasons: PerformanceReason[];
+    openingValuationDate?: string;
+    closingValuationDate?: string;
 }
 
 export interface HeatmapRow {
@@ -18,10 +23,14 @@ export interface HeatmapRow {
     category: string;
     ownerName: string;
     cells: HeatmapCell[];
-    totalChange: number;
-    totalChangePercent: number;
+    totalChange: number | null;
+    totalChangePercent: number | null;
     startValue: number;
     endValue: number;
+    quality: PerformanceQuality;
+    reasons: PerformanceReason[];
+    openingValuationDate?: string;
+    closingValuationDate?: string;
 }
 
 export interface TooltipData {
@@ -33,15 +42,19 @@ export interface TooltipData {
     month: string;
     value: number;
     previousValue: number;
-    change: number;
-    changePercent: number;
+    change: number | null;
+    changePercent: number | null;
     category: string;
     owner: string;
+    quality?: PerformanceQuality;
+    reasons?: PerformanceReason[];
+    openingValuationDate?: string;
+    closingValuationDate?: string;
 }
 
 export type PortfolioHeatmapProps = import('../FamilyFilter').OwnerSelection & {
     assets: Asset[];
-    persons: Person[];
+    persons: import('../../types').Person[];
 };
 
 export type ViewMode = 'percent' | 'value';

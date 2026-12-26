@@ -6,7 +6,8 @@
 /**
  * Get CSS color class based on percentage change
  */
-export const getColorClass = (changePercent: number): string => {
+export const getColorClass = (changePercent: number | null): string => {
+    if (changePercent === null) return 'not-exists';
     if (changePercent >= 5) return 'gain-high';
     if (changePercent >= 2) return 'gain-medium';
     if (changePercent >= 0.5) return 'gain-low';
@@ -93,8 +94,24 @@ export function formatCellChange(
 ) {
     if (!cell.hasData) return '—';
     if (cell.isInception) return 'START';
-    if (mode === 'percent') return signedValue(cell.changePercent, 1) + '%';
+    if (mode === 'percent')
+        return cell.changePercent === null ? '—' : signedValue(cell.changePercent, 1) + '%';
+    if (cell.change === null) return '—';
     if (hidden) return '••••';
     if (Math.abs(cell.change) >= 1000) return signedValue(cell.change / 1000, 2) + 'k';
     return signedValue(cell.change, Number.isInteger(cell.change) ? 0 : 2);
+}
+
+export function heatmapCoverageLabel(row: import('./types').HeatmapRow) {
+    return [
+        row.quality === 'measured'
+            ? 'Measured'
+            : row.quality === 'estimated'
+              ? 'Estimated'
+              : 'Unavailable',
+        row.openingValuationDate && 'Opening valuation ' + row.openingValuationDate,
+        row.closingValuationDate && 'Closing valuation ' + row.closingValuationDate,
+    ]
+        .filter(Boolean)
+        .join(' · ');
 }

@@ -8,10 +8,12 @@ interface HeatmapStatsProps {
 }
 
 export default function HeatmapStats({ portfolioRow }: HeatmapStatsProps) {
-    const monthlyReturns = portfolioRow.cells.filter(c => c.hasData).map(c => c.changePercent);
+    const monthlyReturns = portfolioRow.cells.flatMap(c =>
+        c.hasData && c.changePercent !== null ? [c.changePercent] : []
+    );
 
-    if (!monthlyReturns.length) return <p>No Snapshots in this range.</p>;
-    const volatility = calculateVolatility(monthlyReturns);
+    if (!portfolioRow.cells.some(cell => cell.hasData)) return <p>No Snapshots in this range.</p>;
+    const volatility = monthlyReturns.length >= 2 ? calculateVolatility(monthlyReturns) : null;
     const bestMonth = Math.max(...monthlyReturns);
     const worstMonth = Math.min(...monthlyReturns);
 
@@ -27,9 +29,12 @@ export default function HeatmapStats({ portfolioRow }: HeatmapStatsProps) {
                     Total Return
                 </span>
                 <span
-                    className={cx('chart-metric-value', totalReturn >= 0 ? 'positive' : 'negative')}
+                    className={cx(
+                        'chart-metric-value',
+                        (totalReturn ?? 0) >= 0 ? 'positive' : 'negative'
+                    )}
                 >
-                    {signedValue(totalReturn, 1)}%
+                    {totalReturn === null ? '—' : signedValue(totalReturn, 1) + '%'}
                 </span>
             </div>
             <div className="chart-metric">
@@ -39,7 +44,9 @@ export default function HeatmapStats({ portfolioRow }: HeatmapStatsProps) {
                 >
                     Volatility
                 </span>
-                <span className="chart-metric-value risk">{volatility.toFixed(1)}%</span>
+                <span className="chart-metric-value risk">
+                    {volatility === null ? '—' : volatility.toFixed(1) + '%'}
+                </span>
             </div>
             <div className="chart-metric">
                 <span className="chart-metric-label" title="Best single-month return in the period">
@@ -52,7 +59,7 @@ export default function HeatmapStats({ portfolioRow }: HeatmapStatsProps) {
                             : 'chart-metric-value positive'
                     }
                 >
-                    {signedValue(bestMonth, 1)}%
+                    {monthlyReturns.length ? signedValue(bestMonth, 1) + '%' : '—'}
                 </span>
             </div>
             <div className="chart-metric">
@@ -69,7 +76,7 @@ export default function HeatmapStats({ portfolioRow }: HeatmapStatsProps) {
                             : 'chart-metric-value positive'
                     }
                 >
-                    {signedValue(worstMonth, 1)}%
+                    {monthlyReturns.length ? signedValue(worstMonth, 1) + '%' : '—'}
                 </span>
             </div>
         </div>

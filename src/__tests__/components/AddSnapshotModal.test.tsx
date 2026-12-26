@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import AddSnapshotModal from '../../components/AddSnapshotModal';
 import type { Asset, Person } from '../../types';
 
@@ -8,6 +8,8 @@ import type { Asset, Person } from '../../types';
 vi.mock('../../contexts/SettingsContext', () => ({
     useSettings: () => ({ currency: 'USD' }),
 }));
+
+vi.mock('../../contexts/PrivacyContext', () => ({ usePrivacy: () => ({ isHidden: false }) }));
 
 const PERSON: Person = { id: 'p1', name: 'Me' };
 
@@ -54,4 +56,20 @@ describe('AddSnapshotModal', () => {
 
         expect(screen.getByTestId('snapshot-value')).not.toHaveFocus();
     });
+});
+
+it('previews a historical full withdrawal against the preceding valuation, independent of later snapshots', () => {
+    const source = makeAsset({
+        currentValue: 400,
+        valueHistory: [
+            { date: '2025-01-31', value: 100, flowKind: 'opening', openingCapital: 100 },
+            { date: '2025-03-31', value: 400, flowKind: 'external' },
+        ],
+    });
+    render(<AddSnapshotModal isOpen onClose={vi.fn()} onSubmit={vi.fn()} asset={source} />);
+    fireEvent.change(screen.getByTestId('snapshot-date'), { target: { value: '2025-02-28' } });
+    fireEvent.change(screen.getByTestId('snapshot-value'), { target: { value: '0' } });
+    fireEvent.change(screen.getByLabelText(/Investment Change/), { target: { value: '-120' } });
+    expect(screen.getByText(/Gain:.*20.*20.00%/)).toBeInTheDocument();
+    expect(screen.getByText(/Estimated preview/)).toBeInTheDocument();
 });

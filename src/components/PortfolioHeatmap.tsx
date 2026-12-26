@@ -1,12 +1,19 @@
 import { cx } from '../utils/cx';
 import styles from './PortfolioHeatmap.module.css';
 import { formatFullMonthYear } from '../utils/dateUtils';
-import { formatCellChange, signedValue } from './heatmap/heatmapUtils';
+import { formatCellChange, signedValue, heatmapCoverageLabel } from './heatmap/heatmapUtils';
 import { formatCurrency } from '../utils';
 import DateRangePicker from './DateRangePicker';
 import dateStyles from './DateRangePicker.module.css';
-import { resolveRange, normalizeRange, periodEnd, type DateRange } from '../utils/dateRange';
+import {
+    resolveRange,
+    normalizeRange,
+    calendarBounds,
+    historyStart,
+    type DateRange,
+} from '../utils/dateRange';
 import type { TimeRange } from '../types';
+import { useReportingDate } from '../hooks/useReportingDate';
 import FamilyFilter from './FamilyFilter';
 import { useState, useMemo, useCallback, useRef, useLayoutEffect, Fragment } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -37,6 +44,7 @@ export default function PortfolioHeatmap({
     onOwner,
 }: PortfolioHeatmapProps) {
     const { isHidden } = usePrivacy();
+    const today = useReportingDate();
     const {
         defaultFilter,
         defaultDateRange,
@@ -63,38 +71,16 @@ export default function PortfolioHeatmap({
         return assets.filter(asset => asset.ownerId === selectedPersonId);
     }, [assets, selectedPersonId]);
 
-    // Find the overall date range from all assets
-    const { minMonth, maxMonth } = useMemo(() => {
-        let min = '9999-12';
-        let max = '0000-01';
-
-        assets.forEach(asset => {
-            asset.valueHistory.forEach(entry => {
-                const month = entry.date.substring(0, 7);
-                if (month > new Date().toISOString().slice(0, 7)) return;
-                if (month < min) min = month;
-                if (month > max) max = month;
-            });
-        });
-
-        if (min === '9999-12') {
-            const now = new Date();
-            min = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-            max = min;
-        }
-
-        return { minMonth: min, maxMonth: max };
-    }, [assets]);
-
-    const bounds = { from: minMonth + '-01', to: maxMonth + '-01' };
+    const presetBounds = { from: historyStart(filteredAssets, today), to: today };
     const [override, setOverride] = useState<TimeRange>();
     const [customRange, setCustomRange] = useState<DateRange>();
+    const bounds = calendarBounds(assets, today, customRange);
     const preset =
         override ?? (!defaultDateRange || defaultDateRange === 'Custom' ? 'MAX' : defaultDateRange);
     const selection =
         preset === 'Custom' && customRange
             ? normalizeRange(customRange, bounds, 'Month')
-            : resolveRange(preset === 'Custom' ? 'MAX' : preset, bounds, 'Month');
+            : resolveRange(preset === 'Custom' ? 'MAX' : preset, presetBounds, 'Month');
     const rangeStart = selection.from.slice(0, 7);
     const rangeEnd = selection.to.slice(0, 7);
 
@@ -124,18 +110,22 @@ export default function PortfolioHeatmap({
 
     const heatmapData = useMemo(() => {
         const rows = filteredAssets.map(asset =>
-            buildAssetHeatmapRow(asset, visibleMonths, maxMonth, getPersonName(asset.ownerId))
+            buildAssetHeatmapRow(asset, visibleMonths, getPersonName(asset.ownerId), today)
         );
         if (sortDirection === 'asc')
-            return rows.sort((a, b) => a.totalChangePercent - b.totalChangePercent);
+            return rows.sort(
+                (a, b) => (a.totalChangePercent ?? Infinity) - (b.totalChangePercent ?? Infinity)
+            );
         if (sortDirection === 'desc')
-            return rows.sort((a, b) => b.totalChangePercent - a.totalChangePercent);
+            return rows.sort(
+                (a, b) => (b.totalChangePercent ?? -Infinity) - (a.totalChangePercent ?? -Infinity)
+            );
         return rows.sort((a, b) => a.name.localeCompare(b.name));
-    }, [filteredAssets, visibleMonths, maxMonth, getPersonName, sortDirection]);
+    }, [filteredAssets, visibleMonths, getPersonName, sortDirection, today]);
 
     const portfolioRow = useMemo(
-        () => buildPortfolioHeatmapRow(heatmapData, visibleMonths),
-        [heatmapData, visibleMonths]
+        () => buildPortfolioHeatmapRow(filteredAssets, visibleMonths, today),
+        [filteredAssets, visibleMonths, today]
     );
 
     // ── Tooltip helpers ──────────────────────────────────────────────────────
@@ -156,7 +146,13 @@ export default function PortfolioHeatmap({
     }
     function renderCell(row: HeatmapRow, cell: HeatmapCell) {
         const text = formatCellChange(cell, viewMode, isHidden);
-        const label = cell.hasData ? text : cell.exists ? 'No Snapshot' : 'Not held';
+        const label =
+            (cell.hasData ? text : cell.exists ? 'No Snapshot' : 'Not held') +
+            (cell.quality === 'estimated'
+                ? ' · Estimated'
+                : cell.quality === 'unavailable'
+                  ? ' · Unavailable'
+                  : '');
         const shade = !cell.exists
             ? 'not-exists'
             : !cell.hasData
@@ -197,7 +193,12 @@ export default function PortfolioHeatmap({
                 }}
             >
                 {showCardList && <span>{formatMonthLabel(cell.month)}</span>}
-                {cell.exists && <span className="cell-change">{text}</span>}
+                {cell.exists && (
+                    <span className="cell-change">
+                        {text}
+                        {cell.quality === 'estimated' ? '*' : ''}
+                    </span>
+                )}
                 {cell.hasData && !cell.isInception && (
                     <span className="cell-value">{formatCompactValue(cell.value, isHidden)}</span>
                 )}
@@ -205,8 +206,11 @@ export default function PortfolioHeatmap({
         );
     }
     function total(row: HeatmapRow) {
-        if (!row.cells.some(c => c.hasData)) return '—';
-        if (viewMode === 'percent') return signedValue(row.totalChangePercent, 1) + '%';
+        if (viewMode === 'percent')
+            return row.totalChangePercent === null
+                ? '—'
+                : signedValue(row.totalChangePercent, 1) + '%';
+        if (row.totalChange === null) return '—';
         if (isHidden) return '••••';
         return (
             (row.totalChange > 0 ? '+' : '') +
@@ -244,7 +248,8 @@ export default function PortfolioHeatmap({
                 />
                 <DateRangePicker
                     selection={{ ...selection, preset }}
-                    bounds={{ ...bounds, to: periodEnd(bounds.to, 'Month') }}
+                    bounds={bounds}
+                    previewPreset={value => resolveRange(value, presetBounds, 'Month')}
                     unit="Month"
                     onSelect={value => {
                         setOverride(value);
@@ -296,7 +301,7 @@ export default function PortfolioHeatmap({
                             <HeatmapMobileCard
                                 key={row.id}
                                 row={row}
-                                total={total(row)}
+                                total={total(row) + (row.quality === 'estimated' ? '*' : '')}
                                 renderCell={renderCell}
                             />
                         ))}
@@ -428,12 +433,14 @@ export default function PortfolioHeatmap({
                                             className={cx(
                                                 'heatmap-cell-total',
                                                 styles.cellTotal,
-                                                row.totalChangePercent >= 0
+                                                (row.totalChangePercent ?? 0) >= 0
                                                     ? 'positive'
                                                     : 'negative'
                                             )}
+                                            title={heatmapCoverageLabel(row)}
                                         >
                                             {total(row)}
+                                            {row.quality === 'estimated' ? '*' : ''}
                                         </div>
                                     </div>
                                 );
@@ -469,7 +476,8 @@ export default function PortfolioHeatmap({
                             {label}
                         </span>
                     ))}
-                    <span>— No Snapshot</span>
+                    <span>— Unavailable · * Estimated</span>
+                    {rangeEnd === today.slice(0, 7) && <span>Current month through {today}</span>}
                 </div>
                 {heatmapData.length > 0 && visibleMonths.length > 0 && (
                     <HeatmapStats portfolioRow={portfolioRow} />

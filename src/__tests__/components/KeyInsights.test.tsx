@@ -20,7 +20,9 @@ function fund(values: number[], flow = 0, name = 'Fund'): Asset {
         currentValue: 0,
         valueHistory: values.map((value, i) => ({
             date: new Date(Date.UTC(2025, i, 0)).toISOString().slice(0, 10),
-            investmentChange: i ? flow : values[0],
+            flowKind: i ? 'external' : 'opening',
+            openingCapital: i ? undefined : values[0],
+            investmentChange: i ? flow : 0,
             value,
         })),
     };

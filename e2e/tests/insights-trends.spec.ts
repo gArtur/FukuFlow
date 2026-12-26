@@ -49,7 +49,7 @@ test('Trends keeps its range when selecting an earlier result on mobile', async 
         await trends.getByRole('button', { name: /December 2024/ }).click();
         await expect(period).toHaveValue('2024-12');
         await trends.getByRole('button', { name: 'Heatmap' }).click();
-        await trends.getByRole('button', { name: /January 2025.*-4\.55%/ }).click();
+        await trends.getByRole('button', { name: /January 2025.*-5\.00%/ }).click();
         await expect(period).toHaveValue('2025-01');
         await expect(trends.getByRole('button', { name: 'MAX' })).toHaveAttribute(
             'aria-pressed',

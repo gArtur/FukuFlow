@@ -6,6 +6,9 @@ import type { Asset, Person, SnapshotInput } from '../types';
 import { parseValue, handleNumberInput, formatCurrency as formatCurrencyUtil } from '../utils';
 import { useSettings } from '../contexts/SettingsContext';
 import PersonBadge from './PersonBadge';
+import { usePrivacy } from '../contexts/PrivacyContext';
+import { calculatePerformance, performanceReasonLabels } from '../utils/performance';
+import { isDateOnly, reportDate } from '../utils/dateUtils';
 
 interface AddSnapshotModalProps {
     isOpen: boolean;
@@ -20,7 +23,9 @@ interface AddSnapshotModalProps {
 // Use settings-aware currency formatting
 function useFormatCurrency() {
     const { currency } = useSettings();
-    return (amount: number, decimals: number = 0) => formatCurrencyUtil(amount, currency, decimals);
+    const { isHidden } = usePrivacy();
+    return (amount: number, decimals: number = 0) =>
+        isHidden ? '••••' : formatCurrencyUtil(amount, currency, decimals);
 }
 
 export default function AddSnapshotModal({
@@ -64,7 +69,7 @@ export default function AddSnapshotModal({
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
     const [notes, setNotes] = useState('');
-    const [date, setDate] = useState(() => new Date().toISOString().split('T')[0]);
+    const [date, setDate] = useState(() => reportDate());
 
     // Determine the active asset (either passed directly or selected from dropdown)
     // We name this variable distinct from the state update logic to avoid confusion
@@ -88,7 +93,7 @@ export default function AddSnapshotModal({
             setFirstKind('opening');
             setError('');
             setNotes('');
-            setDate(new Date().toISOString().split('T')[0]);
+            setDate(reportDate());
             setHighlighted(-1);
             setShowSuggestions(false);
         }
@@ -159,18 +164,49 @@ export default function AddSnapshotModal({
             : parseValue(investmentChange);
     const validFunding = !isFirst || isOpening || investmentChangeNum > 0;
 
-    // Market Gain = (Current Value - Last Value) - Net Investment Change
-    // e.g. Start 1000, Add 500, End 1600.
-    // Total diff = 600. Market Gain = 600 - 500 = 100.
-    // Fix floating point precision issues (e.g. -0.0000001 becoming -0)
-    let marketGain = currentValueNum - lastValue - investmentChangeNum;
-    if (Math.abs(marketGain) < 0.0001) marketGain = 0;
-
-    // Adjusted start value (basis) for percentage calculation
-    const adjustedStartValue = lastValue + investmentChangeNum;
-
-    const marketGainPercent = adjustedStartValue > 0 ? (marketGain / adjustedStartValue) * 100 : 0;
-
+    const snapshot: SnapshotInput = {
+        date,
+        value: currentValueNum,
+        investmentChange: isOpening ? 0 : investmentChangeNum,
+        flowKind: isOpening ? 'opening' : 'external',
+        ...(isOpening
+            ? { openingCapital: investmentChange.trim() ? investmentChangeNum : null }
+            : {}),
+        notes: notes.trim(),
+    };
+    const priorDate = activeAsset?.valueHistory
+        .map(entry => entry.date.slice(0, 10))
+        .filter(day => day < date)
+        .sort()
+        .at(-1);
+    // Compare the closing valuation to the latest earlier known close. A same-day
+    // Snapshot is ordered after any already recorded valuations on that date.
+    const start = priorDate ? new Date(Date.parse(priorDate) + 86400000) : new Date(date);
+    const preview =
+        activeAsset && value.trim() && validFunding && isDateOnly(date)
+            ? calculatePerformance(
+                  [
+                      {
+                          ...activeAsset,
+                          valueHistory: [
+                              ...activeAsset.valueHistory,
+                              {
+                                  ...snapshot,
+                                  id:
+                                      Math.max(
+                                          0,
+                                          ...activeAsset.valueHistory.map(entry => entry.id ?? 0)
+                                      ) + 1,
+                              },
+                          ],
+                      },
+                  ],
+                  start,
+                  new Date(date)
+              )
+            : null;
+    const marketGain = preview?.calculatedGain ?? null;
+    const marketGainPercent = preview?.gainPercent ?? null;
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!value || !activeAsset || !validFunding || saving) return;
@@ -179,15 +215,9 @@ export default function AddSnapshotModal({
         setError('');
         try {
             await onSubmit(activeAsset.id, {
-                value: currentValueNum,
+                ...snapshot,
                 date: new Date(date).toISOString(),
-                investmentChange: isOpening ? 0 : investmentChangeNum,
-                flowKind: isOpening ? 'opening' : 'external',
-                ...(isOpening
-                    ? { openingCapital: investmentChange.trim() ? investmentChangeNum : null }
-                    : {}),
                 ...(isFirst ? { requestId: activeAsset.id } : {}),
-                notes: notes.trim(),
             });
             onClose();
         } catch (failure) {
@@ -387,19 +417,32 @@ export default function AddSnapshotModal({
                             ref={isGlobalMode ? undefined : initialField}
                             data-testid="snapshot-value"
                         />
-                        {value && !isOpening && (
+                        {preview && (
                             <div
-                                className={`value-change-indicator ${marketGain > 0 ? 'positive' : marketGain < 0 ? 'negative' : 'neutral'}`}
+                                className={`value-change-indicator ${marketGain === null || marketGain === 0 ? 'neutral' : marketGain > 0 ? 'positive' : 'negative'}`}
                             >
-                                {marketGain === 0 ? (
+                                {marketGain === null ? (
+                                    'Gain/Loss unavailable'
+                                ) : marketGain === 0 ? (
                                     'No Change'
                                 ) : (
                                     <>
                                         {marketGain > 0 ? 'Gain: +' : 'Loss: '}
                                         {formatCurrency(marketGain, 2)}
-                                        {` (${marketGainPercent >= 0 ? '+' : ''}${marketGainPercent.toFixed(2)}%)`}
                                     </>
                                 )}
+                                {' ('}
+                                {marketGainPercent === null
+                                    ? 'return unavailable'
+                                    : `${marketGainPercent >= 0 ? '+' : ''}${marketGainPercent.toFixed(2)}%`}
+                                {')'}
+                                <small>
+                                    Estimated preview · {preview.openingDate} –{' '}
+                                    {preview.closingDate}
+                                </small>
+                                {preview.reasons.map(reason => (
+                                    <small key={reason}>{performanceReasonLabels[reason]}</small>
+                                ))}
                             </div>
                         )}
                     </div>
@@ -460,7 +503,8 @@ export default function AddSnapshotModal({
                                     New total invested:{' '}
                                     <strong>
                                         {formatCurrency(
-                                            activeAsset.purchaseAmount + investmentChangeNum
+                                            preview?.currentInvested ??
+                                                activeAsset.purchaseAmount + investmentChangeNum
                                         )}
                                     </strong>
                                 </div>

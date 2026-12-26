@@ -1,8 +1,12 @@
 import type { Asset, ValueEntry, ValuationFrequency } from '../types';
 import { formatFullMonthYear, reportDate, previousDay } from './dateUtils';
-import { lacksOpeningBasis, modifiedDietz } from './performance';
+import {
+    calculatePerformance,
+    type PerformanceStats,
+    type PerformanceQuality,
+    type PerformanceReason,
+} from './performance';
 import { shiftPeriod, type Unit } from './dateRange';
-import { capitalChangeForSnapshot } from './scopeFlows';
 
 export { units, monthsPerUnit, shiftPeriod, currentPeriod, type Unit } from './dateRange';
 
@@ -16,10 +20,15 @@ export function periodLabel(period: string, unit: Unit = 'Month') {
 interface Metrics {
     opening: number | null;
     closing: number;
-    net: number;
+    net: number | null;
     result: number | null;
     change: number | null;
     periodReturn: number | null;
+    quality: PerformanceQuality;
+    reasons: PerformanceReason[];
+    openingDate: string;
+    closingDate: string;
+    coverage: PerformanceStats['coverage'];
 }
 export interface AssetResult extends Metrics {
     asset: Asset;
@@ -64,26 +73,39 @@ function countValuation(
     return current;
 }
 
-function metrics(
-    opening: number | null,
-    closing: number,
-    net: number,
-    start: string,
-    end: string,
-    flows: { date: string; amount: number }[]
-): Metrics {
-    if (opening === null)
-        return { opening, closing, net, change: null, result: null, periodReturn: null };
-    const change = closing - opening;
-    // Use the same daily weights while the remaining report fields migrate in #83.
-    const periodReturn = modifiedDietz(
-        opening,
-        closing,
-        previousDay(start),
-        end,
-        flows
-    ).gainPercent;
-    return { opening, closing, net, change, result: change - net, periodReturn };
+function metrics(performance: PerformanceStats): Metrics {
+    const {
+        startValue,
+        currentValue,
+        calculatedGain,
+        gainPercent,
+        netFlow,
+        quality,
+        reasons,
+        openingDate,
+        closingDate,
+        coverage,
+    } = performance;
+    const hasOpening =
+        coverage.some(c => c.openingValuationDate) ||
+        (calculatedGain !== null && !reasons.includes('missing-opening'));
+    const hasClosing = coverage.some(c => c.closingValuationDate);
+    return {
+        opening: hasOpening ? startValue : null,
+        closing: currentValue,
+        net: hasClosing ? netFlow : null,
+        result: calculatedGain,
+        change:
+            hasOpening && hasClosing && !reasons.includes('no-observations')
+                ? currentValue - startValue
+                : null,
+        periodReturn: gainPercent,
+        quality,
+        reasons,
+        openingDate,
+        closingDate,
+        coverage,
+    };
 }
 
 export { reportDate } from './dateUtils';
@@ -100,7 +122,11 @@ export function createReportLookup(assets: Asset[], unit: Unit, today = reportDa
 }
 
 export function rankAssets(rows: AssetResult[], by: 'result' | 'periodReturn' = 'result') {
-    return [...rows].sort((a, b) => (b[by] ?? -Infinity) - (a[by] ?? -Infinity));
+    return [...rows].sort((a, b) => {
+        if (a[by] === null) return b[by] === null ? 0 : 1;
+        if (b[by] === null) return -1;
+        return b[by] - a[by];
+    });
 }
 
 export function buildReport(
@@ -110,8 +136,7 @@ export function buildReport(
     today = reportDate()
 ): Report {
     const start = period + '-01';
-    const next = shiftPeriod(period, 1, unit) + '-01';
-    const end = previousDay(next);
+    const end = previousDay(shiftPeriod(period, 1, unit) + '-01');
     const through = today < end ? today : end;
     const rows: AssetResult[] = [];
     const missingAssets: Asset[] = [];
@@ -120,78 +145,52 @@ export function buildReport(
     const closingStatus = { updated: 0, expected: 0 };
     const openingMonth = shiftPeriod(period, -1);
     const closingMonth = through.slice(0, 7);
-    let missingBasis = false;
-    const allFlows: { date: string; amount: number }[] = [];
-    let opening = 0,
-        closing = 0,
-        net = 0;
-    for (const asset of assets) {
-        let openingSnapshot: ValueEntry | undefined;
-        let closingSnapshot: ValueEntry | undefined;
-        let first: ValueEntry | undefined;
-        let flow = 0;
-        const datedFlows: { date: string; amount: number }[] = [];
-        for (const snapshot of asset.valueHistory) {
-            const date = snapshot.date.slice(0, 10);
-            if (date > through) continue;
-            if (!first || isLatest(first, snapshot)) first = snapshot;
-            if (date >= start) {
-                const amount = capitalChangeForSnapshot(snapshot);
-                flow += amount;
-                datedFlows.push({ date, amount });
-            } else if (isLatest(snapshot, openingSnapshot)) openingSnapshot = snapshot;
-            if (isLatest(snapshot, closingSnapshot)) closingSnapshot = snapshot;
-        }
-        // Until the first Snapshot, purchaseDate is the only evidence of eligibility.
+    const from = new Date(start);
+    const to = new Date(through);
+    const scope = assets.filter(asset =>
+        asset.valueHistory.length
+            ? asset.valueHistory.some(snapshot => snapshot.date.slice(0, 10) <= through)
+            : asset.purchaseDate.slice(0, 10) <= through
+    );
+    for (const asset of scope) {
+        const history = asset.valueHistory
+            .filter(snapshot => snapshot.date.slice(0, 10) <= through)
+            .sort(
+                (a, b) =>
+                    a.date.slice(0, 10).localeCompare(b.date.slice(0, 10)) ||
+                    (a.id ?? 0) - (b.id ?? 0)
+            );
+        const closingSnapshot = history.at(-1);
+        const openingSnapshot = history
+            .filter(snapshot => snapshot.date.slice(0, 10) < start)
+            .at(-1);
         if (!closingSnapshot) {
-            if (asset.valueHistory.length) continue;
             if (asset.purchaseDate.slice(0, 10) < start) openingStatus.expected++;
-            if (asset.purchaseDate.slice(0, 10) <= through) {
-                closingStatus.expected++;
-                missingAssets.push(asset);
-            }
+            closingStatus.expected++;
+            missingAssets.push(asset);
             continue;
         }
-        // A non-zero initial valuation without a contribution has no known cost basis.
-        const unknownOpening = !openingSnapshot && first && lacksOpeningBasis(first);
-        if (unknownOpening) {
-            openingStatus.expected++;
-            missingBasis = true;
-        }
+        const values = metrics(calculatePerformance([asset], from, to));
         const openingFresh = openingSnapshot
             ? countValuation(openingStatus, openingMonth, asset, openingSnapshot)
-            : !unknownOpening;
+            : true;
         const closingFresh = countValuation(closingStatus, closingMonth, asset, closingSnapshot);
-        const initial = openingSnapshot?.value ?? 0;
-        const measured = closingSnapshot.date.slice(0, 10) >= start;
-        const values = metrics(
-            unknownOpening ? null : initial,
-            closingSnapshot.value,
-            flow,
-            start,
-            through,
-            datedFlows
-        );
         rows.push({
             asset,
-            estimated: !openingFresh || !closingFresh,
             openingSnapshot,
             closingSnapshot,
             ...values,
-            periodReturn: measured ? values.periodReturn : null,
+            estimated: !openingFresh || !closingFresh || values.quality !== 'measured',
         });
-        opening += initial;
-        closing += closingSnapshot.value;
-        net += flow;
-        allFlows.push(...datedFlows);
     }
+    const values = metrics(calculatePerformance(assets, from, to));
+    const measured = rows.some(row => row.closingSnapshot.date.slice(0, 10) >= start);
     const provisional =
         ongoing ||
         !rows.length ||
         openingStatus.updated < openingStatus.expected ||
-        closingStatus.updated < closingStatus.expected;
-    const measured = rows.some(row => row.closingSnapshot.date.slice(0, 10) >= start);
-    const values = metrics(missingBasis ? null : opening, closing, net, start, through, allFlows);
+        closingStatus.updated < closingStatus.expected ||
+        (measured && values.quality !== 'measured');
     return {
         measured,
         missingAssets,
@@ -203,12 +202,5 @@ export function buildReport(
         openingStatus,
         closingStatus,
         ...values,
-        periodReturn: measured ? values.periodReturn : null,
     };
-}
-
-function isLatest(candidate: ValueEntry, current?: ValueEntry) {
-    if (!current) return true;
-    const order = candidate.date.slice(0, 10).localeCompare(current.date.slice(0, 10));
-    return order > 0 || (order === 0 && (candidate.id ?? 0) >= (current.id ?? 0));
 }

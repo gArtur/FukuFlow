@@ -11,11 +11,11 @@ export default function Waterfall({ report }: { report: Balances }) {
     const { money } = useReportFormat();
     const [zoom, setZoom] = useState(true);
     const { opening, closing, net, result } = report;
-    if (opening === null || result === null)
+    if (opening === null || result === null || net === null)
         return (
             <p>
-                Opening valuation unavailable. Net Investment Changes {money(net, true)} · Closing{' '}
-                {money(closing)}
+                {opening === null ? 'Opening valuation unavailable.' : 'Gain/Loss unavailable.'} Net
+                Investment Changes {money(net, true)} · Closing {money(closing)}
             </p>
         );
     const middle = opening + net;

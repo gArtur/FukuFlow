@@ -5,6 +5,7 @@ import { formatCurrency } from '../../utils';
 import { createPortal } from 'react-dom';
 import type { TooltipData } from './types';
 import { formatFullMonthYear } from '../../utils/dateUtils';
+import { performanceReasonLabels } from '../../utils/performance';
 
 interface HeatmapTooltipProps {
     tooltip: TooltipData;
@@ -26,12 +27,14 @@ function TooltipContent({
     const currencySymbol = currency === 'PLN' ? 'zł' : currency === 'USD' ? '$' : currency;
     const hiddenValue = `***** ${currencySymbol}`;
 
-    const amount = (n: number) =>
-        isHidden
-            ? hiddenValue
-            : Number.isInteger(n)
-              ? formatAmount(n)
-              : formatCurrency(n, currency, 2);
+    const amount = (n: number | null) =>
+        n === null
+            ? '—'
+            : isHidden
+              ? hiddenValue
+              : Number.isInteger(n)
+                ? formatAmount(n)
+                : formatCurrency(n, currency, 2);
     return (
         <>
             <div className={cx('tooltip-header', styles.header)}>
@@ -45,6 +48,22 @@ function TooltipContent({
             <div className="tooltip-month">
                 {tooltip.month.length === 4 ? tooltip.month : formatFullMonthYear(tooltip.month)}
             </div>
+            {tooltip.quality && (
+                <p>
+                    {tooltip.quality === 'measured'
+                        ? 'Measured'
+                        : tooltip.quality === 'estimated'
+                          ? 'Estimated'
+                          : 'Unavailable'}
+                    {tooltip.openingValuationDate &&
+                        ' · Opening valuation ' + tooltip.openingValuationDate}
+                    {tooltip.closingValuationDate &&
+                        ' · Closing valuation ' + tooltip.closingValuationDate}
+                </p>
+            )}
+            {tooltip.reasons?.map(reason => (
+                <small key={reason}>{performanceReasonLabels[reason]}</small>
+            ))}
             {tooltip.missing ? (
                 <p>No Snapshot</p>
             ) : (
@@ -59,8 +78,8 @@ function TooltipContent({
                     </div>
                     <div className="tooltip-row">
                         <span>Gain/Loss</span>
-                        <span className={tooltip.change >= 0 ? 'gain-text' : 'loss-text'}>
-                            {!isHidden && tooltip.change > 0 ? '+' : ''}
+                        <span className={(tooltip.change ?? 0) >= 0 ? 'gain-text' : 'loss-text'}>
+                            {!isHidden && (tooltip.change ?? 0) > 0 ? '+' : ''}
                             {amount(tooltip.change)}
                         </span>
                     </div>
@@ -68,14 +87,16 @@ function TooltipContent({
                         <span>Change:</span>
                         <span
                             className={
-                                tooltip.changePercent > 0
+                                (tooltip.changePercent ?? 0) > 0
                                     ? 'positive'
-                                    : tooltip.changePercent < 0
+                                    : (tooltip.changePercent ?? 0) < 0
                                       ? 'negative'
                                       : ''
                             }
                         >
-                            {signedValue(tooltip.changePercent, 2)}%
+                            {tooltip.changePercent === null
+                                ? '—'
+                                : signedValue(tooltip.changePercent, 2) + '%'}
                         </span>
                     </div>
                     {tooltip.owner && (

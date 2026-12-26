@@ -1,5 +1,6 @@
 import type { Report } from '../../utils/insights';
 import styles from './Insights.module.css';
+import { performanceReasonLabels } from '../../utils/performance';
 export default function ValuationStatus({ report }: { report: Report }) {
     const { openingStatus: opening, closingStatus: closing, ongoing } = report;
     const affected = [
@@ -7,7 +8,7 @@ export default function ValuationStatus({ report }: { report: Report }) {
         ...report.missingAssets,
     ];
     const count = (s: typeof closing) => s.updated + '/' + s.expected;
-    const estimated = affected.length > 0;
+    const estimated = report.quality === 'estimated' || affected.length > 0;
     const complete = !estimated && closing.expected > 0 && closing.updated === closing.expected;
     return (
         <details className={styles.status} aria-label="Valuation status">
@@ -41,12 +42,33 @@ export default function ValuationStatus({ report }: { report: Report }) {
                           (closing.expected === 1 ? ' asset updated' : ' assets updated')
                         : 'No valuations due'}
                     {ongoing && ' · Period in progress'}
-                    {estimated && ' · Estimated'}
+                    {report.quality === 'unavailable'
+                        ? ' · Unavailable' + (estimated ? ' · Estimated valuation' : '')
+                        : estimated && ' · Estimated'}
                 </span>
             </summary>
             <div>
                 Opening {count(opening)} · Closing {count(closing)}
             </div>
+            <div>
+                Measurement {report.openingDate} – {report.closingDate}
+            </div>
+            {report.coverage.map(coverage => {
+                const asset =
+                    report.assets.find(row => row.asset.id === coverage.assetId)?.asset ??
+                    report.missingAssets.find(asset => asset.id === coverage.assetId);
+                return (
+                    asset && (
+                        <div key={coverage.assetId}>
+                            {asset.name}: {coverage.openingValuationDate ?? 'No opening valuation'}{' '}
+                            – {coverage.closingValuationDate ?? 'No closing valuation'}
+                        </div>
+                    )
+                );
+            })}
+            {report.reasons.map(reason => (
+                <div key={reason}>{performanceReasonLabels[reason]}</div>
+            ))}
             {affected.length > 0 && (
                 <div>Check valuations for {affected.map(a => a.name).join(', ')}</div>
             )}

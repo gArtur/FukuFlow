@@ -5,8 +5,8 @@ import { ChartCard, ViewTabs, SegmentedControl } from '../ChartControls';
 import { useId, useState, useRef, useLayoutEffect } from 'react';
 import { periodLabel, type Report } from '../../utils/insights';
 import { Link } from 'react-router-dom';
-import { subPeriodReturn } from '../../utils/subPeriodReturn';
 import { useReportFormat } from './useReportFormat';
+import { performanceReasonLabels } from '../../utils/performance';
 import styles from './Insights.module.css';
 import chart from './Trends.module.css';
 
@@ -340,8 +340,18 @@ function TrendChart({
                     <div id={tooltipId} role="tooltip" ref={tooltip} className={chart.tooltip}>
                         <strong>
                             {periodLabel(active.period, active.unit)}{' '}
-                            {active.provisional ? '· Estimate' : ''}
+                            {active.quality === 'unavailable'
+                                ? '· Unavailable'
+                                : active.provisional
+                                  ? '· Estimate'
+                                  : ''}
                         </strong>
+                        <small>
+                            {active.openingDate} – {active.closingDate}
+                        </small>
+                        {active.reasons.map(reason => (
+                            <small key={reason}>{performanceReasonLabels[reason]}</small>
+                        ))}
                         {active.measured ? (
                             <>
                                 {(
@@ -412,14 +422,12 @@ function HistoryHeatmap({ reports, period, select }: HistoryProps) {
     return (
         <div className={chart.heat}>
             {reports.map(r => {
-                const value =
-                    r.periodReturn !== null && r.opening !== null
-                        ? subPeriodReturn(r.opening, r.closing, r.net).returnPercent
-                        : null;
+                const value = r.periodReturn;
                 return (
                     <button
                         key={r.period}
                         aria-pressed={r.period === period}
+                        title={r.reasons.map(reason => performanceReasonLabels[reason]).join(' · ')}
                         onClick={() => select(r.period)}
                         className={!value ? undefined : value > 0 ? chart.up : chart.down}
                     >
