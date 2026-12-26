@@ -1,5 +1,5 @@
 import { test, expect } from '../fixtures/pages.fixture';
-import { seedPerson, deletePerson, getToken } from '../helpers/seed';
+import { seedPerson, deletePerson, getToken, seedAsset, seedSnapshot } from '../helpers/seed';
 
 test('report preferences change only on save or reset', async ({ authedPage: page, request }) => {
     const token = await getToken(request);
@@ -8,6 +8,9 @@ test('report preferences change only on save or reset', async ({ authedPage: pag
     const select = (name: string) => page.getByRole('combobox', { name, exact: true });
     const pressed = (name: string) => expect(button(name)).toHaveAttribute('aria-pressed', 'true');
     try {
+        const asset = await seedAsset(request, token, { ownerId: id, name: 'Preference fund' });
+        await seedSnapshot(request, token, asset, { date: '2024-12-31', value: 100 });
+        await seedSnapshot(request, token, asset, { date: '2025-01-31', value: 105 });
         await page.goto('/insights');
         await button('Preference owner').click();
         for (const name of ['Quarter', 'Waterfall', 'Compare', '%']) await button(name).click();

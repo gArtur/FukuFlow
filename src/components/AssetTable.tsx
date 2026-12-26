@@ -2,6 +2,7 @@ import Icon from './Icon';
 import { cx } from '../utils/cx';
 import styles from './MyMovers.module.css';
 import type { Asset } from '../types';
+import { hasKnownAssetValue } from '../utils/assetGain';
 import type { AssetRow, AssetSortColumn, SortDirection } from '../utils/assetSort';
 import PersonBadge from './PersonBadge';
 
@@ -114,17 +115,17 @@ export default function AssetTable({
                                 <PersonBadge name={row.ownerName} />
                             </td>
                             <td className="asset-th--num asset-col--sm">
-                                {formatAmount(row.invested)}
+                                {hasKnownAssetValue(row.asset) ? formatAmount(row.invested) : '—'}
                             </td>
                             <td className="asset-th--num asset-cell-value">
-                                {formatAmount(row.value)}
+                                {hasKnownAssetValue(row.asset) ? formatAmount(row.value) : '—'}
                             </td>
                             <td
                                 className={`asset-th--num asset-col--xs ${
                                     row.isPositive ? 'positive' : 'negative'
                                 }`}
                             >
-                                {row.gain === null
+                                {!hasKnownAssetValue(row.asset) || row.gain === null
                                     ? '—'
                                     : (!isHidden && row.gain > 0 ? '+' : '') +
                                       formatAmount(row.gain)}
@@ -134,7 +135,7 @@ export default function AssetTable({
                                     row.isPositive ? 'positive' : 'negative'
                                 }`}
                             >
-                                {row.gainPercent === null
+                                {!hasKnownAssetValue(row.asset) || row.gainPercent === null
                                     ? '—'
                                     : (row.isPositive ? '+' : '') +
                                       row.gainPercent.toFixed(1) +

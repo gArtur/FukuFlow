@@ -12,18 +12,32 @@ export class DashboardPage {
         await this.page.goto('/');
         await this.page.waitForURL('/');
         await this.page.waitForLoadState('networkidle');
-        const dismiss = this.page.getByTestId('get-started-dismiss');
+        const dismiss = this.page.getByTestId('onboarding-close');
         if (await dismiss.isVisible()) await dismiss.click();
         return this;
     }
 
-    get totalWorthChart()  { return this.page.getByTestId('total-worth-chart'); }
-    get totalWorthValue()  { return this.page.getByTestId('total-worth-value'); }
-    get allocationChart()  { return this.page.getByTestId('allocation-chart'); }
-    get assetCards()       { return this.page.getByTestId('asset-card'); }
-    get familyFilter()     { return this.page.getByTestId('family-filter'); }
-    get addAssetBtn()      { return this.page.getByTestId('add-asset-btn'); }
-    get timeRangeTabs()    { return this.page.getByTestId('time-range-tabs'); }
+    get totalWorthChart() {
+        return this.page.getByTestId('total-worth-chart');
+    }
+    get totalWorthValue() {
+        return this.page.getByTestId('total-worth-value');
+    }
+    get allocationChart() {
+        return this.page.getByTestId('allocation-chart');
+    }
+    get assetCards() {
+        return this.page.getByTestId('asset-card');
+    }
+    get familyFilter() {
+        return this.page.getByTestId('family-filter');
+    }
+    get addAssetBtn() {
+        return this.page.getByTestId('add-asset-btn');
+    }
+    get timeRangeTabs() {
+        return this.page.getByTestId('time-range-tabs');
+    }
 
     assetCard(name: string) {
         return this.assetCards.filter({ hasText: name });

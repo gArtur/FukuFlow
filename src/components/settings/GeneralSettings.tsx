@@ -8,9 +8,9 @@ import styles from './Settings.module.css';
 
 interface GeneralSettingsProps {
     currency: string;
-    setCurrency: (val: string) => Promise<void>;
+    setCurrency: (val: string) => Promise<boolean>;
     theme: 'dark' | 'light' | 'high-contrast';
-    setTheme: (val: 'dark' | 'light' | 'high-contrast') => Promise<void>;
+    setTheme: (val: 'dark' | 'light' | 'high-contrast') => Promise<boolean>;
     showAssetHeatmap: boolean;
     setShowAssetHeatmap: (val: boolean) => Promise<void>;
     assetsFollowGeneral: boolean;

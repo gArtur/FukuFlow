@@ -76,35 +76,45 @@ test('Trends keeps its range when selecting an earlier result on mobile', async 
 });
 test('Trends pages through visible columns independently of the selected period', async ({
     authedPage: page,
+    request,
 }) => {
-    await page.setViewportSize({ width: 320, height: 780 });
-    await page.goto('/insights');
-    const trends = page.getByRole('region', { name: 'Trends' });
-    const period = page.getByLabel('Period', { exact: true });
-    const selected = await period.inputValue();
-    await expect(trends.getByRole('button', { name: '1Y' })).toHaveAttribute(
-        'aria-pressed',
-        'true'
-    );
-    const visible = trends.getByRole('status', { name: 'Visible periods' });
-    const before = await visible.innerText();
-    await trends.getByRole('button', { name: 'Earlier periods' }).press('Enter');
-    await expect(visible).not.toHaveText(before);
-    await expect(period).toHaveValue(selected);
-    await trends.getByRole('button', { name: 'Later periods' }).click();
-    await expect(visible).toHaveText(before);
-    await page.getByRole('button', { name: 'Quarter', exact: true }).click();
-    await trends.getByRole('button', { name: '2Y' }).click();
-    await page.getByRole('button', { name: 'Year', exact: true }).click();
-    await trends.getByRole('button', { name: '5Y' }).click();
-    await expect(trends.getByRole('button', { name: '5Y' })).toHaveAttribute(
-        'aria-pressed',
-        'true'
-    );
-    await trends.getByRole('button', { name: 'Table' }).click();
-    const first = trends.getByRole('row').nth(1);
-    await first.getByRole('button').last().press('Enter');
-    await expect(first).toHaveAttribute('aria-current', 'true');
+    const token = await getToken(request);
+    const ownerId = await seedPerson(request, token, 'Paging owner');
+    try {
+        const id = await seedAsset(request, token, { ownerId, name: 'Paging fund' });
+        await seedSnapshot(request, token, id, { date: '2024-12-31', value: 100 });
+        await seedSnapshot(request, token, id, { date: '2025-01-31', value: 105 });
+        await page.setViewportSize({ width: 320, height: 780 });
+        await page.goto('/insights');
+        const trends = page.getByRole('region', { name: 'Trends' });
+        const period = page.getByLabel('Period', { exact: true });
+        const selected = await period.inputValue();
+        await expect(trends.getByRole('button', { name: '1Y' })).toHaveAttribute(
+            'aria-pressed',
+            'true'
+        );
+        const visible = trends.getByRole('status', { name: 'Visible periods' });
+        const before = await visible.innerText();
+        await trends.getByRole('button', { name: 'Earlier periods' }).press('Enter');
+        await expect(visible).not.toHaveText(before);
+        await expect(period).toHaveValue(selected);
+        await trends.getByRole('button', { name: 'Later periods' }).click();
+        await expect(visible).toHaveText(before);
+        await page.getByRole('button', { name: 'Quarter', exact: true }).click();
+        await trends.getByRole('button', { name: '2Y' }).click();
+        await page.getByRole('button', { name: 'Year', exact: true }).click();
+        await trends.getByRole('button', { name: '5Y' }).click();
+        await expect(trends.getByRole('button', { name: '5Y' })).toHaveAttribute(
+            'aria-pressed',
+            'true'
+        );
+        await trends.getByRole('button', { name: 'Table' }).click();
+        const first = trends.getByRole('row').nth(1);
+        await first.getByRole('button').last().press('Enter');
+        await expect(first).toHaveAttribute('aria-current', 'true');
+    } finally {
+        await deletePerson(request, token, ownerId);
+    }
 });
 test('Portfolio Heatmap keeps missing months separate from zero and small changes', async ({
     authedPage: page,

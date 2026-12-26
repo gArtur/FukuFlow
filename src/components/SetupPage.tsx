@@ -72,12 +72,17 @@ export default function SetupPage() {
                 <div className="auth-logo">
                     <img src="/logo.svg" alt="FukuFlow" />
                 </div>
-                <h1 className="auth-title">Welcome to FukuFlow</h1>
-                <p className="auth-subtitle">Create a password to secure your data</p>
+                <h1 className="auth-title">Secure your portfolio</h1>
+                <p className="auth-subtitle">Create a password to protect your FukuFlow data.</p>
 
                 <form onSubmit={handleSubmit} className="auth-form" data-testid="setup-form">
+                    <label className="auth-field-label" htmlFor="setup-password">
+                        Password
+                    </label>
                     <div className="auth-input-group">
                         <input
+                            id="setup-password"
+                            autoComplete="new-password"
                             type={showPassword ? 'text' : 'password'}
                             value={password}
                             onChange={e => setPassword(e.target.value)}
@@ -98,8 +103,13 @@ export default function SetupPage() {
                         </button>
                     </div>
 
+                    <label className="auth-field-label" htmlFor="setup-confirm-password">
+                        Confirm password
+                    </label>
                     <div className="auth-input-group">
                         <input
+                            id="setup-confirm-password"
+                            autoComplete="new-password"
                             type={showPassword ? 'text' : 'password'}
                             value={confirmPassword}
                             onChange={e => setConfirmPassword(e.target.value)}
@@ -139,10 +149,7 @@ export default function SetupPage() {
                     </button>
                 </form>
 
-                <p className="auth-note">
-                    This password will be required each time you access FukuFlow. Make sure to
-                    remember it!
-                </p>
+                <p className="auth-note">Use this password whenever you sign in to FukuFlow.</p>
             </div>
         </div>
     );

@@ -1,11 +1,19 @@
 import { useState, useEffect } from 'react';
-import { BrowserRouter, Routes, Route, useNavigate, useParams, Navigate } from 'react-router-dom';
+import {
+    BrowserRouter,
+    Routes,
+    Route,
+    useNavigate,
+    useParams,
+    useLocation,
+    Navigate,
+} from 'react-router-dom';
 import { Toaster, toast } from 'react-hot-toast';
 import './index.css';
 import { usePortfolio } from './hooks/usePortfolio';
 import { usePersons } from './hooks/usePersons';
 import type { Asset, Person, ValueEntry, TimeRange } from './types';
-import { PrivacyProvider } from './contexts/PrivacyContext';
+import { PrivacyProvider, usePrivacy } from './contexts/PrivacyContext';
 import { SettingsProvider, useSettings } from './contexts/SettingsContext';
 import { PortfolioPerformanceProvider } from './contexts/PortfolioPerformanceContext';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
@@ -32,13 +40,17 @@ import LoginPage from './components/LoginPage';
 import SetupPage from './components/SetupPage';
 import OnboardingWizard from './components/OnboardingWizard';
 import GetStartedHero from './components/GetStartedHero';
+import InitialPortfolioOverview from './components/InitialPortfolioOverview';
+import RestoreDataModal from './components/RestoreDataModal';
 import ScrollToTop from './components/ScrollToTop';
+import { hasKnownAssetValue, hasValuationHistory } from './utils/assetGain';
 import { generateAssetUrl, resolveAssetFromSlug } from './utils/navigation';
 
 /**
  * Shared logic and state for the application
  */
 function AppContent() {
+    const { isHidden } = usePrivacy();
     const {
         defaultFilter,
         defaultDateRange,
@@ -69,6 +81,7 @@ function AppContent() {
     } = usePersons();
 
     const navigate = useNavigate();
+    const { pathname } = useLocation();
 
     // Modal states
     const [showAddModal, setShowAddModal] = useState(false);
@@ -81,9 +94,7 @@ function AppContent() {
         null
     );
     const [showOnboarding, setShowOnboarding] = useState(false);
-    const [welcomeDismissed, setWelcomeDismissed] = useState(
-        () => localStorage.getItem('welcomeDismissed') === 'true'
-    );
+    const [showRestore, setShowRestore] = useState(false);
 
     // Time range state lifted from TotalWorthChart for sharing with Asset Cards
     const [timeRange, setTimeRange] = useState<TimeRange>(defaultDateRange || '1Y');
@@ -214,7 +225,7 @@ function AppContent() {
     // or resume it if the user closed the browser mid-onboarding - unless they
     // already dismissed or completed it.
     useEffect(() => {
-        if (isInitialLoad) return;
+        if (isInitialLoad || isHidden || pathname !== '/') return;
         if (localStorage.getItem('onboardingDismissed') === 'true') return;
         const hasProgress = localStorage.getItem('onboardingProgress') !== null;
         if (hasProgress || (persons.length === 0 && allAssets.length === 0)) {
@@ -223,11 +234,10 @@ function AppContent() {
             // eslint-disable-next-line react-hooks/set-state-in-effect
             setShowOnboarding(true);
         }
-    }, [isInitialLoad, persons.length, allAssets.length]);
+    }, [isInitialLoad, isHidden, pathname, persons.length, allAssets.length]);
 
     const handleCloseOnboarding = () => {
         localStorage.setItem('onboardingDismissed', 'true');
-        localStorage.removeItem('onboardingProgress');
         setShowOnboarding(false);
     };
 
@@ -235,27 +245,68 @@ function AppContent() {
         localStorage.setItem('onboardingDismissed', 'true');
         localStorage.removeItem('onboardingProgress');
         await refreshAssets();
+        setShowOnboarding(false);
+        setSelectedOwner('all');
+        navigate('/');
     };
 
-    const handleDismissWelcome = () => {
-        localStorage.setItem('welcomeDismissed', 'true');
-        setWelcomeDismissed(true);
+    const hasAssets = allAssets.length > 0;
+    const hasValuations = allAssets.some(asset => asset.valueHistory.length > 0);
+    const hasHistory = allAssets.some(hasValuationHistory);
+    const hasKnownValue = allAssets.some(hasKnownAssetValue);
+    const filteredHasKnownValue = filteredAssets.some(hasKnownAssetValue);
+    const filteredHasValuations = filteredAssets.some(asset => asset.valueHistory.length > 0);
+    const filteredHasHistory = filteredAssets.some(hasValuationHistory);
+    const hasDraft = localStorage.getItem('onboardingProgress') !== null;
+    const draftAsset = (() => {
+        try {
+            return JSON.parse(localStorage.getItem('onboardingProgress') || '{}').createdAsset?.id;
+        } catch {
+            return undefined;
+        }
+    })();
+    const openOnboarding = () => {
+        if (isHidden) return;
+        localStorage.removeItem('onboardingDismissed');
+        setShowOnboarding(true);
     };
-
-    // Show the prominent welcome takeover while the portfolio is empty and the
-    // user hasn't dismissed it. It disappears on its own once an asset exists.
-    const showWelcome = allAssets.length === 0 && !welcomeDismissed;
-
+    const startPortfolio = () => {
+        if (isHidden) return;
+        if (!hasAssets || allAssets.some(asset => asset.id === draftAsset)) openOnboarding();
+        else if (pathname === '/' && filteredAssets.length === 0) setShowAddModal(true);
+        else if (pathname === '/' && filteredAssets.length === 1)
+            handleAddSnapshot(filteredAssets[0]);
+        else handleGlobalAddSnapshot();
+    };
     const headerProps = {
-        onAddSnapshot: handleGlobalAddSnapshot,
+        onAddSnapshot: !hasAssets || !hasValuations ? startPortfolio : handleGlobalAddSnapshot,
+        actionLabel: !hasAssets
+            ? 'Add Asset'
+            : !hasValuations
+              ? 'Add First Valuation'
+              : 'Add Snapshot',
+        compactSnapshot: true,
     };
+    const emptyPortfolio = (insights = false) => (
+        <GetStartedHero
+            onGetStarted={hasValuations ? handleGlobalAddSnapshot : startPortfolio}
+            isPrivate={isHidden}
+            onRestore={() => setShowRestore(true)}
+            hasOwner={persons.length > 0}
+            hasAssets={hasAssets}
+            hasValuations={hasValuations}
+            hasDraft={hasDraft && !hasAssets}
+            insights={insights}
+            onAddAsset={() => setShowAddModal(true)}
+        />
+    );
 
     // Show the skeleton dashboard (within the real app shell) instead of a full-screen spinner.
     // This gives users instant visual feedback about the page structure while data loads.
     if (isInitialLoad) {
         return (
             <div className="app">
-                <Header onAddSnapshot={handleGlobalAddSnapshot} />
+                <Header {...headerProps} />
                 <SkeletonDashboard cardCount={8} />
             </div>
         );
@@ -268,29 +319,21 @@ function AppContent() {
                     path="/"
                     element={
                         <div className="app">
-                            <Header
-                                onAddSnapshot={handleGlobalAddSnapshot}
-                                compactSnapshot={!showWelcome}
-                            />
+                            <Header {...headerProps} />
 
                             <main className="main-content">
                                 {hasLocalData && (
                                     <MigrationTool onComplete={() => window.location.reload()} />
                                 )}
 
-                                {showWelcome ? (
-                                    <GetStartedHero
-                                        onGetStarted={() => setShowOnboarding(true)}
-                                        onDismiss={handleDismissWelcome}
-                                    />
-                                ) : (
-                                    <>
-                                        <div className={dateStyles.filterRow}>
-                                            <FamilyFilter
-                                                persons={persons}
-                                                selected={selectedOwner}
-                                                onSelect={setSelectedOwner}
-                                            />
+                                {(persons.length > 0 || hasValuations) && (
+                                    <div className={dateStyles.filterRow}>
+                                        <FamilyFilter
+                                            persons={persons}
+                                            selected={selectedOwner}
+                                            onSelect={setSelectedOwner}
+                                        />
+                                        {filteredHasHistory && (
                                             <PortfolioDateRange
                                                 assets={filteredAssets}
                                                 {...{
@@ -302,19 +345,64 @@ function AppContent() {
                                                     setCustomEndDate,
                                                 }}
                                             />
-                                        </div>
+                                        )}
+                                    </div>
+                                )}
 
+                                {!hasKnownValue ? (
+                                    <>
+                                        {(!hasAssets || filteredAssets.length > 0) &&
+                                            emptyPortfolio()}
+                                        {hasAssets && (
+                                            <PortfolioPerformanceProvider
+                                                assets={filteredAssets}
+                                                window={{ timeRange: 'MAX' }}
+                                            >
+                                                <MyMovers
+                                                    assets={filteredAssets}
+                                                    persons={persons}
+                                                    onCardClick={handleCardClick}
+                                                    onAddSnapshot={handleAddSnapshot}
+                                                    onAddAsset={() => setShowAddModal(true)}
+                                                />
+                                            </PortfolioPerformanceProvider>
+                                        )}
+                                    </>
+                                ) : (
+                                    <>
                                         <PortfolioPerformanceProvider
                                             assets={filteredAssets}
-                                            window={{
-                                                assetsFollowGeneral,
-                                                timeRange,
-                                                customStartDate,
-                                                customEndDate,
-                                            }}
+                                            window={
+                                                filteredHasHistory
+                                                    ? {
+                                                          assetsFollowGeneral,
+                                                          timeRange,
+                                                          customStartDate,
+                                                          customEndDate,
+                                                      }
+                                                    : { timeRange: 'MAX' }
+                                            }
                                         >
                                             <div className="charts-row">
-                                                <TotalWorthChart />
+                                                {filteredHasHistory ? (
+                                                    <TotalWorthChart />
+                                                ) : (
+                                                    <InitialPortfolioOverview
+                                                        stats={stats}
+                                                        hasValuations={filteredHasValuations}
+                                                        hasKnownValue={filteredHasKnownValue}
+                                                        hasAssets={filteredAssets.length > 0}
+                                                        onAddSnapshot={() => {
+                                                            if (filteredAssets.length === 0)
+                                                                setShowAddModal(true);
+                                                            else if (filteredAssets.length === 1)
+                                                                handleAddSnapshot(
+                                                                    filteredAssets[0]
+                                                                );
+                                                            else handleGlobalAddSnapshot();
+                                                        }}
+                                                    />
+                                                )}
                                                 <AllocationChart
                                                     stats={stats}
                                                     assets={filteredAssets}
@@ -328,7 +416,6 @@ function AppContent() {
                                                 onCardClick={handleCardClick}
                                                 onAddSnapshot={handleAddSnapshot}
                                                 onAddAsset={() => setShowAddModal(true)}
-                                                onStartOnboarding={() => setShowOnboarding(true)}
                                             />
                                         </PortfolioPerformanceProvider>
                                     </>
@@ -336,23 +423,14 @@ function AppContent() {
                             </main>
 
                             <AddAssetModal
+                                key={selectedOwner}
+                                defaultOwnerId={selectedOwner}
                                 isOpen={showAddModal}
                                 onClose={handleCloseAddModal}
                                 onSubmit={addAsset}
                                 editAsset={editAsset}
                                 onUpdate={updateAsset}
                                 persons={persons}
-                            />
-
-                            <OnboardingWizard
-                                isOpen={showOnboarding}
-                                onClose={handleCloseOnboarding}
-                                onComplete={handleCompleteOnboarding}
-                                persons={persons}
-                                addPerson={addPerson}
-                                addAsset={addAsset}
-                                updateAsset={updateAsset}
-                                deletePerson={deletePerson}
                             />
                         </div>
                     }
@@ -401,12 +479,16 @@ function AppContent() {
                         <div className="app">
                             <Header {...headerProps} />
                             <main className="main-content">
-                                <Insights
-                                    assets={allAssets}
-                                    persons={persons}
-                                    owner={selectedOwner}
-                                    onOwner={setSelectedOwner}
-                                />
+                                {!hasHistory ? (
+                                    emptyPortfolio(true)
+                                ) : (
+                                    <Insights
+                                        assets={allAssets}
+                                        persons={persons}
+                                        owner={selectedOwner}
+                                        onOwner={setSelectedOwner}
+                                    />
+                                )}
                             </main>
                         </div>
                     }
@@ -417,12 +499,16 @@ function AppContent() {
                         <div className="app">
                             <Header {...headerProps} />
                             <main className="main-content">
-                                <PortfolioHeatmap
-                                    owner={selectedOwner}
-                                    onOwner={setSelectedOwner}
-                                    assets={allAssets}
-                                    persons={persons}
-                                />
+                                {!hasHistory ? (
+                                    emptyPortfolio(true)
+                                ) : (
+                                    <PortfolioHeatmap
+                                        owner={selectedOwner}
+                                        onOwner={setSelectedOwner}
+                                        assets={allAssets}
+                                        persons={persons}
+                                    />
+                                )}
                             </main>
                         </div>
                     }
@@ -451,6 +537,20 @@ function AppContent() {
                 <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
 
+            {showOnboarding && (
+                <OnboardingWizard
+                    initialOwnerId={selectedOwner}
+                    isOpen
+                    onClose={handleCloseOnboarding}
+                    onComplete={handleCompleteOnboarding}
+                    persons={persons}
+                    assets={allAssets}
+                    addPerson={addPerson}
+                    addAsset={addAsset}
+                    updateAsset={updateAsset}
+                />
+            )}
+            <RestoreDataModal isOpen={showRestore} onClose={() => setShowRestore(false)} />
             <AddSnapshotModal
                 isOpen={showSnapshotModal}
                 onClose={() => setShowSnapshotModal(false)}
@@ -527,7 +627,12 @@ function AssetDetailView({
 
     return (
         <div className="app">
-            <Header {...headerProps} compactSnapshot onAddSnapshot={() => onAddSnapshot(asset)} />
+            <Header
+                {...headerProps}
+                actionLabel={asset.valueHistory.length ? 'Add Snapshot' : 'Add First Valuation'}
+                compactSnapshot
+                onAddSnapshot={() => onAddSnapshot(asset)}
+            />
             <main className="main-content">
                 <AssetDetail
                     asset={asset}

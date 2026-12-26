@@ -1,5 +1,6 @@
 import Icon from './Icon';
 import styles from './MyMovers.module.css';
+import { hasKnownAssetValue, hasValuationHistory } from '../utils/assetGain';
 import { lossColor } from './chartTooltip';
 import { cx } from '../utils/cx';
 import { useState } from 'react';
@@ -51,6 +52,8 @@ export default function AssetCard({ asset, persons, onCardClick, onAddSnapshot }
         history: historyToUse,
     } = getAssetGain(asset);
     const gainPercent = gainPercentValue?.toFixed(1);
+    const hasValuation = hasKnownAssetValue(asset);
+    const hasHistory = hasValuationHistory(asset);
 
     const owner = persons.find(p => p.id === asset.ownerId);
     const ownerName = owner?.name || 'Unknown';
@@ -158,15 +161,17 @@ export default function AssetCard({ asset, persons, onCardClick, onAddSnapshot }
                             }
                             title={isHidden ? 'Disabled in Private Mode' : 'Copy value'}
                             onClick={copyValue}
-                            disabled={isHidden}
+                            disabled={isHidden || !hasValuation}
                         >
-                            {formatAmount(asset.currentValue)}
+                            {hasValuation ? formatAmount(asset.currentValue) : '—'}
                         </button>
                         <span role="status" className={styles.copyStatus}>
                             {!isHidden && copyStatus}
                         </span>
                     </div>
-                    {gain === null ? (
+                    {!hasValuation ? (
+                        <div className={cx('mover-gain', styles.gain)}>No valuation yet</div>
+                    ) : gain === null ? (
                         <div className={cx('mover-gain', styles.gain)}>—</div>
                     ) : (
                         <div
@@ -186,7 +191,7 @@ export default function AssetCard({ asset, persons, onCardClick, onAddSnapshot }
                     )}
                 </div>
                 <div className={cx('mover-sparkline', styles.sparkline)}>
-                    <Line data={sparklineData} options={sparklineOptions} />
+                    {hasHistory && <Line data={sparklineData} options={sparklineOptions} />}
                 </div>
             </div>
         </div>

@@ -8,9 +8,14 @@ import { useNavigate, useMatch } from 'react-router-dom';
 export interface HeaderProps {
     onAddSnapshot: () => void;
     compactSnapshot?: boolean;
+    actionLabel?: string;
 }
 
-export default function Header({ onAddSnapshot, compactSnapshot }: HeaderProps) {
+export default function Header({
+    onAddSnapshot,
+    compactSnapshot,
+    actionLabel = 'Add Snapshot',
+}: HeaderProps) {
     const { isHidden, togglePrivacy } = usePrivacy();
     const navigate = useNavigate();
     const insights = useMatch('/insights');
@@ -112,15 +117,23 @@ export default function Header({ onAddSnapshot, compactSnapshot }: HeaderProps) 
                     </button>
                     <button
                         className={cx(styles.snapshot, compactSnapshot && styles.compactSnapshot)}
-                        aria-label="Add Snapshot"
+                        aria-label={actionLabel}
                         onClick={onAddSnapshot}
                         disabled={isHidden}
-                        title={isHidden ? 'Disabled in Private Mode' : 'Add Snapshot'}
+                        title={isHidden ? 'Disabled in Private Mode' : actionLabel}
                         data-testid="add-snapshot-btn"
                     >
                         <Icon name="plus" size={16} />
                         <span>
-                            <span className={styles.verb}>Add </span>Snapshot
+                            <span className={styles.verb}>Add </span>
+                            {actionLabel === 'Add First Valuation' ? (
+                                <>
+                                    {' '}
+                                    <span className={styles.verb}>First </span>Valuation
+                                </>
+                            ) : (
+                                actionLabel.replace(/^Add /, '')
+                            )}
                         </span>
                     </button>
                 </div>
