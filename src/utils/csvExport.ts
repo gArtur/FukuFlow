@@ -19,7 +19,15 @@ export function exportSnapshotsToCsv(
     assetName: string,
     ownerName: string = 'Unknown'
 ): void {
-    const headers = ['Date', 'Value', 'Investment Change', 'Notes'];
+    const headers = [
+        'Date',
+        'Value',
+        'Investment Change',
+        'Notes',
+        'Flow Kind',
+        'Opening Capital',
+        'Transfer ID',
+    ];
 
     // Sort chronologically for export (oldest first)
     const sortedSnapshots = [...snapshots].reverse();
@@ -29,6 +37,9 @@ export function exportSnapshotsToCsv(
         snapshot.value.toString(),
         (snapshot.investmentChange || 0).toString(),
         `"${(snapshot.notes || '').replace(/"/g, '""')}"`,
+        snapshot.flowKind ?? '',
+        snapshot.openingCapital?.toString() ?? '',
+        snapshot.transferId ?? '',
     ]);
 
     const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');

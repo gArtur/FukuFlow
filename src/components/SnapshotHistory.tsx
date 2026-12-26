@@ -157,8 +157,16 @@ export default function SnapshotHistory({
                 isOpen={snapshotToDelete !== null}
                 onClose={() => setSnapshotToDelete(null)}
                 onConfirm={handleConfirmDelete}
-                title="Delete Snapshot?"
-                message="Are you sure you want to delete this snapshot? This action cannot be undone."
+                title={
+                    enhancedHistory.find(entry => entry.id === snapshotToDelete)?.transferId
+                        ? 'Delete transfer?'
+                        : 'Delete Snapshot?'
+                }
+                message={
+                    enhancedHistory.find(entry => entry.id === snapshotToDelete)?.transferId
+                        ? 'Delete both linked snapshots and recalculate both assets?'
+                        : 'Are you sure you want to delete this snapshot? This action cannot be undone.'
+                }
                 confirmLabel="Delete"
                 isDangerous={true}
             />

@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import type { ValueEntry } from '../types';
+import { capitalChangeForSnapshot } from '../utils/scopeFlows';
 
 /**
  * Enhanced snapshot with calculated metrics
@@ -29,7 +30,8 @@ export function useSnapshotHistory(valueHistory: ValueEntry[] | undefined): Enha
         }
 
         const sortedHistory = [...valueHistory].sort(
-            (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
+            (a, b) =>
+                new Date(a.date).getTime() - new Date(b.date).getTime() || (a.id ?? 0) - (b.id ?? 0)
         );
 
         let runningInvested = 0;
@@ -40,7 +42,7 @@ export function useSnapshotHistory(valueHistory: ValueEntry[] | undefined): Enha
         // OPTIMIZED: Use forEach with index instead of indexOf (O(1) vs O(n) per iteration)
         sortedHistory.forEach((entry, idx) => {
             const year = new Date(entry.date).getFullYear();
-            const investChange = entry.investmentChange || 0;
+            const investChange = capitalChangeForSnapshot(entry);
             tempInvested += investChange;
             if (!yearStartData.has(year)) {
                 // First entry of the year - use previous value as starting point
@@ -54,7 +56,7 @@ export function useSnapshotHistory(valueHistory: ValueEntry[] | undefined): Enha
 
         const enhanced = sortedHistory.map((entry, index) => {
             const prevEntry = index > 0 ? sortedHistory[index - 1] : null;
-            const investChange = entry.investmentChange || 0;
+            const investChange = capitalChangeForSnapshot(entry);
 
             // Update running invested amount
             runningInvested += investChange;

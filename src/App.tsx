@@ -12,7 +12,7 @@ import { Toaster, toast } from 'react-hot-toast';
 import './index.css';
 import { usePortfolio } from './hooks/usePortfolio';
 import { usePersons } from './hooks/usePersons';
-import type { Asset, Person, ValueEntry, TimeRange } from './types';
+import type { Asset, Person, ValueEntry, TimeRange, SnapshotInput } from './types';
 import { PrivacyProvider, usePrivacy } from './contexts/PrivacyContext';
 import { SettingsProvider, useSettings } from './contexts/SettingsContext';
 import { PortfolioPerformanceProvider } from './contexts/PortfolioPerformanceContext';
@@ -28,6 +28,8 @@ import MyMovers from './components/MyMovers';
 import AddAssetModal from './components/AddAssetModal';
 import AddSnapshotModal from './components/AddSnapshotModal';
 import EditSnapshotModal from './components/EditSnapshotModal';
+import TransferModal from './components/TransferModal';
+import { newTransferId } from './utils/scopeFlows';
 import ImportCSVModal from './components/ImportCSVModal';
 import AssetDetail from './components/AssetDetail';
 import Settings from './components/Settings';
@@ -88,6 +90,11 @@ function AppContent() {
     const [showSnapshotModal, setShowSnapshotModal] = useState(false);
     const [showEditSnapshotModal, setShowEditSnapshotModal] = useState(false);
     const [showImportModal, setShowImportModal] = useState(false);
+    const [transfer, setTransfer] = useState<{
+        id: string;
+        sourceAssetId?: string;
+        editing?: boolean;
+    } | null>(null);
     const [editAsset, setEditAsset] = useState<Asset | null>(null);
     const [snapshotAsset, setSnapshotAsset] = useState<Asset | null>(null);
     const [editingSnapshot, setEditingSnapshot] = useState<(ValueEntry & { id: number }) | null>(
@@ -139,10 +146,7 @@ function AppContent() {
         setShowSnapshotModal(true);
     };
 
-    const handleSubmitSnapshot = async (
-        assetId: string,
-        snapshot: { value: number; date: string; investmentChange: number; notes: string }
-    ) => {
+    const handleSubmitSnapshot = async (assetId: string, snapshot: SnapshotInput) => {
         try {
             await ApiClient.addSnapshot(assetId, snapshot);
             await refreshAssets();
@@ -151,18 +155,20 @@ function AppContent() {
         } catch (error) {
             console.error('Failed to add snapshot:', error);
             toast.error('Failed to add snapshot');
+            throw error;
         }
     };
 
     const handleEditSnapshot = (snapshot: ValueEntry & { id: number }) => {
+        if (snapshot.transferId) {
+            setTransfer({ id: snapshot.transferId, editing: true });
+            return;
+        }
         setEditingSnapshot(snapshot);
         setShowEditSnapshotModal(true);
     };
 
-    const handleUpdateSnapshot = async (
-        id: number,
-        data: { date: string; value: number; investmentChange: number; notes: string }
-    ) => {
+    const handleUpdateSnapshot = async (id: number, data: SnapshotInput) => {
         try {
             await ApiClient.updateSnapshot(id, data);
             await refreshAssets();
@@ -171,12 +177,17 @@ function AppContent() {
         } catch (error) {
             console.error('Failed to update snapshot:', error);
             toast.error('Failed to update snapshot');
+            throw error;
         }
     };
 
     const handleDeleteSnapshot = async (id: number) => {
         try {
-            await ApiClient.deleteSnapshot(id);
+            const snapshot = allAssets
+                .flatMap(asset => asset.valueHistory)
+                .find(entry => entry.id === id);
+            if (snapshot?.transferId) await ApiClient.deleteTransfer(snapshot.transferId);
+            else await ApiClient.deleteSnapshot(id);
             await refreshAssets();
             setShowEditSnapshotModal(false);
             toast.success('Snapshot deleted');
@@ -188,7 +199,7 @@ function AppContent() {
 
     const handleImportSnapshots = async (
         assetId: string,
-        snapshots: { date: string; value: number; investmentChange: number; notes: string }[]
+        snapshots: SnapshotInput[]
     ): Promise<{ success: number; failed: number; errors: string[] }> => {
         // All-or-nothing bulk import: a single request, then one refresh.
         try {
@@ -559,7 +570,30 @@ function AppContent() {
                 assets={allAssets}
                 persons={persons}
                 onSubmit={handleSubmitSnapshot}
+                onTransfer={sourceAssetId => {
+                    setShowSnapshotModal(false);
+                    setTransfer({ id: newTransferId(), sourceAssetId });
+                }}
             />
+            {transfer && !isHidden && (
+                <TransferModal
+                    key={transfer.id}
+                    {...transfer}
+                    assets={allAssets}
+                    persons={persons}
+                    onClose={() => setTransfer(null)}
+                    onSave={async (id, data) => {
+                        await ApiClient.saveTransfer(id, data);
+                        await refreshAssets();
+                        toast.success('Transfer saved');
+                    }}
+                    onDelete={async id => {
+                        await ApiClient.deleteTransfer(id);
+                        await refreshAssets();
+                        toast.success('Transfer deleted');
+                    }}
+                />
+            )}
         </>
     );
 }
@@ -575,15 +609,12 @@ interface AssetDetailViewProps {
     showEditSnapshotModal: boolean;
     setShowEditSnapshotModal: (show: boolean) => void;
     editingSnapshot: (ValueEntry & { id: number }) | null;
-    handleUpdateSnapshot: (
-        id: number,
-        data: { value: number; date: string; investmentChange: number; notes: string }
-    ) => void;
+    handleUpdateSnapshot: (id: number, data: SnapshotInput) => void | Promise<void>;
     handleDeleteSnapshot: (id: number) => void;
     showImportModal: boolean;
     onImport: (
         assetId: string,
-        snapshots: { date: string; value: number; investmentChange: number; notes: string }[]
+        snapshots: SnapshotInput[]
     ) => Promise<{ success: number; failed: number; errors: string[] }>;
     showAddModal: boolean;
     onCloseAddModal: () => void;
@@ -650,6 +681,14 @@ function AssetDetailView({
                 isOpen={showEditSnapshotModal}
                 onClose={() => setShowEditSnapshotModal(false)}
                 snapshot={editingSnapshot}
+                isFirst={
+                    asset.valueHistory.length > 0 &&
+                    [...asset.valueHistory].sort(
+                        (a, b) =>
+                            a.date.slice(0, 10).localeCompare(b.date.slice(0, 10)) ||
+                            (a.id ?? 0) - (b.id ?? 0)
+                    )[0].id === editingSnapshot?.id
+                }
                 onSubmit={handleUpdateSnapshot}
                 onDelete={handleDeleteSnapshot}
             />

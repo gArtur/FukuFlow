@@ -46,4 +46,26 @@ describe('parseSnapshotCsv', () => {
         expect(parseSnapshotCsv('')).toEqual([]);
         expect(parseSnapshotCsv('Date,Value,Invested,Notes')).toEqual([]);
     });
+    it('preserves explicit opening metadata, linked transfer and zero-value snapshots', () => {
+        const csv = [
+            'Date,Value,Investment Change,Notes,Flow Kind,Opening Capital,Transfer ID',
+            '2024-01-01,150,0,"Existing, ""held""",opening,100,',
+            '2024-02-01,0,-150,"Moved",transfer,,c4ea54c3-5656-49e9-a1bc-7057dfd1c9a0',
+        ].join('\n');
+        expect(parseSnapshotCsv(csv)).toMatchObject([
+            {
+                value: 150,
+                investmentChange: 0,
+                notes: 'Existing, "held"',
+                flowKind: 'opening',
+                openingCapital: 100,
+            },
+            {
+                value: 0,
+                investmentChange: -150,
+                flowKind: 'transfer',
+                transferId: 'c4ea54c3-5656-49e9-a1bc-7057dfd1c9a0',
+            },
+        ]);
+    });
 });

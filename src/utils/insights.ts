@@ -2,6 +2,7 @@ import type { Asset, ValueEntry, ValuationFrequency } from '../types';
 import { formatFullMonthYear, reportDate, previousDay } from './dateUtils';
 import { lacksOpeningBasis, toPeriodReturnSeries } from './performance';
 import { shiftPeriod, type Unit } from './dateRange';
+import { capitalChangeForSnapshot } from './scopeFlows';
 
 export { units, monthsPerUnit, shiftPeriod, currentPeriod, type Unit } from './dateRange';
 
@@ -131,7 +132,7 @@ export function buildReport(
             const date = snapshot.date.slice(0, 10);
             if (date > through) continue;
             if (!first || isLatest(first, snapshot)) first = snapshot;
-            if (date >= start) flow += snapshot.investmentChange ?? 0;
+            if (date >= start) flow += capitalChangeForSnapshot(snapshot);
             else if (isLatest(snapshot, openingSnapshot)) openingSnapshot = snapshot;
             if (isLatest(snapshot, closingSnapshot)) closingSnapshot = snapshot;
         }

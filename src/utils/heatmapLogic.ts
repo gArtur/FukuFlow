@@ -1,6 +1,7 @@
 import type { Asset } from '../types';
 import { generateMonthRange } from './dateUtils';
 import { subPeriodReturn } from './subPeriodReturn';
+import { capitalChangeForSnapshot } from './scopeFlows';
 
 export interface HeatmapCell {
     month: string;
@@ -41,7 +42,7 @@ export const getAssetTimeline = (asset: Asset, endMonth?: string): Map<string, T
         const current = monthlyData.get(month) || { value: 0, flow: 0 };
         monthlyData.set(month, {
             value: entry.value,
-            flow: current.flow + (entry.investmentChange || 0),
+            flow: current.flow + capitalChangeForSnapshot(entry),
         });
     });
 

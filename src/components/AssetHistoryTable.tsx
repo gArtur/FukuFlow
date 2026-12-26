@@ -97,6 +97,20 @@ export default function AssetHistoryTable({
                                     <div style={{ fontWeight: 500 }}>
                                         {chartDate.format(new Date(entry.date))}
                                     </div>
+                                    {entry.flowKind === 'opening' && (
+                                        <small>
+                                            {entry.openingCapital == null
+                                                ? 'Opening balance · capital unknown'
+                                                : 'Opening balance'}
+                                        </small>
+                                    )}
+                                    {entry.flowKind === 'transfer' && (
+                                        <small>
+                                            {entry.transferComplete
+                                                ? 'Linked transfer'
+                                                : 'Incomplete transfer'}
+                                        </small>
+                                    )}
                                     {!isHidden && entry.notes && (
                                         <div
                                             style={{

@@ -4,6 +4,16 @@
  */
 const Joi = require('joi');
 const valuationFrequency = Joi.string().valid('monthly', 'quarterly', 'semiannual', 'annual');
+const snapshotMetadata = {
+    flowKind: Joi.string().valid('opening', 'external').allow(null),
+    openingCapital: Joi.number().allow(null),
+    requestId: Joi.string().uuid().allow(null),
+};
+const transferredMetadata = {
+    ...snapshotMetadata,
+    flowKind: Joi.string().valid('opening', 'external', 'transfer').allow(null),
+    transferId: Joi.string().uuid().allow(null),
+};
 
 // ============================================
 // SCHEMA DEFINITIONS
@@ -39,6 +49,7 @@ const schemas = {
         date: Joi.string().isoDate().optional(),
         investmentChange: Joi.number().default(0),
         notes: Joi.string().max(1000).allow('', null).default(''),
+        ...snapshotMetadata,
     }),
 
     snapshotUpdate: Joi.object({
@@ -46,6 +57,7 @@ const schemas = {
         value: Joi.number().required(),
         investmentChange: Joi.number().default(0),
         notes: Joi.string().max(1000).allow('', null).default(''),
+        ...snapshotMetadata,
     }),
 
     // Bulk snapshot import - all-or-nothing; any invalid row rejects the whole batch
@@ -57,10 +69,22 @@ const schemas = {
                     date: Joi.string().isoDate().required(),
                     investmentChange: Joi.number().default(0),
                     notes: Joi.string().max(1000).allow('', null).default(''),
+                    ...transferredMetadata,
                 })
             )
             .min(1)
             .required(),
+    }),
+
+    transfer: Joi.object({
+        sourceAssetId: Joi.string().uuid().required(),
+        destinationAssetId: Joi.string().uuid().invalid(Joi.ref('sourceAssetId')).required(),
+        sourceDate: Joi.string().isoDate().required(),
+        destinationDate: Joi.string().isoDate().required(),
+        sourceValue: Joi.number().required(),
+        destinationValue: Joi.number().required(),
+        amount: Joi.number().positive().required(),
+        notes: Joi.string().max(1000).allow('', null).default(''),
     }),
 
     // Person schemas
@@ -190,6 +214,7 @@ const schemas = {
                     value: Joi.number().required(),
                     investmentChange: Joi.number().allow(null).optional(),
                     notes: Joi.string().max(1000).allow(null, '').optional(),
+                    ...transferredMetadata,
                 })
             )
             .required(),

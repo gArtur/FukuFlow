@@ -2,21 +2,14 @@ import Icon from './Icon';
 import { useState } from 'react';
 import ConfirmationModal from './ConfirmationModal';
 import { parseValue, handleNumberInput } from '../utils';
+import type { SnapshotInput, ValueEntry } from '../types';
 
 interface EditSnapshotModalProps {
     isOpen: boolean;
     onClose: () => void;
-    snapshot: {
-        id: number;
-        date: string;
-        value: number;
-        investmentChange?: number;
-        notes?: string;
-    } | null;
-    onSubmit: (
-        id: number,
-        data: { date: string; value: number; investmentChange: number; notes: string }
-    ) => void;
+    snapshot: (ValueEntry & { id: number }) | null;
+    isFirst?: boolean;
+    onSubmit: (id: number, data: SnapshotInput) => void | Promise<void>;
     onDelete: (id: number) => void;
 }
 
@@ -24,6 +17,7 @@ export default function EditSnapshotModal({
     isOpen,
     onClose,
     snapshot,
+    isFirst,
     onSubmit,
     onDelete,
 }: EditSnapshotModalProps) {
@@ -31,6 +25,9 @@ export default function EditSnapshotModal({
     const [value, setValue] = useState('');
     const [investmentChange, setInvestmentChange] = useState('');
     const [notes, setNotes] = useState('');
+    const [flowKind, setFlowKind] = useState<'opening' | 'external' | 'legacy'>('legacy');
+    const [saving, setSaving] = useState(false);
+    const [error, setError] = useState('');
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
     // Track previous snapshot ID to update state when it changes
@@ -43,22 +40,47 @@ export default function EditSnapshotModal({
         setPrevSnapshotId(snapshot.id);
         setDate(snapshot.date.split('T')[0]);
         setValue(snapshot.value.toString());
-        setInvestmentChange((snapshot.investmentChange || 0).toString());
+        setInvestmentChange(
+            snapshot.flowKind === 'opening'
+                ? (snapshot.openingCapital?.toString() ?? '')
+                : (snapshot.investmentChange || 0).toString()
+        );
+        setFlowKind(
+            snapshot.flowKind === 'opening' || snapshot.flowKind === 'external'
+                ? snapshot.flowKind
+                : 'legacy'
+        );
         setNotes(snapshot.notes || '');
         setShowDeleteConfirm(false);
+        setError('');
     }
 
     if (!isOpen || !snapshot) return null;
+    const isOpening = flowKind === 'opening';
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        onSubmit(snapshot.id, {
-            date: new Date(date).toISOString(),
-            value: parseValue(value),
-            investmentChange: parseValue(investmentChange),
-            notes: notes.trim(),
-        });
-        onClose();
+        if (saving) return;
+        setSaving(true);
+        setError('');
+        try {
+            await onSubmit(snapshot.id, {
+                date: new Date(date).toISOString(),
+                value: parseValue(value),
+                investmentChange: isOpening ? 0 : parseValue(investmentChange),
+                flowKind: flowKind === 'legacy' ? null : flowKind,
+                openingCapital:
+                    isOpening && investmentChange.trim() ? parseValue(investmentChange) : null,
+                notes: notes.trim(),
+            });
+            onClose();
+        } catch (failure) {
+            setError(
+                failure instanceof Error ? failure.message : 'Failed to save Snapshot. Try again.'
+            );
+        } finally {
+            setSaving(false);
+        }
     };
 
     const handleDelete = () => {
@@ -102,8 +124,30 @@ export default function EditSnapshotModal({
                             />
                         </div>
 
+                        {(isFirst || isOpening) && (
+                            <div className="form-group">
+                                <label htmlFor="edit-snapshot-kind">First valuation type</label>
+                                <select
+                                    id="edit-snapshot-kind"
+                                    className="form-select"
+                                    value={flowKind}
+                                    onChange={event =>
+                                        setFlowKind(
+                                            event.target.value as 'opening' | 'external' | 'legacy'
+                                        )
+                                    }
+                                >
+                                    <option value="legacy">Legacy / unknown classification</option>
+                                    <option value="opening">Existing holding</option>
+                                    <option value="external">New funding on this date</option>
+                                </select>
+                            </div>
+                        )}
+
                         <div className="form-group">
-                            <label>Investment Change</label>
+                            <label>
+                                {isOpening ? 'Historical Invested Capital' : 'Investment Change'}
+                            </label>
                             <input
                                 type="text"
                                 inputMode="decimal"
@@ -124,7 +168,9 @@ export default function EditSnapshotModal({
                                 onFocus={e => e.target.select()}
                             />
                             <small className="form-hint">
-                                Positive = money added, Negative = money withdrawn
+                                {isOpening
+                                    ? 'Historical capital may be unknown if blank.'
+                                    : 'Positive = money added, Negative = money withdrawn'}
                             </small>
                         </div>
 
@@ -149,11 +195,13 @@ export default function EditSnapshotModal({
                             <button
                                 type="submit"
                                 className="btn-primary"
+                                disabled={saving}
                                 data-testid="edit-snapshot-submit"
                             >
-                                Save Changes
+                                {saving ? 'Saving…' : 'Save Changes'}
                             </button>
                         </div>
+                        {error && <p role="alert">{error}</p>}
                     </form>
                 </div>
             </div>

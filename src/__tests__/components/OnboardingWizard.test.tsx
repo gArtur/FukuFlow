@@ -111,7 +111,12 @@ describe('OnboardingWizard', () => {
         );
         expect(addSnapshotMock).toHaveBeenCalledWith(
             'a1',
-            expect.objectContaining({ value: 5000, investmentChange: 5000 })
+            expect.objectContaining({
+                value: 5000,
+                investmentChange: 0,
+                flowKind: 'opening',
+                openingCapital: null,
+            })
         );
         expect(onCloseSpy).toHaveBeenCalled();
     });
@@ -129,7 +134,36 @@ describe('OnboardingWizard', () => {
         await waitFor(() =>
             expect(addSnapshotMock).toHaveBeenCalledWith(
                 'a1',
-                expect.objectContaining({ value: 1200, investmentChange: 1000 })
+                expect.objectContaining({
+                    value: 1200,
+                    investmentChange: 0,
+                    flowKind: 'opening',
+                    openingCapital: 1000,
+                })
+            )
+        );
+    });
+    it('records actual new funding as a dated Investment Change', async () => {
+        render(<Harness />);
+        await gotoValue();
+        fireEvent.change(screen.getByLabelText('First valuation type'), {
+            target: { value: 'external' },
+        });
+        fireEvent.change(screen.getByTestId('onboarding-value-input'), {
+            target: { value: '1200' },
+        });
+        fireEvent.change(screen.getByTestId('onboarding-invested-input'), {
+            target: { value: '1000' },
+        });
+        fireEvent.click(screen.getByTestId('onboarding-value-submit'));
+        await waitFor(() =>
+            expect(addSnapshotMock).toHaveBeenCalledWith(
+                'a1',
+                expect.objectContaining({
+                    value: 1200,
+                    investmentChange: 1000,
+                    flowKind: 'external',
+                })
             )
         );
     });

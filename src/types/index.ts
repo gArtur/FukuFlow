@@ -13,6 +13,34 @@ export interface ValueEntry {
     value: number;
     investmentChange?: number; // Can be positive (adding money) or negative (withdrawing)
     notes?: string;
+    /** Missing classification denotes a legacy Snapshot, not known funding. */
+    flowKind?: 'opening' | 'external' | 'transfer' | null;
+    /** Cumulative historical capital at an opening valuation; null means unknown. */
+    openingCapital?: number | null;
+    transferId?: string | null;
+    transferComplete?: boolean;
+}
+
+export interface SnapshotInput {
+    date: string;
+    value: number;
+    investmentChange: number;
+    notes: string;
+    flowKind?: ValueEntry['flowKind'];
+    openingCapital?: number | null;
+    transferId?: string | null;
+    requestId?: string;
+}
+
+export interface TransferInput {
+    sourceAssetId: string;
+    destinationAssetId: string;
+    sourceDate: string;
+    destinationDate: string;
+    sourceValue: number;
+    destinationValue: number;
+    amount: number;
+    notes: string;
 }
 
 export type ValuationFrequency = 'monthly' | 'quarterly' | 'semiannual' | 'annual';

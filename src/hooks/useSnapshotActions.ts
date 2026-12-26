@@ -1,12 +1,7 @@
 import { useCallback } from 'react';
 import { ApiClient } from '../lib/apiClient';
 
-interface SnapshotData {
-    value: number;
-    date: string;
-    investmentChange: number;
-    notes: string;
-}
+import type { SnapshotInput as SnapshotData } from '../types';
 
 interface UseSnapshotActionsProps {
     refreshAssets: () => Promise<void>;

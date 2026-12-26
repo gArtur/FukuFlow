@@ -14,6 +14,7 @@ const personsRoutes = require('./routes/persons');
 const categoriesRoutes = require('./routes/categories');
 const assetsRoutes = require('./routes/assets');
 const snapshotsRoutes = require('./routes/snapshots');
+const transfersRoutes = require('./routes/transfers');
 const backupRoutes = require('./routes/backup');
 
 const isPkg = typeof process.pkg !== 'undefined';
@@ -90,6 +91,7 @@ function createApp(db) {
     app.use('/api/categories', categoriesRoutes);
     app.use('/api/assets', assetsRoutes);
     app.use('/api/snapshots', snapshotsRoutes);
+    app.use('/api/transfers', transfersRoutes);
     app.use('/api/backup', backupRoutes);
 
     if (isProduction) {

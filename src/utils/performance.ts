@@ -1,6 +1,7 @@
 import { previousDay } from './dateUtils';
 import type { Asset, ValueEntry } from '../types';
 import { monthlyReturns } from './subPeriodReturn';
+import { capitalChangeForSnapshot } from './scopeFlows';
 
 export interface PerformanceDatum {
     date: string;
@@ -54,7 +55,7 @@ export function calculatePerformance(
 
         let runningInvested = 0;
         const withRunningTotals = sortedHistory.map(entry => {
-            runningInvested += entry.investmentChange || 0;
+            runningInvested += capitalChangeForSnapshot(entry);
             return { ...entry, runningInvested };
         });
 

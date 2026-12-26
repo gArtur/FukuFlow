@@ -2,7 +2,7 @@ import Icon from './Icon';
 import { cx } from '../utils/cx';
 import styles from './AddSnapshotModal.module.css';
 import { useState, useEffect, useRef, useLayoutEffect } from 'react';
-import type { Asset, Person } from '../types';
+import type { Asset, Person, SnapshotInput } from '../types';
 import { parseValue, handleNumberInput, formatCurrency as formatCurrencyUtil } from '../utils';
 import { useSettings } from '../contexts/SettingsContext';
 import PersonBadge from './PersonBadge';
@@ -13,10 +13,8 @@ interface AddSnapshotModalProps {
     asset: Asset | null;
     assets?: Asset[]; // For global mode with investment selection
     persons?: Person[]; // For showing owner names
-    onSubmit: (
-        assetId: string,
-        snapshot: { value: number; date: string; investmentChange: number; notes: string }
-    ) => void;
+    onSubmit: (assetId: string, snapshot: SnapshotInput) => void | Promise<void>;
+    onTransfer?: (sourceAssetId?: string) => void;
 }
 
 // Use settings-aware currency formatting
@@ -32,6 +30,7 @@ export default function AddSnapshotModal({
     assets,
     persons,
     onSubmit,
+    onTransfer,
 }: AddSnapshotModalProps) {
     const formatCurrency = useFormatCurrency();
     const [selectedAssetId, setSelectedAssetId] = useState<string>(asset?.id || '');
@@ -61,6 +60,9 @@ export default function AddSnapshotModal({
 
     const [value, setValue] = useState('');
     const [investmentChange, setInvestmentChange] = useState('');
+    const [firstKind, setFirstKind] = useState<'opening' | 'external'>('opening');
+    const [saving, setSaving] = useState(false);
+    const [error, setError] = useState('');
     const [notes, setNotes] = useState('');
     const [date, setDate] = useState(() => new Date().toISOString().split('T')[0]);
 
@@ -83,6 +85,8 @@ export default function AddSnapshotModal({
             }
             setValue('');
             setInvestmentChange('');
+            setFirstKind('opening');
+            setError('');
             setNotes('');
             setDate(new Date().toISOString().split('T')[0]);
             setHighlighted(-1);
@@ -108,6 +112,8 @@ export default function AddSnapshotModal({
     if (activeAsset?.id !== prevActiveAssetId) {
         setPrevActiveAssetId(activeAsset?.id);
         setValue('');
+        setFirstKind('opening');
+        setInvestmentChange('');
     }
 
     if (!isOpen) return null;
@@ -145,7 +151,13 @@ export default function AddSnapshotModal({
     };
 
     const currentValueNum = parseValue(value);
-    const investmentChangeNum = parseValue(investmentChange);
+    const isFirst = activeAsset?.valueHistory.length === 0;
+    const isOpening = isFirst && firstKind === 'opening';
+    const investmentChangeNum =
+        isFirst && !isOpening && !investmentChange.trim()
+            ? currentValueNum
+            : parseValue(investmentChange);
+    const validFunding = !isFirst || isOpening || investmentChangeNum > 0;
 
     // Market Gain = (Current Value - Last Value) - Net Investment Change
     // e.g. Start 1000, Add 500, End 1600.
@@ -159,17 +171,32 @@ export default function AddSnapshotModal({
 
     const marketGainPercent = adjustedStartValue > 0 ? (marketGain / adjustedStartValue) * 100 : 0;
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!value || !activeAsset) return;
+        if (!value || !activeAsset || !validFunding || saving) return;
 
-        onSubmit(activeAsset.id, {
-            value: currentValueNum,
-            date: new Date(date).toISOString(),
-            investmentChange: parseValue(investmentChange),
-            notes: notes.trim(),
-        });
-        onClose();
+        setSaving(true);
+        setError('');
+        try {
+            await onSubmit(activeAsset.id, {
+                value: currentValueNum,
+                date: new Date(date).toISOString(),
+                investmentChange: isOpening ? 0 : investmentChangeNum,
+                flowKind: isOpening ? 'opening' : 'external',
+                ...(isOpening
+                    ? { openingCapital: investmentChange.trim() ? investmentChangeNum : null }
+                    : {}),
+                ...(isFirst ? { requestId: activeAsset.id } : {}),
+                notes: notes.trim(),
+            });
+            onClose();
+        } catch (failure) {
+            setError(
+                failure instanceof Error ? failure.message : 'Failed to save Snapshot. Try again.'
+            );
+        } finally {
+            setSaving(false);
+        }
     };
 
     return (
@@ -360,7 +387,7 @@ export default function AddSnapshotModal({
                             ref={isGlobalMode ? undefined : initialField}
                             data-testid="snapshot-value"
                         />
-                        {value && (
+                        {value && !isOpening && (
                             <div
                                 className={`value-change-indicator ${marketGain > 0 ? 'positive' : marketGain < 0 ? 'negative' : 'neutral'}`}
                             >
@@ -377,9 +404,28 @@ export default function AddSnapshotModal({
                         )}
                     </div>
 
+                    {isFirst && (
+                        <div className="form-group">
+                            <label htmlFor="snapshot-first-kind">First valuation type</label>
+                            <select
+                                id="snapshot-first-kind"
+                                className="form-select"
+                                value={firstKind}
+                                onChange={event =>
+                                    setFirstKind(event.target.value as 'opening' | 'external')
+                                }
+                            >
+                                <option value="opening">Existing holding</option>
+                                <option value="external">New funding on this date</option>
+                            </select>
+                        </div>
+                    )}
+
                     <div className="form-group">
                         <label htmlFor="snapshot-investment">
-                            Investment Change (+ add / - withdraw)
+                            {isOpening
+                                ? 'Historical Invested Capital'
+                                : 'Investment Change (+ add / - withdraw)'}
                         </label>
                         <input
                             id="snapshot-investment"
@@ -399,13 +445,17 @@ export default function AddSnapshotModal({
                                     setInvestmentChange(prev => prev.replace(/[-.,]+$/, ''));
                                 }
                             }}
-                            placeholder="e.g., 500 or -200"
+                            placeholder={isOpening ? 'Unknown if empty' : 'e.g., 500 or -200'}
                         />
                         <div className="investment-change-preview">
                             <small className="form-hint">
-                                Positive = money added, Negative = money withdrawn
+                                {isOpening
+                                    ? 'Enter historical capital if known; no new funding is recorded.'
+                                    : isFirst
+                                      ? 'Enter actual funding, or leave empty to use the current value.'
+                                      : 'Positive = money added, Negative = money withdrawn'}
                             </small>
-                            {investmentChangeNum !== 0 && activeAsset && (
+                            {!isOpening && investmentChangeNum !== 0 && activeAsset && (
                                 <div className="new-invested-total">
                                     New total invested:{' '}
                                     <strong>
@@ -430,13 +480,30 @@ export default function AddSnapshotModal({
                     </div>
 
                     <div className="modal-actions">
+                        {onTransfer &&
+                            (assets ?? []).filter(a => a.valueHistory.length > 0).length >= 2 &&
+                            (!activeAsset || activeAsset.valueHistory.length > 0) && (
+                                <button
+                                    type="button"
+                                    className="btn-secondary"
+                                    onClick={() => onTransfer(activeAsset?.id)}
+                                >
+                                    Record transfer
+                                </button>
+                            )}
                         <button type="button" className="btn-secondary" onClick={onClose}>
                             Cancel
                         </button>
-                        <button type="submit" className="btn-primary" data-testid="snapshot-submit">
-                            Save Snapshot
+                        <button
+                            type="submit"
+                            className="btn-primary"
+                            disabled={!validFunding || saving}
+                            data-testid="snapshot-submit"
+                        >
+                            {saving ? 'Saving…' : 'Save Snapshot'}
                         </button>
                     </div>
+                    {error && <p role="alert">{error}</p>}
                 </form>
             </div>
         </dialog>

@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { validateBackupRestore } = require('../validation/schemas');
-const { insertAsset, reconcileAsset } = require('../db-helpers');
+const { insertAsset, reconcileAsset, validateMetadata, assertOpeningFirst, SnapshotConflict } = require('../db-helpers');
 
 // GET backup
 router.get('/', (req, res) => {
@@ -59,17 +59,20 @@ router.post('/restore', validateBackupRestore, (req, res) => {
             }
 
             for (const h of backup.history) {
+                validateMetadata(h);
                 db.run(
-                    `INSERT INTO asset_history (id, assetId, date, value, investmentChange, notes) VALUES (?, ?, ?, ?, ?, ?)`,
-                    [h.id, h.assetId, h.date, h.value, h.investmentChange, h.notes]
+                    `INSERT INTO asset_history (id, assetId, date, value, investmentChange, notes, flowKind, openingCapital, transferId, requestId) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                    [h.id, h.assetId, h.date, h.value, h.investmentChange, h.notes, h.flowKind, h.openingCapital, h.transferId, h.requestId]
                 );
             }
             for (const asset of backup.assets) {
+                assertOpeningFirst(db, asset.id);
                 reconcileAsset(db, asset.id);
             }
         }, hasLegacyReferences);
         res.status(200).json({ message: 'Restore successful' });
     } catch (error) {
+        if (error instanceof SnapshotConflict) return res.status(409).json({ error: error.message });
         console.error('Restore failed:', error);
         res.status(500).json({ error: 'Restore failed' });
     }

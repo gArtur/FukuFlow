@@ -43,7 +43,23 @@ export default function MobileAssetHistory({
                             onClick={() => setExpanded(open ? null : id)}
                             aria-expanded={open}
                         >
-                            <span>{chartDate.format(new Date(entry.date))}</span>
+                            <span>
+                                {chartDate.format(new Date(entry.date))}
+                                {entry.flowKind === 'opening' && (
+                                    <small>
+                                        {entry.openingCapital == null
+                                            ? 'Opening balance · capital unknown'
+                                            : 'Opening balance'}
+                                    </small>
+                                )}
+                                {entry.flowKind === 'transfer' && (
+                                    <small>
+                                        {entry.transferComplete
+                                            ? 'Linked transfer'
+                                            : 'Incomplete transfer'}
+                                    </small>
+                                )}
+                            </span>
                             <span>
                                 <strong>{formatAmount(entry.value)}</strong>
                                 {result(entry.periodGL, entry.periodGLPercent)}
