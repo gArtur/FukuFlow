@@ -1,10 +1,9 @@
 import DateRangePicker from '../DateRangePicker';
-import { normalizeRange, resolveRange, periodEnd, type DateRange } from '../../utils/dateRange';
-import type { TimeRange } from '../../types';
+import type { TrendsNavigation } from './useReportNavigation';
 import HistoryTable from './HistoryTable';
 import { ChartCard, ViewTabs, SegmentedControl } from '../ChartControls';
-import { useId, useMemo, useState, useRef, useLayoutEffect } from 'react';
-import { periodLabel, type Unit, type Report } from '../../utils/insights';
+import { useId, useState, useRef, useLayoutEffect } from 'react';
+import { periodLabel, type Report } from '../../utils/insights';
 import { Link } from 'react-router-dom';
 import { subPeriodReturn } from '../../utils/subPeriodReturn';
 import { useReportFormat } from './useReportFormat';
@@ -24,16 +23,7 @@ export type HistoryView = (typeof views)[number];
 interface Props {
     view: HistoryView;
     setView: (view: HistoryView) => void;
-    reportFor: (period: string) => Report;
-
-    period: string;
-    periods: string[];
-    historyFrom: string;
-    unit: Unit;
-    select: (period: string) => void;
-    range: TimeRange;
-    customRange?: DateRange;
-    setRange: (range: TimeRange, customRange?: DateRange) => void;
+    navigation: TrendsNavigation;
     metric: Metric;
     setMetric: (metric: Metric) => void;
     pair: boolean;
@@ -43,58 +33,13 @@ interface Props {
 export default function Trends({
     view,
     setView,
-    reportFor,
-
-    period,
-    periods,
-    historyFrom,
-    unit,
-    select,
-    range,
-    customRange,
-    setRange,
+    navigation,
     metric,
     setMetric,
     pair,
     setPair,
 }: Props) {
-    // Selecting a report inside the visible window preserves its anchor.
-    const [anchor, setAnchor] = useState(period);
-    const bounds = {
-        from:
-            range === 'MAX'
-                ? historyFrom < period + '-01'
-                    ? historyFrom
-                    : period + '-01'
-                : periods.at(-1)! + '-01',
-        to: periodEnd(periods[0] + '-01', unit),
-    };
-    const anchored = resolveRange(
-        range === 'Custom' ? 'MAX' : range,
-        bounds,
-        unit,
-        periods.includes(anchor) ? anchor + '-01' : period + '-01'
-    );
-    const inside = period + '-01' >= anchored.from && period + '-01' <= anchored.to;
-    if (!inside && range !== 'Custom' && anchor !== period) setAnchor(period);
-    const selection =
-        range === 'Custom' && customRange
-            ? normalizeRange({ from: customRange.from, to: customRange.to }, bounds, unit)
-            : inside
-              ? anchored
-              : resolveRange(range === 'Custom' ? 'MAX' : range, bounds, unit, period + '-01');
-    const reports = useMemo(
-        () =>
-            periods
-                .filter(key => key + '-01' >= selection.from && key + '-01' <= selection.to)
-                .map(reportFor)
-                .reverse(),
-        [periods, reportFor, selection.from, selection.to]
-    );
-    function pick(key: string) {
-        setAnchor(periods.find(key => key + '-01' <= selection.to) ?? period);
-        select(key);
-    }
+    const { reports, period, unit, selectPeriod, rangePicker } = navigation;
     return (
         <ChartCard label="Trends">
             <div className={chart.header}>
@@ -135,43 +80,18 @@ export default function Trends({
                         </>
                     )}
                 </div>
-                <DateRangePicker
-                    selection={{ ...selection, preset: range }}
-                    previewPreset={preset =>
-                        resolveRange(
-                            preset,
-                            {
-                                from:
-                                    preset === 'MAX'
-                                        ? historyFrom < period + '-01'
-                                            ? historyFrom
-                                            : period + '-01'
-                                        : periods.at(-1)! + '-01',
-                                to: bounds.to,
-                            },
-                            unit,
-                            period + '-01'
-                        )
-                    }
-                    bounds={bounds}
-                    unit={unit}
-                    onSelect={value => {
-                        setAnchor(period);
-                        setRange(value);
-                    }}
-                    onApply={value => setRange('Custom', value)}
-                />
+                <DateRangePicker {...rangePicker} />
             </div>
 
             {view === 'Heatmap' ? (
-                <HistoryHeatmap reports={reports} period={period} select={pick} />
+                <HistoryHeatmap reports={reports} period={period} select={selectPeriod} />
             ) : view === 'Table' ? (
-                <HistoryTable reports={reports} period={period} select={pick} />
+                <HistoryTable reports={reports} period={period} select={selectPeriod} />
             ) : (
                 <TrendChart
                     reports={reports}
                     period={period}
-                    select={pick}
+                    select={selectPeriod}
                     pair={pair}
                     metric={metric}
                 />
@@ -187,7 +107,7 @@ function TrendChart({
     select,
     pair,
     metric,
-}: Pick<Props, 'period' | 'select' | 'pair' | 'metric'> & { reports: Report[] }) {
+}: HistoryProps & Pick<Props, 'pair' | 'metric'>) {
     const { money, percent, isHidden, currency, tone } = useReportFormat();
     const tooltipId = useId();
     const [hover, setHover] = useState<{ period: string; button: HTMLButtonElement } | null>(null);
@@ -481,7 +401,11 @@ function TrendChart({
     );
 }
 
-type HistoryProps = Pick<Props, 'period' | 'select'> & { reports: Report[] };
+type HistoryProps = {
+    period: string;
+    select: (period: string) => void;
+    reports: Report[];
+};
 
 function HistoryHeatmap({ reports, period, select }: HistoryProps) {
     const { percent } = useReportFormat();
