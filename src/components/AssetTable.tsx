@@ -1,8 +1,9 @@
+import { performanceReasonLabels } from '../utils/performance';
 import Icon from './Icon';
 import { cx } from '../utils/cx';
 import styles from './MyMovers.module.css';
 import type { Asset } from '../types';
-import { hasKnownAssetValue } from '../utils/assetGain';
+import { hasKnownAssetValue, hasKnownAssetCapital } from '../utils/assetGain';
 import type { AssetRow, AssetSortColumn, SortDirection } from '../utils/assetSort';
 import PersonBadge from './PersonBadge';
 
@@ -115,7 +116,7 @@ export default function AssetTable({
                                 <PersonBadge name={row.ownerName} />
                             </td>
                             <td className="asset-th--num asset-col--sm">
-                                {hasKnownAssetValue(row.asset) ? formatAmount(row.invested) : '—'}
+                                {hasKnownAssetCapital(row.asset) ? formatAmount(row.invested) : '—'}
                             </td>
                             <td className="asset-th--num asset-cell-value">
                                 {hasKnownAssetValue(row.asset) ? formatAmount(row.value) : '—'}
@@ -135,11 +136,27 @@ export default function AssetTable({
                                     row.isPositive ? 'positive' : 'negative'
                                 }`}
                             >
-                                {!hasKnownAssetValue(row.asset) || row.gainPercent === null
-                                    ? '—'
-                                    : (row.isPositive ? '+' : '') +
-                                      row.gainPercent.toFixed(1) +
-                                      '%'}
+                                <span
+                                    title={row.reasons
+                                        ?.map(reason => performanceReasonLabels[reason])
+                                        .join('. ')}
+                                >
+                                    {!hasKnownAssetValue(row.asset) || row.gainPercent === null
+                                        ? '—'
+                                        : (row.isPositive ? '+' : '') +
+                                          row.gainPercent.toFixed(1) +
+                                          '%'}
+                                </span>
+                                {row.quality && row.quality !== 'measured' && (
+                                    <small
+                                        title={row.reasons
+                                            ?.map(reason => performanceReasonLabels[reason])
+                                            .join('. ')}
+                                    >
+                                        {' '}
+                                        {row.quality === 'estimated' ? 'Estimated' : 'Unavailable'}
+                                    </small>
+                                )}
                             </td>
                             <td className="asset-th--action">
                                 <button

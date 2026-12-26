@@ -13,6 +13,13 @@ export function capitalChangeForSnapshot(snapshot: ValueEntry): number {
     return (snapshot.investmentChange ?? 0) + (snapshot.openingCapital ?? 0);
 }
 
+/** Lifetime capital requires an opening capital record or known first funding. */
+export function hasRecordedCapital(first: ValueEntry): boolean {
+    if (first.flowKind === 'opening') return first.openingCapital != null;
+    // A legacy zero was also the default when historical capital was not entered.
+    if (!first.flowKind) return first.investmentChange != null && first.investmentChange !== 0;
+    return first.flowKind === 'external' && (first.investmentChange ?? 0) > 0;
+}
 export interface ScopeFlow {
     assetId: string;
     date: string;

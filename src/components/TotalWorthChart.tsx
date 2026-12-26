@@ -14,6 +14,7 @@ import {
     calculateMaxDrawdown,
     calculateVolatilityFromHistory,
     toPeriodReturnSeries,
+    performanceReasonLabels,
 } from '../utils/performance';
 import { usePortfolioPerformanceContext } from '../contexts/PortfolioPerformanceContext';
 import { useChartView } from '../hooks/useChartView';
@@ -69,17 +70,18 @@ export default function TotalWorthChart() {
     const closingEstimate =
         closingPoint?.earliestValuationDate &&
         closingPoint.earliestValuationDate < closingPoint.date;
-    const noValuation = !closingPoint?.valuationDate;
+    const noValuation = !closingPoint?.valuationDate || !Number.isFinite(currentValue);
 
     // Header gain/% come from the same snapshot-history computation the chart plots,
     // in every range (incl. MAX), so the Performance line always lands on the header.
     const displayGain = calculatedGain;
     const displayGainPercent = calculatedGainPercent;
 
-    const unavailable = noValuation || displayGain === null || displayGainPercent === null;
+    const unavailable = displayGainPercent === null;
     const cagr =
         unavailable || history.length < 2 ? null : calculateCAGR(history, displayGainPercent);
-    const formatPercent = (value: number) => {
+    const formatPercent = (value: number | null) => {
+        if (value === null) return '—';
         const sign = value >= 0 ? '+' : '';
         return `${sign}${value.toFixed(2)}%`;
     };
@@ -87,21 +89,25 @@ export default function TotalWorthChart() {
     // Performance view: value line = period return rebased to 0% at the range start,
     // invested line = flat 0% baseline. Total Worth view: both lines in absolute
     // currency. Privacy masks figures separately.
-    const performanceData = unavailable ? [] : toPeriodReturnSeries(history);
-    const baseGain = history.length > 0 ? history[0].value - history[0].invested : 0;
-    const valueData = isPerformance ? performanceData : history.map(h => h.value);
-    const investedData = isPerformance ? history.map(() => 0) : history.map(h => h.invested);
+    const performanceData = toPeriodReturnSeries(history);
+    const valueData = isPerformance
+        ? performanceData
+        : history.map(h => (h.valuationDate && Number.isFinite(h.value) ? h.value : null));
+    const investedData = isPerformance
+        ? history.map(() => 0)
+        : history.map(h => (h.valuationDate && Number.isFinite(h.invested) ? h.invested : null));
 
     // One colour for the whole series, decided by the headline gain/loss: green
     // when up over the selected period, red when down (cyan in high-contrast).
-    const isPositiveOverall = unavailable || displayGain >= 0;
+    const isPositiveOverall = displayGain === null || displayGain >= 0;
     const lineColor = isHighContrast ? '#00FFFF' : isPositiveOverall ? '#00D9A5' : lossColor();
     const referenceColor = isHighContrast ? '#FFFF00' : '#3B82F6';
     const seriesLabel = isPerformance ? 'Period Return' : 'Total Worth';
     const referenceLabel = isPerformance ? '0% baseline' : 'Invested Capital';
-    const formatPoint = isPerformance ? formatPercent : formatAmount;
+    const formatPoint = (value: number | null) =>
+        value === null ? '—' : isPerformance ? formatPercent(value) : formatAmount(value);
     const tone =
-        unavailable || displayGain === 0
+        displayGain === null || displayGain === 0
             ? undefined
             : isPositiveOverall
               ? styles.gain
@@ -109,29 +115,21 @@ export default function TotalWorthChart() {
 
     function pointGain(index: number, compact = false) {
         const item = history[index];
-        if (!item || unavailable) return '';
-
-        // Performance view is period-relative: gain since the range start.
-        // Gate the amount on the same basis as toPeriodReturnSeries so the
-        // amount and % never disagree at a non-positive period-start basis.
-        const periodBasis =
-            history.length > 0 ? history[0].value + (item.invested - history[0].invested) : 0;
-        const gainLoss = isPerformance
-            ? periodBasis > 0
-                ? item.value - item.invested - baseGain
-                : 0
-            : item.value - item.invested;
-        const gainLossPercent = isPerformance
-            ? performanceData[index]
-            : item.invested > 0
-              ? (gainLoss / item.invested) * 100
-              : 0;
-
-        const label = isPerformance ? 'Period Gain/Loss' : 'Lifetime Gain/Loss';
-        const percent = (gainLossPercent > 0 ? '+' : '') + gainLossPercent.toFixed(2) + '%';
-        const heading = label + (compact ? ':\n' : ': ');
-        if (isHidden) return heading + percent;
-        return heading + (gainLoss > 0 ? '+' : '') + formatAmount(gainLoss) + ' (' + percent + ')';
+        if (!item) return '';
+        const line = (
+            label: string,
+            gain: number | null | undefined,
+            percent: number | null | undefined
+        ) => {
+            const heading = label + (compact ? ':\n' : ': ');
+            const rate = formatPercent(percent ?? null);
+            if (isHidden) return heading + rate;
+            const absolute = gain == null ? '—' : (gain > 0 ? '+' : '') + formatAmount(gain);
+            return heading + absolute + ' (' + rate + ')';
+        };
+        const period = line('Period Gain/Loss', item.periodGain, item.periodReturn);
+        if (isPerformance) return period;
+        return period + '\n' + line('Lifetime Gain/Loss', item.lifetimeGain, item.lifetimeReturn);
     }
     const data = {
         labels: history.map(h => chartDate.format(new Date(h.date))),
@@ -212,7 +210,12 @@ export default function TotalWorthChart() {
                 // In Performance view the Invested line is a flat 0% baseline - hide its
                 // tooltip row so it doesn't show a redundant "Invested: 0%" every time.
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                filter: (item: any) => !(isPerformance && item.datasetIndex === 1),
+                filter: (item: any) =>
+                    !(
+                        isPerformance &&
+                        item.datasetIndex === 1 &&
+                        performanceData[item.dataIndex] !== null
+                    ),
                 callbacks: {
                     // eslint-disable-next-line @typescript-eslint/no-explicit-any
                     title: (tooltipItems: any) => {
@@ -229,7 +232,11 @@ export default function TotalWorthChart() {
                             return seriesLabel + ': ' + formatPoint(valueData[index]);
                         } else if (context.datasetIndex === 1) {
                             // Filtered out in Performance view; only reached in Total Worth.
-                            return referenceLabel + ': ' + formatAmount(item.invested);
+                            return isPerformance
+                                ? 'Period Return: —'
+                                : referenceLabel +
+                                      ': ' +
+                                      (item.valuationDate ? formatAmount(item.invested) : '—');
                         }
                         return '';
                     },
@@ -250,7 +257,11 @@ export default function TotalWorthChart() {
                     footer: (tooltipItems: any) => {
                         if (!tooltipItems || !tooltipItems.length) return '';
                         const index = tooltipItems[0].dataIndex;
-                        return pointGain(index, tooltipItems[0].chart.width < 400);
+                        const reasons = history[index]?.reasons ?? [];
+                        return [
+                            pointGain(index, tooltipItems[0].chart.width < 400),
+                            ...reasons.map(reason => performanceReasonLabels[reason]),
+                        ].join('\n');
                     },
                 },
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -260,9 +271,7 @@ export default function TotalWorthChart() {
                     const item = history[index];
                     if (!item) return '#fff';
 
-                    const isPositive = isPerformance
-                        ? item.value - item.invested - baseGain >= 0
-                        : item.value >= item.invested;
+                    const isPositive = (item.periodGain ?? 0) >= 0;
                     return getComputedStyle(document.documentElement)
                         .getPropertyValue(isPositive ? '--text-gain' : '--text-loss')
                         .trim();
@@ -318,15 +327,15 @@ export default function TotalWorthChart() {
             </div>
             <dl className={styles.results}>
                 <div>
-                    <dt>Total Worth</dt>
+                    <dt>Period-end Total Worth</dt>
                     <dd data-testid="total-worth-value">
                         {noValuation ? '—' : formatAmount(currentValue)}
                     </dd>
                 </div>
                 <div>
-                    <dt>Gain/Loss</dt>
+                    <dt>Period Gain/Loss</dt>
                     <dd className={tone}>
-                        {unavailable
+                        {displayGain === null
                             ? '—'
                             : (!isHidden && displayGain > 0 ? '+' : '') + formatAmount(displayGain)}
                     </dd>
@@ -350,6 +359,16 @@ export default function TotalWorthChart() {
                     .
                 </p>
             ) : null}
+            {portfolio.reasons.length > 0 && (
+                <p role="status">
+                    {portfolio.quality === 'estimated'
+                        ? 'Estimated period result. '
+                        : portfolio.quality === 'unavailable'
+                          ? 'Period return unavailable. '
+                          : ''}
+                    {portfolio.reasons.map(reason => performanceReasonLabels[reason]).join('; ')}.
+                </p>
+            )}
             <div
                 className="line-chart-container"
                 onMouseLeave={() => {
@@ -363,10 +382,6 @@ export default function TotalWorthChart() {
                 {noValuation ? (
                     <div className="empty-state">
                         No valuation available by the selected closing day.
-                    </div>
-                ) : isPerformance && unavailable ? (
-                    <div className="empty-state">
-                        Add an opening valuation to calculate performance.
                     </div>
                 ) : history.length > 1 ? (
                     <Line
@@ -384,7 +399,7 @@ export default function TotalWorthChart() {
                     </div>
                 )}
             </div>
-            {!noValuation && history.length > 1 && !(isPerformance && unavailable) && (
+            {!noValuation && history.length > 1 && (
                 <div className={styles.legend} role="group" aria-label="Chart legend">
                     <span>
                         <i style={{ borderColor: lineColor }} />

@@ -19,6 +19,8 @@ function historyBefore(report: Report, reportFor: Props['reportFor']) {
         period = previous;
         const prior = reportFor(period);
         if (!prior.closingStatus.expected) return history;
+        // An inception period with no opening exposure has no comparable return.
+        if (prior.openingStatus.expected === 0 && prior.periodReturn === null) return history;
         history.push(prior);
         if (prior.provisional) return history;
     }

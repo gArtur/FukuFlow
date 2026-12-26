@@ -1,3 +1,4 @@
+import type { PerformanceQuality, PerformanceReason } from './performance';
 import type { Asset } from '../types';
 
 /** A flattened, display-ready view of an asset used by the Table view. */
@@ -11,6 +12,8 @@ export interface AssetRow {
     gain: number | null;
     gainPercent: number | null;
     isPositive: boolean;
+    quality?: PerformanceQuality;
+    reasons?: PerformanceReason[];
 }
 
 export type AssetSortColumn =

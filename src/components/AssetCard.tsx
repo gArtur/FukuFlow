@@ -1,3 +1,4 @@
+import { performanceReasonLabels } from '../utils/performance';
 import Icon from './Icon';
 import styles from './MyMovers.module.css';
 import { hasKnownAssetValue, hasValuationHistory } from '../utils/assetGain';
@@ -49,6 +50,8 @@ export default function AssetCard({ asset, persons, onCardClick, onAddSnapshot }
         gain,
         gainPercent: gainPercentValue,
         isPositive,
+        quality,
+        reasons,
         history: historyToUse,
     } = getAssetGain(asset);
     const gainPercent = gainPercentValue?.toFixed(1);
@@ -172,7 +175,14 @@ export default function AssetCard({ asset, persons, onCardClick, onAddSnapshot }
                     {!hasValuation ? (
                         <div className={cx('mover-gain', styles.gain)}>No valuation yet</div>
                     ) : gain === null ? (
-                        <div className={cx('mover-gain', styles.gain)}>—</div>
+                        <div
+                            className={cx('mover-gain', styles.gain)}
+                            title={reasons
+                                .map(reason => performanceReasonLabels[reason])
+                                .join('. ')}
+                        >
+                            Unavailable
+                        </div>
                     ) : (
                         <div
                             className={cx(
@@ -183,15 +193,32 @@ export default function AssetCard({ asset, persons, onCardClick, onAddSnapshot }
                         >
                             {!isHidden && gain > 0 ? '+' : ''}
                             {formatAmount(gain)}
-                            <span className="mover-percent">
-                                {isPositive ? '+' : ''}
-                                {gainPercent}%
+                            <span
+                                className="mover-percent"
+                                title={reasons
+                                    .map(reason => performanceReasonLabels[reason])
+                                    .join('. ')}
+                            >
+                                {gainPercentValue === null
+                                    ? '—'
+                                    : `${isPositive ? '+' : ''}${gainPercent}%`}
                             </span>
+                            {quality !== 'measured' && (
+                                <small
+                                    title={reasons
+                                        .map(reason => performanceReasonLabels[reason])
+                                        .join('. ')}
+                                >
+                                    {quality === 'estimated' ? 'Estimated' : 'Return unavailable'}
+                                </small>
+                            )}
                         </div>
                     )}
                 </div>
                 <div className={cx('mover-sparkline', styles.sparkline)}>
-                    {hasHistory && <Line data={sparklineData} options={sparklineOptions} />}
+                    {hasHistory && historyToUse.length > 1 && (
+                        <Line data={sparklineData} options={sparklineOptions} />
+                    )}
                 </div>
             </div>
         </div>

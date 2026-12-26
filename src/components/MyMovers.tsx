@@ -34,7 +34,7 @@ export default function MyMovers({
     const rows = useMemo<AssetRow[]>(() => {
         if (view !== 'table') return [];
         return assets.map(asset => {
-            const { gain, gainPercent, isPositive } = getAssetGain(asset);
+            const { gain, gainPercent, isPositive, quality, reasons } = getAssetGain(asset);
             const owner = persons.find(p => p.id === asset.ownerId);
             return {
                 asset,
@@ -47,6 +47,8 @@ export default function MyMovers({
                 gain,
                 gainPercent,
                 isPositive,
+                quality,
+                reasons,
             };
         });
     }, [view, assets, persons, categories, getAssetGain]);
@@ -118,7 +120,12 @@ export default function MyMovers({
                 </div>
             </div>
 
-            {!assetWindow && <p className={styles.range}>Gain/Loss · All-time returns</p>}
+            <p className={styles.range}>
+                {assetWindow
+                    ? 'Period Gain/Loss · Dashboard range'
+                    : 'Lifetime Gain/Loss · All-time returns'}{' '}
+                · Latest values
+            </p>
             {view === 'cards' ? (
                 <div className={styles.grid}>
                     {sortedAssets.map(asset => (

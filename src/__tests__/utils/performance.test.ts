@@ -1,4 +1,4 @@
-import { assert, describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import {
     calculatePerformance,
     calculateCAGR,
@@ -31,20 +31,20 @@ const END = new Date('2024-12-31');
 // ─── Edge cases ───────────────────────────────────────────────────────────────
 
 describe('calculatePerformance - empty assets', () => {
-    it('returns zeroed stats with empty history for no assets', () => {
+    it('returns unavailable performance with empty history for no assets', () => {
         const result = calculatePerformance([], START, END);
         expect(result.history).toEqual([]);
         expect(result.startValue).toBe(0);
         expect(result.currentValue).toBe(0);
-        expect(result.calculatedGain).toBe(0);
-        expect(result.gainPercent).toBe(0);
+        expect(result.calculatedGain).toBeNull();
+        expect(result.gainPercent).toBeNull();
     });
 });
 
 // ─── Single asset, no history in range ───────────────────────────────────────
 
 describe('calculatePerformance - single asset, history outside range', () => {
-    it('returns 0 values when all history is outside the date range', () => {
+    it('reports carried valuation with unavailable return when history is outside the date range', () => {
         const asset = makeAsset([{ date: '2022-01-01', value: 5000, investmentChange: 5000 }]);
         const result = calculatePerformance(
             [asset],
@@ -54,22 +54,25 @@ describe('calculatePerformance - single asset, history outside range', () => {
         // No snapshots in range but the binary search will find the closest prior entry
         // confirming the function doesn't crash
         expect(result).toBeDefined();
-        expect(typeof result.calculatedGain).toBe('number');
+        expect(result.currentValue).toBe(5000);
+        expect(result.calculatedGain).toBeNull();
+        expect(result.quality).toBe('unavailable');
     });
 });
 
 // ─── Single asset, 2 snapshots in range ───────────────────────────────────────
 
 describe('calculatePerformance - single asset with snapshots in range', () => {
-    it('withholds gain when an initial valuation has no recorded contribution', () => {
+    it('measures performance from a legacy opening valuation while marking prehistory estimated', () => {
         const imported = makeAsset([
             { date: '2024-01-01', value: 100 },
             { date: '2024-01-31', value: 110, investmentChange: 10 },
         ]);
         expect(calculatePerformance([imported], START, END)).toMatchObject({
             currentValue: 110,
-            calculatedGain: null,
-            gainPercent: null,
+            calculatedGain: 0,
+            gainPercent: 0,
+            quality: 'estimated',
         });
         expect(calculatePerformance([imported], new Date('2024-01-02'), END)).toMatchObject({
             calculatedGain: 0,
@@ -86,7 +89,7 @@ describe('calculatePerformance - single asset with snapshots in range', () => {
         expect(result.currentValue).toBe(1200);
     });
 
-    it('startValue equals value at the first date in the filtered timeline', () => {
+    it('startValue is the opening valuation when the scope begins within the request', () => {
         const asset = makeAsset([
             { date: '2024-03-01', value: 1000, investmentChange: 1000 },
             { date: '2024-09-01', value: 1200, investmentChange: 0 },
@@ -94,7 +97,7 @@ describe('calculatePerformance - single asset with snapshots in range', () => {
         // With includeStartInTimeline=true, the first date in the timeline is START (2024-01-01)
         // At that date, no snapshot exists yet, so value = 0
         const result = calculatePerformance([asset], START, END);
-        expect(result.startValue).toBe(0);
+        expect(result.startValue).toBe(1000);
     });
 
     it('calculatedGain: (endValue - endInvested) - (startValue - startInvested)', () => {
@@ -111,10 +114,10 @@ describe('calculatePerformance - single asset with snapshots in range', () => {
         expect(result.calculatedGain).toBeCloseTo(300);
     });
 
-    it('gainPercent is 0 when averageCapital is 0 (avoids divide-by-zero)', () => {
+    it('gainPercent is unavailable when no capital or valuation exists', () => {
         const asset = makeAsset([]);
         const result = calculatePerformance([asset], START, END);
-        expect(result.gainPercent).toBe(0);
+        expect(result.gainPercent).toBeNull();
     });
 });
 
@@ -173,74 +176,24 @@ describe('toPeriodReturnSeries', () => {
         expect(toPeriodReturnSeries([])).toEqual([]);
     });
 
-    it('always starts at 0% for the first point of the period', () => {
-        const history = [
-            { date: '2026-01-02', value: 1200, invested: 1000 }, // already +20% all-time
-            { date: '2026-05-07', value: 1300, invested: 1000 },
-        ];
-        expect(toPeriodReturnSeries(history)[0]).toBe(0);
-    });
-
-    it('rebases away an elevated starting ROI (YTD starting mid-air -> 0)', () => {
-        // Start already +20% all-time (V0=1200, I0=1000); value then rises to 1320, no new capital.
-        // periodGain_end = (1320-1000) - (1200-1000) = 120; basis = 1200 + 0 = 1200 -> +10%
-        const history = [
-            { date: '2026-01-02', value: 1200, invested: 1000 },
-            { date: '2026-05-07', value: 1320, invested: 1000 },
-        ];
-        const s = toPeriodReturnSeries(history);
-        expect(s[0]).toBe(0);
-        expect(s[1]).toBeCloseTo(10);
-    });
-
-    it('endpoint equals calculatePerformance gainPercent for the same window (header invariant)', () => {
-        // Cross-function invariant: the Performance line must land on the header %.
-        // Use a window with a mid-period deposit so Modified-Dietz != simple ROI.
+    it('starts on the opening baseline and ends on the shared weighted result', () => {
         const asset = makeAsset([
-            { date: '2024-01-15', value: 1000, investmentChange: 1000 },
-            { date: '2024-06-15', value: 1600, investmentChange: 400 },
-            { date: '2024-11-15', value: 1800, investmentChange: 0 },
+            { date: '2024-01-15', value: 1000, flowKind: 'opening', openingCapital: 800 },
+            { date: '2024-06-15', value: 1600, investmentChange: 400, flowKind: 'external' },
+            { date: '2024-11-15', value: 1800, investmentChange: 0, flowKind: 'external' },
         ]);
-        const result = calculatePerformance(
-            [asset],
-            new Date('2024-01-01'),
-            new Date('2024-12-31')
-        );
+        const result = calculatePerformance([asset], START, END);
         const series = toPeriodReturnSeries(result.history);
-        assert.isNumber(result.gainPercent);
-        expect(series[series.length - 1]).toBeCloseTo(result.gainPercent, 6);
+        expect(series[0]).toBe(0);
+        expect(result.calculatedGain).toBe(400);
+        expect(series.at(-1)).toBeCloseTo(32.60566651184394, 6);
     });
 
-    it('accounts for mid-period deposits in the capital basis', () => {
-        // V0=I0=1000; deposit 500 mid-period; end V=1650, I=1500.
-        // periodGain=(1650-1500)-0=150; basis=1000+(1500-1000)=1500 -> +10%
-        const history = [
-            { date: '2026-01-02', value: 1000, invested: 1000 },
-            { date: '2026-03-01', value: 1550, invested: 1500 },
-            { date: '2026-05-07', value: 1650, invested: 1500 },
-        ];
-        const s = toPeriodReturnSeries(history);
-        expect(s[0]).toBe(0);
-        expect(s[s.length - 1]).toBeCloseTo(10);
-    });
-
-    it('goes negative when the portfolio loses value during the period', () => {
-        const history = [
-            { date: '2026-01-02', value: 1000, invested: 1000 },
-            { date: '2026-05-07', value: 900, invested: 1000 },
-        ];
-        expect(toPeriodReturnSeries(history)[1]).toBeCloseTo(-10);
-    });
-
-    it('returns 0% when the period-start basis is non-positive', () => {
-        const history = [
-            { date: '2026-01-02', value: 0, invested: 0 },
-            { date: '2026-05-07', value: 0, invested: 0 },
-        ];
-        expect(toPeriodReturnSeries(history)).toEqual([0, 0]);
+    it('preserves a missing return as a null chart point', () => {
+        const history = [{ date: '2024-01-01', value: 0, invested: 0, periodReturn: null }];
+        expect(toPeriodReturnSeries(history)).toEqual([null]);
     });
 });
-
 // ─── calculateCAGR ────────────────────────────────────────────────────────────
 
 describe('calculateCAGR', () => {

@@ -161,7 +161,7 @@ it('separates signed flows from results and lets the user inspect returns', () =
     expect(trends.getByRole('button', { name: /January 2025.*\+100.*-50/ })).toBeVisible();
     fireEvent.click(trends.getByRole('button', { name: 'One metric' }));
     fireEvent.change(trends.getByLabelText('Metric'), { target: { value: 'periodReturn' } });
-    expect(trends.getByRole('button', { name: /January 2025.*-4\.55%/ })).toBeVisible();
+    expect(trends.getByRole('button', { name: /January 2025.*-5\.00%/ })).toBeVisible();
     fireEvent.change(screen.getByLabelText('Period'), { target: { value: '2025-03' } });
     expect(trends.getByRole('button', { name: /March 2025.*No Snapshot/ })).toBeVisible();
     expect(trends.getByRole('button', { name: /February 2025.*0\.00%/ })).toBeVisible();
@@ -172,6 +172,7 @@ it('separates signed flows from results and lets the user inspect returns', () =
     expect(trends.getByText('Sub-period Return')).toBeVisible();
     expect(trends.getByRole('button', { name: /February 2025.*0\.00%/ })).toBeVisible();
     expect(trends.getByRole('button', { name: /March 2025.*—/ })).toBeVisible();
+    // Heatmap retains the legacy calculation until the adapter migrates in #83.
     fireEvent.click(trends.getByRole('button', { name: /January 2025.*-4\.55%/ }));
     expect(screen.getByLabelText('Period')).toHaveValue('2025-01');
 });

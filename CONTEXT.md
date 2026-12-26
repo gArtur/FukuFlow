@@ -15,7 +15,7 @@ The cumulative net capital deployed into the portfolio over time - the sum of re
 _Avoid_: cost basis, principal, deposits, contributions.
 
 **Gain/Loss**:
-Total Worth minus Invested Capital at a point in time. Expressed as an absolute amount or as a percentage of Invested Capital.
+Measured Period Gain/Loss is the closing valuation minus the opening valuation and signed net external Investment Changes (including scope additions when needed). Lifetime Gain/Loss is the latest Total Worth minus known cumulative Invested Capital. Both monetary amounts are independent of whether their percentage is available.
 _Avoid_: profit, return amount, P&L.
 
 ### Chart views
@@ -25,7 +25,7 @@ The chart view that plots **Period Return** - the return accumulated *within the
 _Avoid_: returns view, ROI chart, percentage mode.
 
 **Period Return**:
-The money-weighted (Modified-Dietz) return measured from the start of the selected time range to a given date - period gain divided by the capital at work during the period. Starts at 0% at the range start and ends at the headline percentage.
+The full-period Modified Dietz money-weighted estimate from the effective opening close to the closing date. Divide Period Gain/Loss by opening value plus each signed external Investment Change weighted by the remaining calendar days / elapsed calendar days (EOD convention). The chart starts at its established 0% baseline; the final point equals the headline. A non-positive or invalid weighted basis, missing observation or missing opening/closing evidence yields an unavailable rate.
 _Avoid_: ROI (which implies an all-time figure), TWR.
 
 **Total Worth** (view):
@@ -66,7 +66,7 @@ The first recorded market valuation for an existing holding. Historical Invested
 **Transfer**:
 A paired, explicitly linked departure and arrival between assets. When both assets are included in the scope, the movement is internal and its amount is counted as in-transit value between the two recorded dates. With only one asset included, its signed leg is an external Investment Change. Unmatched and unclassified legacy movements retain their recorded amounts with estimated classification.
 **Sub-period Return**:
-The cash-flow-adjusted return over a single sub-period (typically one month). Computed as `change / basis × 100` where `change = endValue − (startValue + netFlow)` and `basis = startValue + netFlow`; guarded to 0% when the basis is non-positive. It is the building block that **Period Return** accumulates, and from which volatility and max-drawdown derive. Distinct from the range-cumulative `toPeriodReturnSeries`.
+The cash-flow-adjusted return over a single sub-period (typically one month). A period return for one sub-period, distinct from the full-period Modified Dietz estimate. Monthly risk uses geometrically linked comparable observations; final risk and report migration are in #83 and #84.
 _Avoid_: sub-period gain, raw monthly change.
 
 
@@ -74,7 +74,7 @@ _Avoid_: sub-period gain, raw monthly change.
 
 - An asset's derived columns are always re-derived from its **Snapshot** history, never nudged incrementally. `currentValue` holds the asset's latest **Total Worth** (the latest snapshot's value, by `date DESC, id DESC`); `purchaseAmount` holds its **Invested Capital** (`SUM(investmentChange + COALESCE(openingCapital, 0))`). A single `reconcileAsset` operation (`server/db-helpers.js`) enforces this invariant; every snapshot add/update/delete calls it inside a transaction, and startup initialization runs that operation over all assets in a transaction. The column names are historical and are not renamed.
 - The **Total Worth** chart card offers two **views**: **Performance** (percentage) and **Total Worth** (currency).
-- **Performance** plots **Period Return**, rebased to 0% at the start of the selected time range.
+- **Performance** plots **Period Return** from the effective opening close. The requested calendar interval remains explicit. The first recorded opening balance may establish the effective baseline. Valuation coverage is measured, estimated or unavailable; actual dates are preserved whenever a valuation is carried forward.
 - **Invested Capital** at a date = recorded historical opening capital plus the running sum of every **Investment Change** up to that date.
 - **Privacy** is orthogonal to the active view - it hides figures in either view.
 - The **My Assets** section offers two **views**: **Cards** (default) and **Table**. Sorting applies to the **Table View** only; **Cards View** stays ordered by name.

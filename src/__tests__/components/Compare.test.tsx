@@ -39,13 +39,13 @@ it('compares with the previous month, excludes the selected month and handles in
     await user.click(toggle);
     const comparison = screen.getByLabelText('Comparison period');
     expect(comparison).toHaveValue('2024-02');
-    expect(screen.getByText('-35.00 pp')).toBeVisible();
+    expect(screen.getByText('-40.00 pp')).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Custom period' }));
     expect(within(comparison).queryByRole('option', { name: 'March 2024' })).toBeNull();
     const table = screen.getByRole('table', { name: 'Period comparison' });
     expect(within(table).getByRole('row', { name: /Gain\/Loss/ })).toHaveTextContent('-15+30');
     expect(within(table).getByRole('row', { name: /Period Return/ })).toHaveTextContent(
-        '-10.00%+25.00%'
+        '-10.00%+30.00%'
     );
     await user.selectOptions(comparison, '2024-01');
     expect(comparison).toHaveValue('2024-01');

@@ -50,8 +50,7 @@ export function usePortfolioPerformance(
         const options = {
             assetsFollowGeneral,
             timeRange,
-            customStartDate: range.from,
-            customEndDate: range.to,
+            resolvedRange: range,
             today,
         };
 
@@ -62,7 +61,7 @@ export function usePortfolioPerformance(
 
         const startDate = new Date(range.from);
         const endDate = new Date(range.to);
-        const portfolio = calculatePerformance(assets, startDate, endDate, timeRange !== 'MAX');
+        const portfolio = calculatePerformance(assets, startDate, endDate);
 
         return {
             assetWindow:

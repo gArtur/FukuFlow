@@ -1,6 +1,6 @@
 import type { Asset, ValueEntry, ValuationFrequency } from '../types';
 import { formatFullMonthYear, reportDate, previousDay } from './dateUtils';
-import { lacksOpeningBasis, toPeriodReturnSeries } from './performance';
+import { lacksOpeningBasis, modifiedDietz } from './performance';
 import { shiftPeriod, type Unit } from './dateRange';
 import { capitalChangeForSnapshot } from './scopeFlows';
 
@@ -69,19 +69,20 @@ function metrics(
     closing: number,
     net: number,
     start: string,
-    end: string
+    end: string,
+    flows: { date: string; amount: number }[]
 ): Metrics {
     if (opening === null)
         return { opening, closing, net, change: null, result: null, periodReturn: null };
     const change = closing - opening;
-    // Use the Dashboard calculation with invested capital rebased to the opening date.
-    const periodReturn =
-        opening + net > 0
-            ? toPeriodReturnSeries([
-                  { date: start, value: opening, invested: 0 },
-                  { date: end, value: closing, invested: net },
-              ])[1]
-            : null;
+    // Use the same daily weights while the remaining report fields migrate in #83.
+    const periodReturn = modifiedDietz(
+        opening,
+        closing,
+        previousDay(start),
+        end,
+        flows
+    ).gainPercent;
     return { opening, closing, net, change, result: change - net, periodReturn };
 }
 
@@ -120,6 +121,7 @@ export function buildReport(
     const openingMonth = shiftPeriod(period, -1);
     const closingMonth = through.slice(0, 7);
     let missingBasis = false;
+    const allFlows: { date: string; amount: number }[] = [];
     let opening = 0,
         closing = 0,
         net = 0;
@@ -128,12 +130,16 @@ export function buildReport(
         let closingSnapshot: ValueEntry | undefined;
         let first: ValueEntry | undefined;
         let flow = 0;
+        const datedFlows: { date: string; amount: number }[] = [];
         for (const snapshot of asset.valueHistory) {
             const date = snapshot.date.slice(0, 10);
             if (date > through) continue;
             if (!first || isLatest(first, snapshot)) first = snapshot;
-            if (date >= start) flow += capitalChangeForSnapshot(snapshot);
-            else if (isLatest(snapshot, openingSnapshot)) openingSnapshot = snapshot;
+            if (date >= start) {
+                const amount = capitalChangeForSnapshot(snapshot);
+                flow += amount;
+                datedFlows.push({ date, amount });
+            } else if (isLatest(snapshot, openingSnapshot)) openingSnapshot = snapshot;
             if (isLatest(snapshot, closingSnapshot)) closingSnapshot = snapshot;
         }
         // Until the first Snapshot, purchaseDate is the only evidence of eligibility.
@@ -163,7 +169,8 @@ export function buildReport(
             closingSnapshot.value,
             flow,
             start,
-            through
+            through,
+            datedFlows
         );
         rows.push({
             asset,
@@ -176,6 +183,7 @@ export function buildReport(
         opening += initial;
         closing += closingSnapshot.value;
         net += flow;
+        allFlows.push(...datedFlows);
     }
     const provisional =
         ongoing ||
@@ -183,7 +191,7 @@ export function buildReport(
         openingStatus.updated < openingStatus.expected ||
         closingStatus.updated < closingStatus.expected;
     const measured = rows.some(row => row.closingSnapshot.date.slice(0, 10) >= start);
-    const values = metrics(missingBasis ? null : opening, closing, net, start, through);
+    const values = metrics(missingBasis ? null : opening, closing, net, start, through, allFlows);
     return {
         measured,
         missingAssets,
