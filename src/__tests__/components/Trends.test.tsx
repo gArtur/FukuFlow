@@ -1,12 +1,117 @@
 import { render, screen, within, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { it, expect, vi } from 'vitest';
+import { it, expect, vi, afterEach } from 'vitest';
 import Insights from '../../components/insights/Insights';
 
 vi.mock('../../contexts/PrivacyContext', () => ({ usePrivacy: () => ({ isHidden: false }) }));
 vi.mock('../../contexts/SettingsContext', () => ({
     useSettings: () => ({ currency: 'USD', defaultFilter: 'all', formatAmount: String }),
 }));
+
+afterEach(() => vi.useRealTimers());
+
+it('anchors the new unit to the last completed reporting period', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2025, 7, 15));
+    render(
+        <MemoryRouter>
+            <Insights assets={[]} persons={[]} />
+        </MemoryRouter>
+    );
+    const trends = within(screen.getByRole('region', { name: 'Trends' }));
+    expect(screen.getByLabelText('Period')).toHaveValue('2025-07');
+    fireEvent.click(screen.getByRole('button', { name: 'Quarter', exact: true }));
+    expect(screen.getByLabelText('Period')).toHaveValue('2025-04');
+    expect(trends.getByRole('button', { name: /Q2 2025.*No history/ })).toHaveAttribute(
+        'aria-pressed',
+        'true'
+    );
+    expect(trends.queryByRole('button', { name: /Q3 2025.*No history/ })).not.toBeInTheDocument();
+    expect(trends.getByRole('button', { name: /Q3 2024.*No history/ })).toBeVisible();
+});
+
+it('keeps the custom range, report selection and navigation aligned across units', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2025, 7, 15));
+    render(
+        <MemoryRouter>
+            <Insights assets={[]} persons={[]} />
+        </MemoryRouter>
+    );
+    const trends = within(screen.getByRole('region', { name: 'Trends' }));
+    const custom = trends.getByRole('button', { name: 'Custom' });
+    fireEvent.click(custom);
+    const dialog = within(screen.getByRole('dialog', { name: 'Custom date range' }));
+    fireEvent.change(dialog.getByLabelText('From'), { target: { value: '2025-02' } });
+    fireEvent.change(dialog.getByLabelText('To'), { target: { value: '2025-05' } });
+    fireEvent.click(dialog.getByRole('button', { name: 'Apply range' }));
+
+    const period = screen.getByLabelText('Period');
+    const previous = screen.getByRole('button', { name: 'Previous period' });
+    const next = screen.getByRole('button', { name: 'Next period' });
+    expect(period).toHaveValue('2025-05');
+    expect(next).toBeDisabled();
+    expect(trends.getAllByRole('button', { name: /No history/ })).toHaveLength(4);
+    fireEvent.click(trends.getByRole('button', { name: /February 2025.*No history/ }));
+    expect(period).toHaveValue('2025-02');
+    expect(previous).toBeDisabled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Quarter', exact: true }));
+    expect(custom).toHaveAccessibleDescription('Jan 1, 2025 – Jun 30, 2025');
+    expect(period).toHaveValue('2025-04');
+    expect(trends.getAllByRole('button', { name: /No history/ })).toHaveLength(2);
+    fireEvent.click(previous);
+    expect(period).toHaveValue('2025-01');
+    expect(previous).toBeDisabled();
+});
+
+it('uses the selected owner’s Snapshot history for MAX and its preview', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2025, 7, 15));
+    render(
+        <MemoryRouter>
+            <Insights
+                assets={[
+                    {
+                        id: 'old',
+                        name: 'Old fund',
+                        category: 'etf',
+                        ownerId: 'old-owner',
+                        purchaseAmount: 100,
+                        purchaseDate: '2025-01-01',
+                        currentValue: 100,
+                        valueHistory: [{ date: '2025-01-31', value: 100 }],
+                    },
+                    {
+                        id: 'recent',
+                        name: 'Recent fund',
+                        category: 'etf',
+                        ownerId: 'recent-owner',
+                        purchaseAmount: 50,
+                        purchaseDate: '2025-06-01',
+                        currentValue: 50,
+                        valueHistory: [{ date: '2025-06-30', value: 50 }],
+                    },
+                ]}
+                persons={[
+                    { id: 'old-owner', name: 'Old owner' },
+                    { id: 'recent-owner', name: 'Recent owner' },
+                ]}
+            />
+        </MemoryRouter>
+    );
+    const trends = within(screen.getByRole('region', { name: 'Trends' }));
+    const max = trends.getByRole('button', { name: 'MAX' });
+    expect(max).toHaveAccessibleDescription('Jan 1, 2025 – Aug 31, 2025');
+    fireEvent.click(screen.getByRole('button', { name: 'Recent owner' }));
+    expect(max).toHaveAccessibleDescription('Jun 1, 2025 – Aug 31, 2025');
+    fireEvent.click(max);
+    expect(trends.queryByRole('button', { name: /January 2025/ })).not.toBeInTheDocument();
+    expect(trends.getByRole('button', { name: /June 2025/ })).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'All' }));
+    expect(max).toHaveAccessibleDescription('Jan 1, 2025 – Aug 31, 2025');
+    expect(trends.getByRole('button', { name: /January 2025/ })).toBeVisible();
+});
 
 it('selects a month without losing the visible range', () => {
     render(
