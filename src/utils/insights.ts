@@ -1,22 +1,9 @@
 import type { Asset, ValueEntry, ValuationFrequency } from '../types';
-import { formatFullMonthYear, getCurrentMonth, reportDate, previousDay } from './dateUtils';
+import { formatFullMonthYear, reportDate, previousDay } from './dateUtils';
 import { lacksOpeningBasis, toPeriodReturnSeries } from './performance';
+import { shiftPeriod, type Unit } from './dateRange';
 
-export const units = ['Month', 'Quarter', 'Year'] as const;
-export type Unit = (typeof units)[number];
-export const monthsPerUnit: Record<Unit, number> = { Month: 1, Quarter: 3, Year: 12 };
-
-export function shiftPeriod(period: string, delta: number, unit: Unit = 'Month') {
-    const [year, month] = period.split('-').map(Number);
-    const width = monthsPerUnit[unit];
-    return new Date(Date.UTC(year, (Math.floor((month - 1) / width) + delta) * width, 1))
-        .toISOString()
-        .slice(0, 7);
-}
-
-export function currentPeriod(unit: Unit = 'Month') {
-    return shiftPeriod(getCurrentMonth(), 0, unit);
-}
+export { units, monthsPerUnit, shiftPeriod, currentPeriod, type Unit } from './dateRange';
 
 export function periodLabel(period: string, unit: Unit = 'Month') {
     const [year, month] = period.split('-');

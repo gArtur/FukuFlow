@@ -333,9 +333,10 @@ function AppContent() {
                                             selected={selectedOwner}
                                             onSelect={setSelectedOwner}
                                         />
-                                        {filteredHasHistory && (
+                                        {(filteredHasHistory || timeRange === 'Custom') && (
                                             <PortfolioDateRange
                                                 assets={filteredAssets}
+                                                calendarAssets={allAssets}
                                                 {...{
                                                     timeRange,
                                                     setTimeRange,
@@ -373,7 +374,7 @@ function AppContent() {
                                         <PortfolioPerformanceProvider
                                             assets={filteredAssets}
                                             window={
-                                                filteredHasHistory
+                                                filteredHasHistory || timeRange === 'Custom'
                                                     ? {
                                                           assetsFollowGeneral,
                                                           timeRange,
@@ -384,7 +385,7 @@ function AppContent() {
                                             }
                                         >
                                             <div className="charts-row">
-                                                {filteredHasHistory ? (
+                                                {filteredHasHistory || timeRange === 'Custom' ? (
                                                     <TotalWorthChart />
                                                 ) : (
                                                     <InitialPortfolioOverview

@@ -1,5 +1,5 @@
 import type { Asset, TimeRange } from '../types';
-import { getDateRangeFromTimeRange } from './dateUtils';
+import { portfolioRange } from './dateRange';
 import { calculatePerformance } from './performance';
 
 /** Legacy assets may have an imported current value before their first snapshot. */
@@ -18,6 +18,7 @@ export interface AssetGainOptions {
     timeRange?: TimeRange;
     customStartDate?: string;
     customEndDate?: string;
+    today?: string;
 }
 
 export interface AssetGain {
@@ -49,11 +50,15 @@ export function computeAssetGain(asset: Asset, options: AssetGainOptions = {}): 
     }));
 
     if (assetsFollowGeneral && timeRange && timeRange !== 'MAX') {
-        const { startDate, endDate } = getDateRangeFromTimeRange(
+        const range = portfolioRange(
+            [asset],
             timeRange,
             customStartDate,
-            customEndDate
+            customEndDate,
+            options.today
         );
+        const startDate = new Date(range.from);
+        const endDate = new Date(range.to);
         const perf = calculatePerformance([asset], startDate, endDate, true);
         gain = perf.calculatedGain;
         gainPercent = perf.gainPercent;

@@ -126,9 +126,15 @@ describe('getDateRangeFromTimeRange', () => {
         vi.useRealTimers();
     });
 
-    it('MAX returns startDate from year 2000', () => {
-        const { startDate, endDate } = getDateRangeFromTimeRange('MAX');
-        expect(startDate.getFullYear()).toBe(2000);
+    it('MAX uses the supplied scope history start', () => {
+        const { startDate, endDate } = getDateRangeFromTimeRange(
+            'MAX',
+            undefined,
+            undefined,
+            undefined,
+            '1998-06-05'
+        );
+        expect(startDate.toISOString().slice(0, 10)).toBe('1998-06-05');
         expect(endDate.toDateString()).toBe(FIXED_NOW.toDateString());
     });
 

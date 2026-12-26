@@ -1,10 +1,11 @@
 import DateRangePicker from './DateRangePicker';
 import type { Asset, TimeRange } from '../types';
-import { historyStart, resolveRange, type DateRange } from '../utils/dateRange';
-import { reportDate } from '../utils/dateUtils';
+import { calendarBounds, portfolioRange, type DateRange } from '../utils/dateRange';
+import { useReportingDate } from '../hooks/useReportingDate';
 
 export default function PortfolioDateRange({
     assets,
+    calendarAssets = assets,
     timeRange,
     customStartDate,
     customEndDate,
@@ -13,6 +14,7 @@ export default function PortfolioDateRange({
     setCustomEndDate,
 }: {
     assets: Asset[];
+    calendarAssets?: Asset[];
     timeRange: TimeRange;
     customStartDate: string;
     customEndDate: string;
@@ -20,11 +22,9 @@ export default function PortfolioDateRange({
     setCustomStartDate: (date: string) => void;
     setCustomEndDate: (date: string) => void;
 }) {
-    const bounds = { from: historyStart(assets), to: reportDate() };
-    const selection =
-        timeRange === 'Custom' && customStartDate && customEndDate
-            ? { from: customStartDate, to: customEndDate }
-            : resolveRange(timeRange === 'Custom' ? 'MAX' : timeRange, bounds, 'Day');
+    const today = useReportingDate();
+    const selection = portfolioRange(assets, timeRange, customStartDate, customEndDate, today);
+    const bounds = calendarBounds(calendarAssets, today, selection);
     function apply(range: DateRange) {
         setCustomStartDate(range.from);
         setCustomEndDate(range.to);
@@ -34,6 +34,7 @@ export default function PortfolioDateRange({
         <DateRangePicker
             selection={{ ...selection, preset: timeRange }}
             bounds={bounds}
+            previewPreset={preset => portfolioRange(assets, preset, undefined, undefined, today)}
             onSelect={setTimeRange}
             onApply={apply}
         />

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { cx } from '../utils/cx';
-import { chartDate } from '../utils/dateUtils';
+import { chartDate, isDateOnly } from '../utils/dateUtils';
 import {
     periodStart,
     periodEnd,
@@ -94,10 +94,7 @@ export default function DateRangePicker({
     useEffect(() => {
         if (open) dialog.current?.focus();
     }, [open]);
-    const isDate = (date: string) =>
-        /^\d{4}-\d{2}-\d{2}$/.test(date) &&
-        Number.isFinite(Date.parse(date)) &&
-        new Date(date).toISOString().slice(0, 10) === date;
+    const isDate = isDateOnly;
     const valid =
         draft &&
         isDate(draft.from) &&

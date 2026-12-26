@@ -139,6 +139,15 @@ export function reportDate() {
     ].join('-');
 }
 
+export function isDateOnly(value: unknown): value is string {
+    return (
+        typeof value === 'string' &&
+        /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+        Number.isFinite(Date.parse(value)) &&
+        new Date(value).toISOString().slice(0, 10) === value
+    );
+}
+
 export function previousDay(day: string) {
     return new Date(Date.parse(day) - 86400000).toISOString().slice(0, 10);
 }
@@ -149,10 +158,12 @@ export function previousDay(day: string) {
 export function getDateRangeFromTimeRange(
     timeRange: TimeRange,
     customStartDate?: string,
-    customEndDate?: string
+    customEndDate?: string,
+    today = reportDate(),
+    earliest = today
 ): { startDate: Date; endDate: Date } {
-    const now = new Date(reportDate());
-    let startDate = new Date('2000-01-01');
+    const now = new Date(today);
+    let startDate = new Date(earliest);
     let endDate = now;
 
     if (timeRange === '6M' || timeRange === '1Y' || timeRange === '2Y' || timeRange === '5Y') {
@@ -165,9 +176,9 @@ export function getDateRangeFromTimeRange(
         startDate = month;
     } else if (timeRange === 'YTD') {
         startDate = new Date(Date.UTC(now.getUTCFullYear(), 0, 1));
-    } else if (timeRange === 'Custom' && customStartDate) {
+    } else if (timeRange === 'Custom' && isDateOnly(customStartDate)) {
         startDate = new Date(customStartDate);
-        if (customEndDate) endDate = new Date(customEndDate);
+        if (isDateOnly(customEndDate)) endDate = new Date(customEndDate);
     }
 
     return { startDate, endDate };

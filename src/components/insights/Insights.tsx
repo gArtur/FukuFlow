@@ -195,7 +195,15 @@ export default function Insights({
                 Report settings
             </button>
             {settingsOpen && (
-                <ReportSettings preferences={preferences} update={replacePreferences} />
+                <ReportSettings
+                    preferences={preferences}
+                    update={replacePreferences}
+                    openingOffsets={
+                        preferences.range === 'Custom'
+                            ? reportingPeriods.map(value => periods.indexOf(value))
+                            : Array.from(new Set([1, 0, preferences.offset]))
+                    }
+                />
             )}
         </div>
     );

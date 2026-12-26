@@ -1,4 +1,4 @@
-import { previousDay, reportDate } from './dateUtils';
+import { previousDay } from './dateUtils';
 import type { Asset, ValueEntry } from '../types';
 import { monthlyReturns } from './subPeriodReturn';
 
@@ -6,6 +6,9 @@ export interface PerformanceDatum {
     date: string;
     value: number;
     invested: number;
+    /** Actual latest and oldest carried valuations contributing to this point. */
+    valuationDate?: string;
+    earliestValuationDate?: string;
 }
 
 export interface PerformanceStats {
@@ -71,7 +74,7 @@ export function calculatePerformance(
     const endDateStr = endDate.toISOString().slice(0, 10);
     // A snapshot on day one is already a closing balance. Start from the preceding close.
     const needsOpening = includeStartInTimeline && allDates.has(startDateStr);
-    allDates.add(reportDate());
+    allDates.add(endDateStr);
     if (includeStartInTimeline) allDates.add(startDateStr);
     const filteredDates = [...allDates].filter(d => d >= startDateStr && d <= endDateStr).sort();
     if (needsOpening && filteredDates.length) filteredDates.unshift(previousDay(startDateStr));
@@ -95,16 +98,25 @@ export function calculatePerformance(
     const historyTimeline = filteredDates.map(date => {
         let totalValue = 0;
         let totalInvested = 0;
+        const valuationDates: string[] = [];
 
         processedAssets.forEach(({ sortedHistory }) => {
             const idx = findLatestEntryIndex(sortedHistory, date);
             if (idx >= 0) {
                 totalValue += sortedHistory[idx].value;
                 totalInvested += sortedHistory[idx].runningInvested;
+                valuationDates.push(sortedHistory[idx].dateStr);
             }
         });
 
-        return { date, value: totalValue, invested: totalInvested };
+        valuationDates.sort();
+        return {
+            date,
+            value: totalValue,
+            invested: totalInvested,
+            valuationDate: valuationDates.at(-1),
+            earliestValuationDate: valuationDates[0],
+        };
     });
 
     const currentValue =
@@ -114,17 +126,21 @@ export function calculatePerformance(
     const startValue = historyTimeline.length > 0 ? historyTimeline[0].value : 0;
     const startInvested = historyTimeline.length > 0 ? historyTimeline[0].invested : 0;
 
+    const missingValuations =
+        processedAssets.some(({ sortedHistory }) => sortedHistory.length > 0) &&
+        !historyTimeline.some(point => point.valuationDate);
     const missingBasis =
-        includeStartInTimeline &&
-        processedAssets.some(({ sortedHistory }) => {
-            const first = sortedHistory[0];
-            return (
-                first &&
-                first.dateStr >= startDateStr &&
-                first.dateStr <= endDateStr &&
-                lacksOpeningBasis(first)
-            );
-        });
+        missingValuations ||
+        (includeStartInTimeline &&
+            processedAssets.some(({ sortedHistory }) => {
+                const first = sortedHistory[0];
+                return (
+                    first &&
+                    first.dateStr >= startDateStr &&
+                    first.dateStr <= endDateStr &&
+                    lacksOpeningBasis(first)
+                );
+            }));
 
     const startTotalGain = startValue - startInvested;
     const endTotalGain = currentValue - currentInvested;

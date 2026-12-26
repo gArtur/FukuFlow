@@ -1,5 +1,5 @@
-import { shiftPeriod, units, type Unit } from '../../utils/insights';
-import { presets, type DateRange } from '../../utils/dateRange';
+import { shiftPeriod, units, type Unit, presets, type DateRange } from '../../utils/dateRange';
+import { isDateOnly } from '../../utils/dateUtils';
 import type { TimeRange } from '../../types';
 import type { HistoryView, Metric } from './Trends';
 import type { RankingUnit } from './Ranking';
@@ -7,6 +7,7 @@ import type { RankingUnit } from './Ranking';
 export interface Preferences {
     unit: Unit;
     offset: number;
+    anchorOffset?: number;
     display: 'Summary' | 'Waterfall';
     compare: boolean;
     pinned: string | null;
@@ -15,6 +16,7 @@ export interface Preferences {
     pair: boolean;
     range: TimeRange;
     customRange?: DateRange;
+    customPeriod?: string;
     ranking: RankingUnit;
     limit: number;
 }
@@ -63,14 +65,25 @@ export function loadPreferences(): Preferences {
         if (
             saved.range === 'Custom' &&
             (!saved.customRange ||
-                !/^\d{4}-\d{2}-\d{2}$/.test(saved.customRange.from) ||
-                !/^\d{4}-\d{2}-\d{2}$/.test(saved.customRange.to) ||
-                !Number.isFinite(Date.parse(saved.customRange.from)) ||
-                !Number.isFinite(Date.parse(saved.customRange.to)) ||
+                !isDateOnly(saved.customRange.from) ||
+                !isDateOnly(saved.customRange.to) ||
                 saved.customRange.from > saved.customRange.to)
         )
             saved.range = defaults.range;
         if (saved.unit === 'Year' && saved.range === '6M') saved.range = '1Y';
+        if (saved.range !== 'Custom') {
+            delete saved.customRange;
+            delete saved.customPeriod;
+        } else if (
+            typeof saved.customPeriod !== 'string' ||
+            !isDateOnly(saved.customPeriod + '-01') ||
+            shiftPeriod(saved.customPeriod, 0, saved.unit) !== saved.customPeriod
+        ) {
+            delete saved.customPeriod;
+        }
+        if (!Number.isSafeInteger(saved.anchorOffset) || saved.anchorOffset < 0) {
+            delete saved.anchorOffset;
+        }
         delete saved.personId;
         const pin = saved.pinned;
         saved.pinned =

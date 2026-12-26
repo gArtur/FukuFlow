@@ -65,13 +65,18 @@ export default function TotalWorthChart() {
     // Performance comes from the shared PortfolioPerformance source, computed once
     // per (assets, window) and reused by the cards, the table, and this chart.
     const { history, currentValue, calculatedGain, gainPercent: calculatedGainPercent } = portfolio;
+    const closingPoint = history.at(-1);
+    const closingEstimate =
+        closingPoint?.earliestValuationDate &&
+        closingPoint.earliestValuationDate < closingPoint.date;
+    const noValuation = !closingPoint?.valuationDate;
 
     // Header gain/% come from the same snapshot-history computation the chart plots,
     // in every range (incl. MAX), so the Performance line always lands on the header.
     const displayGain = calculatedGain;
     const displayGainPercent = calculatedGainPercent;
 
-    const unavailable = displayGain === null || displayGainPercent === null;
+    const unavailable = noValuation || displayGain === null || displayGainPercent === null;
     const cagr =
         unavailable || history.length < 2 ? null : calculateCAGR(history, displayGainPercent);
     const formatPercent = (value: number) => {
@@ -315,7 +320,7 @@ export default function TotalWorthChart() {
                 <div>
                     <dt>Total Worth</dt>
                     <dd data-testid="total-worth-value">
-                        {history.length === 0 ? '—' : formatAmount(currentValue)}
+                        {noValuation ? '—' : formatAmount(currentValue)}
                     </dd>
                 </div>
                 <div>
@@ -333,6 +338,18 @@ export default function TotalWorthChart() {
                     </dd>
                 </div>
             </dl>
+            {noValuation ? (
+                <p role="status">No Snapshot history for this period.</p>
+            ) : closingEstimate && closingPoint ? (
+                <p role="status">
+                    Estimated closing value on {chartDate.format(new Date(closingPoint.date))}.{' '}
+                    Valuations as of{' '}
+                    {chartDate.format(new Date(closingPoint.earliestValuationDate!))}
+                    {closingPoint.valuationDate !== closingPoint.earliestValuationDate &&
+                        ' – ' + chartDate.format(new Date(closingPoint.valuationDate!))}
+                    .
+                </p>
+            ) : null}
             <div
                 className="line-chart-container"
                 onMouseLeave={() => {
@@ -343,7 +360,11 @@ export default function TotalWorthChart() {
                     }
                 }}
             >
-                {isPerformance && unavailable ? (
+                {noValuation ? (
+                    <div className="empty-state">
+                        No valuation available by the selected closing day.
+                    </div>
+                ) : isPerformance && unavailable ? (
                     <div className="empty-state">
                         Add an opening valuation to calculate performance.
                     </div>
@@ -363,7 +384,7 @@ export default function TotalWorthChart() {
                     </div>
                 )}
             </div>
-            {history.length > 1 && !(isPerformance && unavailable) && (
+            {!noValuation && history.length > 1 && !(isPerformance && unavailable) && (
                 <div className={styles.legend} role="group" aria-label="Chart legend">
                     <span>
                         <i style={{ borderColor: lineColor }} />
