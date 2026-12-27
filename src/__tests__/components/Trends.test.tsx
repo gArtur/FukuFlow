@@ -228,3 +228,50 @@ it('uses the same two-year span for monthly, quarterly and annual trends', () =>
     expect(trends.getAllByRole('button', { name: /No history/ })).toHaveLength(2);
     expect(trends.getByRole('button', { name: '6M' })).toBeDisabled();
 });
+
+it('keeps the selected report inside the MAX window when history starts this month', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2025, 7, 15));
+    render(
+        <MemoryRouter>
+            <Insights
+                assets={[
+                    {
+                        id: 'older',
+                        name: 'Older asset',
+                        category: 'cash',
+                        ownerId: 'old',
+                        purchaseDate: '2025-01-01',
+                        purchaseAmount: 100,
+                        currentValue: 100,
+                        valueHistory: [{ date: '2025-01-31', value: 100 }],
+                    },
+                    {
+                        id: 'recent',
+                        name: 'Recent asset',
+                        category: 'cash',
+                        ownerId: 'new',
+                        purchaseDate: '2025-08-01',
+                        purchaseAmount: 100,
+                        currentValue: 100,
+                        valueHistory: [{ date: '2025-08-01', value: 100 }],
+                    },
+                ]}
+                persons={[
+                    { id: 'old', name: 'Old owner' },
+                    { id: 'new', name: 'New owner' },
+                ]}
+            />
+        </MemoryRouter>
+    );
+    const trends = within(screen.getByRole('region', { name: 'Trends' }));
+    fireEvent.click(trends.getByRole('button', { name: 'MAX' }));
+    expect(screen.getByLabelText('Period')).toHaveValue('2025-07');
+    fireEvent.click(screen.getByRole('button', { name: 'New owner' }));
+    expect(screen.getByLabelText('Period')).toHaveValue('2025-08');
+    expect(trends.getByRole('button', { name: /August 2025/ })).toHaveAttribute(
+        'aria-pressed',
+        'true'
+    );
+    expect(trends.queryByRole('button', { name: /July 2025/ })).not.toBeInTheDocument();
+});

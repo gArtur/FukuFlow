@@ -7,6 +7,7 @@ import {
     type PerformanceReason,
 } from './performance';
 import { shiftPeriod, type Unit } from './dateRange';
+import { orderedSnapshots } from './snapshotOrder';
 
 export { units, monthsPerUnit, shiftPeriod, currentPeriod, type Unit } from './dateRange';
 
@@ -153,13 +154,9 @@ export function buildReport(
             : asset.purchaseDate.slice(0, 10) <= through
     );
     for (const asset of scope) {
-        const history = asset.valueHistory
-            .filter(snapshot => snapshot.date.slice(0, 10) <= through)
-            .sort(
-                (a, b) =>
-                    a.date.slice(0, 10).localeCompare(b.date.slice(0, 10)) ||
-                    (a.id ?? 0) - (b.id ?? 0)
-            );
+        const history = orderedSnapshots(asset.valueHistory).filter(
+            snapshot => snapshot.date.slice(0, 10) <= through
+        );
         const closingSnapshot = history.at(-1);
         const openingSnapshot = history
             .filter(snapshot => snapshot.date.slice(0, 10) < start)

@@ -1,5 +1,6 @@
 import { previousDay, isDateOnly } from './dateUtils';
 import type { Asset } from '../types';
+import { orderedSnapshots } from './snapshotOrder';
 import {
     capitalChangeForSnapshot,
     hasRecordedCapital,
@@ -156,7 +157,7 @@ function latestBefore(history: Valuation[], date: string): Valuation | undefined
  * supplies the measured baseline. All prefixes use the same dated scope flows.
  */
 export function calculatePerformance(
-    assets: Asset[],
+    assets: readonly Pick<Asset, 'id' | 'purchaseDate' | 'valueHistory'>[],
     startDate: Date,
     endDate: Date
 ): PerformanceStats {
@@ -166,13 +167,7 @@ export function calculatePerformance(
     const histories = assets.map(asset => {
         let invested = 0;
         let capitalKnown = true;
-        const snapshots = [...asset.valueHistory]
-            .filter(snapshot => isDateOnly(snapshot.date.slice(0, 10)))
-            .sort(
-                (a, b) =>
-                    a.date.slice(0, 10).localeCompare(b.date.slice(0, 10)) ||
-                    (a.id ?? 0) - (b.id ?? 0)
-            );
+        const snapshots = orderedSnapshots(asset.valueHistory);
         const history = snapshots.map((snapshot, index) => {
             invested += capitalChangeForSnapshot(snapshot);
             if (index === 0) capitalKnown = hasRecordedCapital(snapshot);

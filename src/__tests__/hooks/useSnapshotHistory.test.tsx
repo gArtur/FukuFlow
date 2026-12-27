@@ -108,11 +108,11 @@ describe('useSnapshotHistory', () => {
             expect(result.current[0].periodGL).toBe(200);
         });
 
-        it('basis for periodGLPercent includes flow', () => {
+        it('closing-day flow has zero weight in periodGLPercent', () => {
             const { result } = renderHook(() => useSnapshotHistory(history));
-            // basis = prevValue(1000) + flow(200) = 1200
-            // periodGLPercent = 200/1200*100 ≈ 16.67%
-            expect(result.current[0].periodGLPercent).toBeCloseTo(16.667, 2);
+            // At EOD the closing-day contribution has zero weight; basis = 1000.
+            // periodGLPercent = 200/1000*100 = 20%
+            expect(result.current[0].periodGLPercent).toBeCloseTo(20, 2);
         });
     });
 
@@ -167,6 +167,47 @@ describe('useSnapshotHistory', () => {
         });
     });
 
+    it('records a profitable complete withdrawal without losing its measured return', () => {
+        const history: ValueEntry[] = [
+            { date: '2025-05-31', value: 100, openingCapital: 100, flowKind: 'opening' },
+            { date: '2025-06-30', value: 0, investmentChange: -120, flowKind: 'external' },
+        ];
+        const { result } = renderHook(() => useSnapshotHistory(history));
+        expect(result.current[0]).toMatchObject({
+            periodGL: 20,
+            periodGLPercent: 20,
+            ytdGL: 20,
+            ytdROI: 20,
+            cumGL: 20,
+            roi: null,
+        });
+    });
+
+    it('retains the recorded historical capital but withholds first opening-period gains', () => {
+        const history: ValueEntry[] = [
+            { date: '2025-05-31', value: 150, openingCapital: 100, flowKind: 'opening' },
+            { date: '2025-06-30', value: 170, flowKind: 'external', investmentChange: 0 },
+        ];
+        const { result } = renderHook(() => useSnapshotHistory(history));
+        expect(result.current[1]).toMatchObject({
+            periodGL: null,
+            periodGLPercent: null,
+            ytdGL: null,
+            ytdROI: null,
+            cumGL: 50,
+            roi: 50,
+        });
+        expect(result.current[0]).toMatchObject({ periodGL: 20, cumGL: 70 });
+    });
+
+    it('orders same-day snapshots by id regardless of timestamp', () => {
+        const history: ValueEntry[] = [
+            { id: 1, date: '2025-06-30T12:00:00Z', value: 100 },
+            { id: 2, date: '2025-06-30T08:00:00Z', value: 120 },
+        ];
+        const { result } = renderHook(() => useSnapshotHistory(history));
+        expect(result.current.map(row => row.id)).toEqual([2, 1]);
+    });
     // ─── Memoization ─────────────────────────────────────────────────────────
 
     it('returns the same reference for the same input array reference', () => {

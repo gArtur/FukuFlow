@@ -74,3 +74,34 @@ it('does not subtract a carried valuation from a measured gain', async () => {
     expect(comparison.getByText('No Snapshot')).toBeVisible();
     expect(comparison.getByRole('row', { name: /Gain\/Loss/ })).toHaveTextContent('—-15—');
 });
+
+it('withholds differences when one period has incomplete valuation coverage', async () => {
+    const user = userEvent.setup();
+    const laterHolding: Asset = {
+        ...fund,
+        id: 'later',
+        name: 'Later recorded holding',
+        purchaseDate: '2024-01-01',
+        valueHistory: [
+            { date: '2024-03-31', value: 100, openingCapital: 100, flowKind: 'opening' },
+        ],
+    };
+    render(
+        <MemoryRouter>
+            <Insights assets={[fund, laterHolding]} persons={[]} />
+        </MemoryRouter>
+    );
+    await user.selectOptions(screen.getByLabelText('Period'), '2024-03');
+    await user.click(screen.getByRole('button', { name: 'Compare' }));
+    const table = within(screen.getByRole('table', { name: 'Period comparison' }));
+    expect(
+        within(table.getByRole('row', { name: /Period Return/ }))
+            .getAllByRole('cell')
+            .at(-1)
+    ).toHaveTextContent('—');
+    expect(
+        within(table.getByRole('row', { name: /Gain\/Loss/ }))
+            .getAllByRole('cell')
+            .at(-1)
+    ).toHaveTextContent('—');
+});

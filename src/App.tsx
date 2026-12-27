@@ -8,7 +8,7 @@ import {
     useLocation,
     Navigate,
 } from 'react-router-dom';
-import { Toaster, toast } from 'react-hot-toast';
+import { Toaster } from 'react-hot-toast';
 import './index.css';
 import { usePortfolio } from './hooks/usePortfolio';
 import { usePersons } from './hooks/usePersons';
@@ -35,7 +35,7 @@ import AssetDetail from './components/AssetDetail';
 import Settings from './components/Settings';
 import Insights from './components/insights/Insights';
 import PortfolioHeatmap from './components/PortfolioHeatmap';
-import { ApiClient } from './lib/apiClient';
+import { useSnapshotActions } from './hooks/useSnapshotActions';
 import MigrationTool from './components/MigrationTool';
 import SkeletonDashboard from './components/SkeletonDashboard';
 import LoginPage from './components/LoginPage';
@@ -103,6 +103,19 @@ function AppContent() {
     const [showOnboarding, setShowOnboarding] = useState(false);
     const [showRestore, setShowRestore] = useState(false);
 
+    const {
+        handleSubmitSnapshot,
+        handleUpdateSnapshot,
+        handleDeleteSnapshot,
+        handleImportSnapshots,
+        handleSaveTransfer,
+        handleDeleteTransfer,
+    } = useSnapshotActions({
+        assets: allAssets,
+        refreshAssets,
+        closeSnapshotModal: () => setShowSnapshotModal(false),
+        closeEditSnapshotModal: () => setShowEditSnapshotModal(false),
+    });
     // Time range state lifted from TotalWorthChart for sharing with Asset Cards
     const [timeRange, setTimeRange] = useState<TimeRange>(defaultDateRange || '1Y');
     const [customStartDate, setCustomStartDate] = useState<string>('');
@@ -146,19 +159,6 @@ function AppContent() {
         setShowSnapshotModal(true);
     };
 
-    const handleSubmitSnapshot = async (assetId: string, snapshot: SnapshotInput) => {
-        try {
-            await ApiClient.addSnapshot(assetId, snapshot);
-            await refreshAssets();
-            setShowSnapshotModal(false);
-            toast.success('Snapshot added successfully');
-        } catch (error) {
-            console.error('Failed to add snapshot:', error);
-            toast.error('Failed to add snapshot');
-            throw error;
-        }
-    };
-
     const handleEditSnapshot = (snapshot: ValueEntry & { id: number }) => {
         if (snapshot.transferId) {
             setTransfer({ id: snapshot.transferId, editing: true });
@@ -166,52 +166,6 @@ function AppContent() {
         }
         setEditingSnapshot(snapshot);
         setShowEditSnapshotModal(true);
-    };
-
-    const handleUpdateSnapshot = async (id: number, data: SnapshotInput) => {
-        try {
-            await ApiClient.updateSnapshot(id, data);
-            await refreshAssets();
-            setShowEditSnapshotModal(false);
-            toast.success('Snapshot updated successfully');
-        } catch (error) {
-            console.error('Failed to update snapshot:', error);
-            toast.error('Failed to update snapshot');
-            throw error;
-        }
-    };
-
-    const handleDeleteSnapshot = async (id: number) => {
-        try {
-            const snapshot = allAssets
-                .flatMap(asset => asset.valueHistory)
-                .find(entry => entry.id === id);
-            if (snapshot?.transferId) await ApiClient.deleteTransfer(snapshot.transferId);
-            else await ApiClient.deleteSnapshot(id);
-            await refreshAssets();
-            setShowEditSnapshotModal(false);
-            toast.success('Snapshot deleted');
-        } catch (error) {
-            console.error('Failed to delete snapshot:', error);
-            toast.error('Failed to delete snapshot');
-        }
-    };
-
-    const handleImportSnapshots = async (
-        assetId: string,
-        snapshots: SnapshotInput[]
-    ): Promise<{ success: number; failed: number; errors: string[] }> => {
-        // All-or-nothing bulk import: a single request, then one refresh.
-        try {
-            const { inserted } = await ApiClient.bulkAddSnapshots(assetId, snapshots);
-            await refreshAssets();
-            toast.success(`Successfully imported ${inserted} snapshots`);
-            return { success: inserted, failed: 0, errors: [] };
-        } catch (error) {
-            const message = error instanceof Error ? error.message : 'Failed to import snapshots';
-            toast.error(message);
-            return { success: 0, failed: snapshots.length, errors: [message] };
-        }
     };
 
     const handleCloseAddModal = () => {
@@ -582,16 +536,8 @@ function AppContent() {
                     assets={allAssets}
                     persons={persons}
                     onClose={() => setTransfer(null)}
-                    onSave={async (id, data) => {
-                        await ApiClient.saveTransfer(id, data);
-                        await refreshAssets();
-                        toast.success('Transfer saved');
-                    }}
-                    onDelete={async id => {
-                        await ApiClient.deleteTransfer(id);
-                        await refreshAssets();
-                        toast.success('Transfer deleted');
-                    }}
+                    onSave={handleSaveTransfer}
+                    onDelete={handleDeleteTransfer}
                 />
             )}
         </>

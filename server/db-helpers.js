@@ -19,7 +19,7 @@
  * history. This is the per-asset form of the startup reconciliation.
  * @param {string} assetId
  */
-function reconcileAsset(db, assetId) {
+function reconcileAsset(db, assetId, { clearEmptyValue = false } = {}) {
     const derived = db.get(
         `SELECT
             (SELECT value FROM asset_history
@@ -29,18 +29,17 @@ function reconcileAsset(db, assetId) {
         [assetId, assetId]
     );
 
-    // No snapshots remain: re-derive Invested Capital (0) but leave the last
-    // known Total Worth untouched, mirroring startup reconciliation.
-    if (derived.latestValue === null) {
+    // Startup and legacy restores may contain an untracked imported value.
+    // A history mutation that removed the last valuation must clear its derived value.
+    if (derived.latestValue === null && !clearEmptyValue) {
         db.run('UPDATE assets SET purchaseAmount = ? WHERE id = ?', [
             derived.investedCapital,
             assetId,
         ]);
         return;
     }
-
     db.run('UPDATE assets SET currentValue = ?, purchaseAmount = ? WHERE id = ?', [
-        derived.latestValue,
+        derived.latestValue ?? 0,
         derived.investedCapital,
         assetId,
     ]);
@@ -111,7 +110,7 @@ function mutateSnapshot(db, snapshotId, mutate) {
         if (snapshot.transferId) throw new SnapshotConflict('Edit or delete both transfer legs together');
         mutate(snapshot);
         assertOpeningFirst(db, snapshot.assetId);
-        reconcileAsset(db, snapshot.assetId);
+        reconcileAsset(db, snapshot.assetId, { clearEmptyValue: true });
         return true;
     });
 }

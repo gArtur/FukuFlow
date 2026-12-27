@@ -1,7 +1,47 @@
 import { describe, it, expect } from 'vitest';
 import { parseSnapshotCsv } from '../../utils/parseSnapshotCsv';
+import { snapshotsToCsv } from '../../utils/csvExport';
 
 describe('parseSnapshotCsv', () => {
+    it('round-trips the closing valuation and dated changes for out-of-timestamp-order same-day snapshots', () => {
+        const history = [
+            {
+                id: 2,
+                date: '2025-06-30T08:00:00Z',
+                value: 120,
+                investmentChange: 5,
+                flowKind: 'external' as const,
+                notes: 'Closing, "second"',
+            },
+            {
+                id: 1,
+                date: '2025-06-30T12:00:00Z',
+                value: 100,
+                openingCapital: 80,
+                investmentChange: 0,
+                flowKind: 'opening' as const,
+                notes: 'Opening',
+            },
+        ];
+        const restored = parseSnapshotCsv(snapshotsToCsv(history));
+        expect(restored).toMatchObject([
+            {
+                date: '2025-06-30T00:00:00.000Z',
+                value: 100,
+                investmentChange: 0,
+                openingCapital: 80,
+                flowKind: 'opening',
+                notes: 'Opening',
+            },
+            {
+                date: '2025-06-30T00:00:00.000Z',
+                value: 120,
+                investmentChange: 5,
+                flowKind: 'external',
+                notes: 'Closing, "second"',
+            },
+        ]);
+    });
     it('parses a header row and ISO dates', () => {
         const csv = ['Date,Value,Invested,Notes', '2024-01-15,10000,5000,Initial deposit'].join(
             '\n'

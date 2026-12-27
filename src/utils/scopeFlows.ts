@@ -1,4 +1,5 @@
 import type { Asset, ValueEntry } from '../types';
+import { orderedSnapshots } from './snapshotOrder';
 
 /** Use getRandomValues so retry ids also work on non-localhost self-hosted HTTP. */
 export function newTransferId(): string {
@@ -53,21 +54,21 @@ interface TransferLeg {
  * A linked transfer that leaves and reaches two included assets contributes
  * in-transit value between the actual dates, and no external flow.
  */
-export function resolveScopeFlows(assets: readonly Asset[]) {
+export function resolveScopeFlows(assets: readonly Pick<Asset, 'id' | 'valueHistory'>[]) {
     const openingBalances: OpeningBalance[] = [];
     const flows: ScopeFlow[] = [];
     const transfers = new Map<string, TransferLeg[]>();
     const unmeasuredAssetIds: string[] = [];
     const inTransit: { departure: string; arrival: string; amount: number }[] = [];
-    const earliest = assets
-        .flatMap(asset => asset.valueHistory.map(snapshot => snapshot.date.slice(0, 10)))
+    const histories = assets.map(asset => ({
+        asset,
+        snapshots: orderedSnapshots(asset.valueHistory),
+    }));
+    const earliest = histories
+        .flatMap(({ snapshots }) => (snapshots.length ? [snapshots[0].date.slice(0, 10)] : []))
         .sort()[0];
 
-    for (const asset of assets) {
-        const snapshots = [...asset.valueHistory].sort(
-            (a, b) =>
-                a.date.slice(0, 10).localeCompare(b.date.slice(0, 10)) || (a.id ?? 0) - (b.id ?? 0)
-        );
+    for (const { asset, snapshots } of histories) {
         if (!snapshots.length) unmeasuredAssetIds.push(asset.id);
         snapshots.forEach((snapshot, index) => {
             const date = snapshot.date.slice(0, 10);

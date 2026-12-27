@@ -64,15 +64,6 @@ export function useReportNavigation(assets: Asset[], owner: string) {
         range === 'Custom' && customRange
             ? normalizeRange(customRange, fullBounds, unit)
             : undefined;
-    const reportingPeriods = custom ? periods.filter(p => includesPeriod(custom, p)) : periods;
-    const preferredPeriod =
-        custom && preferences.customPeriod
-            ? preferences.customPeriod
-            : (periods[offset] ?? periods[1] ?? current);
-    const period = reportingPeriods.includes(preferredPeriod)
-        ? preferredPeriod
-        : reportingPeriods[0];
-
     const scopedAssets = useMemo(
         () => assets.filter(asset => owner === 'all' || asset.ownerId === owner),
         [assets, owner]
@@ -82,6 +73,18 @@ export function useReportNavigation(assets: Asset[], owner: string) {
         from: historyFrom,
         to: fullBounds.to,
     };
+    const fixedRange = custom ?? (range === 'MAX' ? maxBounds : undefined);
+    const reportingPeriods = fixedRange
+        ? periods.filter(p => includesPeriod(fixedRange, p))
+        : periods;
+    const preferredPeriod =
+        custom && preferences.customPeriod
+            ? preferences.customPeriod
+            : (periods[offset] ?? periods[1] ?? current);
+    const period = reportingPeriods.includes(preferredPeriod)
+        ? preferredPeriod
+        : reportingPeriods[0];
+
     const bounds = range === 'MAX' ? maxBounds : fullBounds;
     const preset = range === 'Custom' ? 'MAX' : range;
     const storedAnchor = periods[preferences.anchorOffset ?? offset] ?? period;

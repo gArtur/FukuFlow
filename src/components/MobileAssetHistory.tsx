@@ -5,6 +5,7 @@ import styles from './SnapshotHistory.module.css';
 import type { EnhancedSnapshot } from '../hooks/useSnapshotHistory';
 import type { ValueEntry } from '../types';
 import SnapshotActions from './SnapshotActions';
+import SnapshotResult from './SnapshotResult';
 
 interface MobileAssetHistoryProps {
     history: EnhancedSnapshot[];
@@ -24,12 +25,6 @@ export default function MobileAssetHistory({
     onDeleteSnapshot,
 }: MobileAssetHistoryProps) {
     const [expanded, setExpanded] = useState<number | null>(null);
-    const percent = (value: number) => (value > 0 ? '+' : '') + value.toFixed(2) + '%';
-    const result = (amount: number, rate: number) => (
-        <span className={amount >= 0 ? 'text-green' : 'text-red'}>
-            {signedAmount(amount)} <small>{percent(rate)}</small>
-        </span>
-    );
     return (
         <div className={cx('mobile-only', styles.list)}>
             {history.map(entry => {
@@ -45,6 +40,7 @@ export default function MobileAssetHistory({
                         >
                             <span>
                                 {chartDate.format(new Date(entry.date))}
+                                {entry.earlierSameDay && <small>Earlier same-day valuation</small>}
                                 {entry.flowKind === 'opening' && (
                                     <small>
                                         {entry.openingCapital == null
@@ -62,7 +58,13 @@ export default function MobileAssetHistory({
                             </span>
                             <span>
                                 <strong>{formatAmount(entry.value)}</strong>
-                                {result(entry.periodGL, entry.periodGLPercent)}
+                                <SnapshotResult
+                                    amount={entry.periodGL}
+                                    rate={entry.periodGLPercent}
+                                    quality={entry.periodQuality}
+                                    reasons={entry.periodReasons}
+                                    signedAmount={signedAmount}
+                                />
                             </span>
                             <span aria-hidden="true">{open ? '−' : '+'}</span>
                         </button>
@@ -70,15 +72,41 @@ export default function MobileAssetHistory({
                             <div className={styles.details}>
                                 <dl>
                                     <dt>Invested Capital</dt>
-                                    <dd>{formatAmount(entry.cumInvested)}</dd>
+                                    <dd>
+                                        {entry.cumInvested === null
+                                            ? '—'
+                                            : formatAmount(entry.cumInvested)}
+                                    </dd>
                                     <dt>Investment Change</dt>
                                     <dd>{signedAmount(entry.investmentChange ?? 0)}</dd>
                                     <dt>Period Gain/Loss</dt>
-                                    <dd>{result(entry.periodGL, entry.periodGLPercent)}</dd>
+                                    <dd>
+                                        <SnapshotResult
+                                            amount={entry.periodGL}
+                                            rate={entry.periodGLPercent}
+                                            quality={entry.periodQuality}
+                                            reasons={entry.periodReasons}
+                                            signedAmount={signedAmount}
+                                        />
+                                    </dd>
                                     <dt>Year to date</dt>
-                                    <dd>{result(entry.ytdGL, entry.ytdROI)}</dd>
-                                    <dt>Cumulative</dt>
-                                    <dd>{result(entry.cumGL, entry.roi)}</dd>
+                                    <dd>
+                                        <SnapshotResult
+                                            amount={entry.ytdGL}
+                                            rate={entry.ytdROI}
+                                            quality={entry.ytdQuality}
+                                            reasons={entry.ytdReasons}
+                                            signedAmount={signedAmount}
+                                        />
+                                    </dd>
+                                    <dt>Lifetime Gain/Loss</dt>
+                                    <dd>
+                                        <SnapshotResult
+                                            amount={entry.cumGL}
+                                            rate={entry.roi}
+                                            signedAmount={signedAmount}
+                                        />
+                                    </dd>
                                 </dl>
                                 {!isHidden && entry.notes && <p>{entry.notes}</p>}
                                 <SnapshotActions

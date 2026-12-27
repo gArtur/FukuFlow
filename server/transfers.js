@@ -54,7 +54,7 @@ function saveTransfer(db, id, data) {
         for (const row of existing) {
             if (!retained.has(row.id)) db.run('DELETE FROM asset_history WHERE id = ?', [row.id]);
         }
-        for (const assetId of affected) reconcileAsset(db, assetId);
+        for (const assetId of affected) reconcileAsset(db, assetId, { clearEmptyValue: true });
         return true;
     });
 }
@@ -63,7 +63,7 @@ function deleteTransfer(db, id) {
     db.transaction(() => {
         const affected = db.all('SELECT DISTINCT assetId FROM asset_history WHERE transferId = ?', [id]);
         db.run('DELETE FROM asset_history WHERE transferId = ?', [id]);
-        for (const { assetId } of affected) reconcileAsset(db, assetId);
+        for (const { assetId } of affected) reconcileAsset(db, assetId, { clearEmptyValue: true });
     });
 }
 

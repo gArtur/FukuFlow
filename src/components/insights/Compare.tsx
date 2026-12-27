@@ -37,10 +37,27 @@ export default function Compare({
         ['Period Return', 'periodReturn'],
         ['Change in Total Worth', 'change'],
     ] as const;
+    // An estimate with adequate exposure can still be compared. A missing
+    // holding or shortened measurement interval cannot establish a like-for-like delta.
+    const comparable =
+        columns.every(
+            r =>
+                r.measured &&
+                r.openingStatus.updated === r.openingStatus.expected &&
+                r.closingStatus.updated === r.closingStatus.expected &&
+                !r.reasons.some(reason =>
+                    [
+                        'incomplete-scope',
+                        'shortened-period',
+                        'invalid-data',
+                        'missing-opening',
+                    ].includes(reason)
+                )
+        ) && report.ongoing === comparison.ongoing;
     function difference(key: (typeof rows)[number][1]) {
         const a = report[key],
             b = comparison[key];
-        if (!report.measured || !comparison.measured || a === null || b === null) return '—';
+        if (!comparable || a === null || b === null) return '—';
         return key === 'periodReturn' ? percent(a - b).replace('%', ' pp') : money(a - b, true);
     }
     return (
@@ -73,6 +90,12 @@ export default function Compare({
                     {selected === previous
                         ? 'No history for the previous period.'
                         : 'No history for the comparison period.'}
+                </p>
+            )}
+            {!comparable && report.measured && comparison.measured && (
+                <p>
+                    Differences unavailable because the valuation coverage or measurement intervals
+                    are not comparable.
                 </p>
             )}
             <table aria-label="Period comparison">

@@ -41,7 +41,7 @@ export default function SnapshotHistory({
     const [snapshotToDelete, setSnapshotToDelete] = useState<number | null>(null);
 
     // Process history to add derived fields (extracted to hook)
-    const enhancedHistory = useSnapshotHistory(asset.valueHistory);
+    const enhancedHistory = useSnapshotHistory(asset.valueHistory, asset.purchaseDate);
 
     const sortedHistory = useMemo(
         () => sortSnapshots(enhancedHistory, sortBy, sortDir),
@@ -65,7 +65,7 @@ export default function SnapshotHistory({
     const paginatedHistory = sortedHistory.slice((page - 1) * perPage, page * perPage);
     // CSV Export
     const handleExportCSV = () => {
-        exportSnapshotsToCsv(enhancedHistory, asset.name, owner?.name);
+        exportSnapshotsToCsv(asset.valueHistory, asset.name, owner?.name);
     };
 
     const handleDeleteClick = (id: number) => {

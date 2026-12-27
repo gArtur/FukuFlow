@@ -1,4 +1,4 @@
-import type { Asset, TimeRange, ValueEntry } from '../types';
+import type { Asset, TimeRange } from '../types';
 import { portfolioRange, type DateRange } from './dateRange';
 import {
     calculatePerformance,
@@ -7,6 +7,7 @@ import {
     type PerformanceReason,
 } from './performance';
 import { hasRecordedCapital } from './scopeFlows';
+import { orderedSnapshots } from './snapshotOrder';
 
 /** Legacy assets may have an imported current value before their first snapshot. */
 export function hasKnownAssetValue(asset: Asset): boolean {
@@ -15,13 +16,7 @@ export function hasKnownAssetValue(asset: Asset): boolean {
 
 /** Historical opening capital is distinct from an initially unknown balance. */
 export function hasKnownAssetCapital(asset: Asset): boolean {
-    const first = asset.valueHistory.reduce<ValueEntry | undefined>((earliest, snapshot) => {
-        if (!earliest) return snapshot;
-        const day = snapshot.date.slice(0, 10).localeCompare(earliest.date.slice(0, 10));
-        return day < 0 || (day === 0 && (snapshot.id ?? 0) < (earliest.id ?? 0))
-            ? snapshot
-            : earliest;
-    }, undefined);
+    const first = orderedSnapshots(asset.valueHistory)[0];
     return first ? hasRecordedCapital(first) : asset.purchaseAmount !== 0;
 }
 /** Measured changes require valuations on distinct dates. */

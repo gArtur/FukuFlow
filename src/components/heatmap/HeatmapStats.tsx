@@ -1,13 +1,9 @@
+import RiskCoverage from '../RiskCoverage';
 import { cx } from '../../utils/cx';
 import styles from '../PortfolioHeatmap.module.css';
 import type { HeatmapRow } from './types';
 import { signedValue } from './heatmapUtils';
-import {
-    monthlyRiskMethod,
-    monthlyRiskCoverageLabel,
-    volatilityCoverageLabel,
-    type MonthlyRisk,
-} from '../../utils/performanceRisk';
+import { volatilityCoverageLabel, type MonthlyRisk } from '../../utils/performanceRisk';
 
 interface HeatmapStatsProps {
     portfolioRow: HeatmapRow & { risk: MonthlyRisk };
@@ -61,10 +57,7 @@ export default function HeatmapStats({ portfolioRow }: HeatmapStatsProps) {
                     </span>
                 </div>
             </div>
-            <p className="chart-risk-coverage">
-                {monthlyRiskMethod} · {monthlyRiskCoverageLabel(risk)}.{' '}
-                {volatilityCoverageLabel(risk)}.
-            </p>
+            <RiskCoverage risk={risk} />
         </>
     );
 }

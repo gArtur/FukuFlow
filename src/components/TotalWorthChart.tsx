@@ -1,3 +1,4 @@
+import RiskCoverage from './RiskCoverage';
 import { cx } from '../utils/cx';
 import styles from './TotalWorthChart.module.css';
 import { chartDate } from '../utils/dateUtils';
@@ -14,11 +15,7 @@ import {
     toPeriodReturnSeries,
     performanceReasonLabels,
 } from '../utils/performance';
-import {
-    monthlyRiskMethod,
-    monthlyRiskCoverageLabel,
-    volatilityCoverageLabel,
-} from '../utils/performanceRisk';
+import { volatilityCoverageLabel } from '../utils/performanceRisk';
 import { usePortfolioPerformanceContext } from '../contexts/PortfolioPerformanceContext';
 import { useChartView } from '../hooks/useChartView';
 import {
@@ -429,7 +426,7 @@ export default function TotalWorthChart() {
                     >
                         {annualized === null ? '—' : formatPercent(annualized)}
                     </span>
-                    <small className="chart-metric-detail">Modified Dietz estimate</small>
+                    <small className={styles.metricDetail}>Modified Dietz estimate</small>
                 </div>
                 <div className="chart-metric">
                     <span
@@ -452,10 +449,7 @@ export default function TotalWorthChart() {
                     </span>
                 </div>
             </MetricRow>
-            <p className="chart-risk-coverage" data-testid="risk-coverage">
-                {monthlyRiskMethod} · {monthlyRiskCoverageLabel(risk)}.{' '}
-                {volatilityCoverageLabel(risk)}. Drawdown uses monthly observations only.
-            </p>
+            <RiskCoverage risk={risk} showDrawdownExplanation />
         </ChartCard>
     );
 }
