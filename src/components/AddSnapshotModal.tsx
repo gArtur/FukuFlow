@@ -1,14 +1,17 @@
-import Icon from './Icon';
+import ModalBase from './ModalBase';
+import CurrencyInput from './CurrencyInput';
+import SnapshotPreview from './SnapshotPreview';
+import formStyles from './SnapshotForm.module.css';
+import { previewSnapshot } from '../utils/previewSnapshot';
+import { chartDate, reportDate } from '../utils/dateUtils';
 import { cx } from '../utils/cx';
 import styles from './AddSnapshotModal.module.css';
-import { useState, useEffect, useRef, useLayoutEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import type { Asset, Person, SnapshotInput } from '../types';
 import { parseValue, handleNumberInput, formatCurrency as formatCurrencyUtil } from '../utils';
 import { useSettings } from '../contexts/SettingsContext';
 import PersonBadge from './PersonBadge';
 import { usePrivacy } from '../contexts/PrivacyContext';
-import { calculatePerformance, performanceReasonLabels } from '../utils/performance';
-import { isDateOnly, reportDate } from '../utils/dateUtils';
 
 interface AddSnapshotModalProps {
     isOpen: boolean;
@@ -43,19 +46,7 @@ export default function AddSnapshotModal({
     const [searchQuery, setSearchQuery] = useState<string>(asset?.name || '');
     const [showSuggestions, setShowSuggestions] = useState(false);
     const [highlighted, setHighlighted] = useState(-1);
-    const dialog = useRef<HTMLDialogElement>(null);
     const initialField = useRef<HTMLInputElement>(null);
-    useLayoutEffect(() => {
-        const modal = dialog.current;
-        if (!isOpen || !modal) return;
-        const trigger = document.activeElement;
-        modal.showModal?.();
-        initialField.current?.focus();
-        return () => {
-            modal.close?.();
-            if (trigger instanceof HTMLElement) trigger.focus({ preventScroll: true });
-        };
-    }, [isOpen]);
     useEffect(() => {
         if (showSuggestions && highlighted >= 0)
             document
@@ -174,39 +165,12 @@ export default function AddSnapshotModal({
             : {}),
         notes: notes.trim(),
     };
-    const priorDate = activeAsset?.valueHistory
+    const preview =
+        activeAsset && value.trim() && validFunding ? previewSnapshot(activeAsset, snapshot) : null;
+    const latestDate = activeAsset?.valueHistory
         .map(entry => entry.date.slice(0, 10))
-        .filter(day => day < date)
         .sort()
         .at(-1);
-    // Compare the closing valuation to the latest earlier known close. A same-day
-    // Snapshot is ordered after any already recorded valuations on that date.
-    const start = priorDate ? new Date(Date.parse(priorDate) + 86400000) : new Date(date);
-    const preview =
-        activeAsset && value.trim() && validFunding && isDateOnly(date)
-            ? calculatePerformance(
-                  [
-                      {
-                          ...activeAsset,
-                          valueHistory: [
-                              ...activeAsset.valueHistory,
-                              {
-                                  ...snapshot,
-                                  id:
-                                      Math.max(
-                                          0,
-                                          ...activeAsset.valueHistory.map(entry => entry.id ?? 0)
-                                      ) + 1,
-                              },
-                          ],
-                      },
-                  ],
-                  start,
-                  new Date(date)
-              )
-            : null;
-    const marketGain = preview?.calculatedGain ?? null;
-    const marketGainPercent = preview?.gainPercent ?? null;
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!value || !activeAsset || !validFunding || saving) return;
@@ -230,33 +194,17 @@ export default function AddSnapshotModal({
     };
 
     return (
-        <dialog
-            className={cx('modal-overlay', styles.overlay)}
-            ref={dialog}
-            aria-labelledby="snapshot-heading"
-            onCancel={event => {
-                event.preventDefault();
-                onClose();
-            }}
-            onClick={onClose}
-            data-testid="add-snapshot-modal"
+        <ModalBase
+            isOpen={isOpen}
+            onClose={onClose}
+            title="Add Snapshot"
+            overlayClassName={styles.overlay}
+            initialFocus={initialField}
+            busy={saving}
+            testId="add-snapshot-modal"
         >
-            <div className="modal" onClick={e => e.stopPropagation()}>
-                <div className="modal-header">
-                    <h2 className="modal-title" id="snapshot-heading">
-                        Add Snapshot
-                    </h2>
-                    <button
-                        className="modal-close"
-                        title="Close"
-                        aria-label="Close modal"
-                        onClick={onClose}
-                    >
-                        <Icon name="close" />
-                    </button>
-                </div>
-
-                <form onSubmit={handleSubmit} className="modal-form">
+            <form onSubmit={handleSubmit} className="modal-form modal-form-fixed">
+                <div className="modal-fields">
                     {isGlobalMode && (
                         <div className="form-group">
                             <label htmlFor="snapshot-asset">Select Asset</label>
@@ -364,8 +312,7 @@ export default function AddSnapshotModal({
                         </div>
                     )}
 
-                    {/* Show info only when not in global mode (asset passed directly) */}
-                    {!isGlobalMode && activeAsset && (
+                    {activeAsset && (
                         <div className="snapshot-info">
                             <div className="snapshot-asset-name-row">
                                 <div className="snapshot-asset-name">{activeAsset.name}</div>
@@ -376,13 +323,22 @@ export default function AddSnapshotModal({
                             </div>
                             <div className="snapshot-stats-row">
                                 <div className="snapshot-stat">
-                                    <span className="stat-label">Last value:</span>
-                                    <span className="stat-value">{formatCurrency(lastValue)}</span>
+                                    <span className="stat-label">Last value</span>
+                                    <span className="stat-value">
+                                        {latestDate ? formatCurrency(lastValue, 2) : '—'}
+                                    </span>
+                                    {latestDate && (
+                                        <small className="form-hint">
+                                            {chartDate.format(new Date(latestDate))}
+                                        </small>
+                                    )}
                                 </div>
                                 <div className="snapshot-stat">
-                                    <span className="stat-label">Current invested:</span>
+                                    <span className="stat-label">Invested Capital</span>
                                     <span className="stat-value">
-                                        {formatCurrency(activeAsset.purchaseAmount)}
+                                        {latestDate
+                                            ? formatCurrency(activeAsset.purchaseAmount, 2)
+                                            : '—'}
                                     </span>
                                 </div>
                             </div>
@@ -403,10 +359,8 @@ export default function AddSnapshotModal({
 
                     <div className="form-group">
                         <label htmlFor="snapshot-value">Current Value</label>
-                        <input
+                        <CurrencyInput
                             id="snapshot-value"
-                            type="text"
-                            inputMode="decimal"
                             value={value}
                             onChange={e => handleNumberInput(e.target.value, setValue)}
                             placeholder="Enter new value"
@@ -417,34 +371,7 @@ export default function AddSnapshotModal({
                             ref={isGlobalMode ? undefined : initialField}
                             data-testid="snapshot-value"
                         />
-                        {preview && (
-                            <div
-                                className={`value-change-indicator ${marketGain === null || marketGain === 0 ? 'neutral' : marketGain > 0 ? 'positive' : 'negative'}`}
-                            >
-                                {marketGain === null ? (
-                                    'Gain/Loss unavailable'
-                                ) : marketGain === 0 ? (
-                                    'No Change'
-                                ) : (
-                                    <>
-                                        {marketGain > 0 ? 'Gain: +' : 'Loss: '}
-                                        {formatCurrency(marketGain, 2)}
-                                    </>
-                                )}
-                                {' ('}
-                                {marketGainPercent === null
-                                    ? 'return unavailable'
-                                    : `${marketGainPercent >= 0 ? '+' : ''}${marketGainPercent.toFixed(2)}%`}
-                                {')'}
-                                <small>
-                                    Estimated preview · {preview.openingDate} –{' '}
-                                    {preview.closingDate}
-                                </small>
-                                {preview.reasons.map(reason => (
-                                    <small key={reason}>{performanceReasonLabels[reason]}</small>
-                                ))}
-                            </div>
-                        )}
+                        {preview && <SnapshotPreview preview={preview} />}
                     </div>
 
                     {isFirst && (
@@ -466,14 +393,10 @@ export default function AddSnapshotModal({
 
                     <div className="form-group">
                         <label htmlFor="snapshot-investment">
-                            {isOpening
-                                ? 'Historical Invested Capital'
-                                : 'Investment Change (+ add / - withdraw)'}
+                            {isOpening ? 'Historical Invested Capital' : 'Investment Change'}
                         </label>
-                        <input
+                        <CurrencyInput
                             id="snapshot-investment"
-                            type="text"
-                            inputMode="decimal"
                             value={investmentChange}
                             onChange={e =>
                                 handleNumberInput(e.target.value, setInvestmentChange, true)
@@ -496,7 +419,7 @@ export default function AddSnapshotModal({
                                     ? 'Enter historical capital if known; no new funding is recorded.'
                                     : isFirst
                                       ? 'Enter actual funding, or leave empty to use the current value.'
-                                      : 'Positive = money added, Negative = money withdrawn'}
+                                      : 'Positive to add, negative to withdraw'}
                             </small>
                             {!isOpening && investmentChangeNum !== 0 && activeAsset && (
                                 <div className="new-invested-total">
@@ -512,44 +435,54 @@ export default function AddSnapshotModal({
                         </div>
                     </div>
 
-                    <div className="form-group">
-                        <label htmlFor="snapshot-notes">Notes (optional)</label>
+                    <details className={formStyles.notes}>
+                        <summary>Notes (optional)</summary>
                         <textarea
                             id="snapshot-notes"
+                            aria-label="Notes (optional)"
                             value={notes}
                             onChange={e => setNotes(e.target.value)}
-                            placeholder="e.g., Bonus at work, Monthly contribution..."
-                            rows={3}
+                            placeholder="e.g., Monthly contribution"
+                            rows={2}
                         />
-                    </div>
-
-                    <div className="modal-actions">
-                        {onTransfer &&
-                            (assets ?? []).filter(a => a.valueHistory.length > 0).length >= 2 &&
-                            (!activeAsset || activeAsset.valueHistory.length > 0) && (
-                                <button
-                                    type="button"
-                                    className="btn-secondary"
-                                    onClick={() => onTransfer(activeAsset?.id)}
-                                >
-                                    Record transfer
-                                </button>
-                            )}
-                        <button type="button" className="btn-secondary" onClick={onClose}>
-                            Cancel
-                        </button>
-                        <button
-                            type="submit"
-                            className="btn-primary"
-                            disabled={!validFunding || saving}
-                            data-testid="snapshot-submit"
-                        >
-                            {saving ? 'Saving…' : 'Save Snapshot'}
-                        </button>
-                    </div>
-                    {error && <p role="alert">{error}</p>}
-                </form>
-            </div>
-        </dialog>
+                    </details>
+                    {error && (
+                        <p role="alert" className="modal-error">
+                            {error}
+                        </p>
+                    )}
+                </div>
+                <div className="modal-actions">
+                    {onTransfer &&
+                        (assets ?? []).filter(a => a.valueHistory.length > 0).length >= 2 &&
+                        (!activeAsset || activeAsset.valueHistory.length > 0) && (
+                            <button
+                                type="button"
+                                className="modal-link"
+                                disabled={saving}
+                                onClick={() => onTransfer(activeAsset?.id)}
+                            >
+                                Record transfer
+                            </button>
+                        )}
+                    <button
+                        type="button"
+                        className="btn-secondary"
+                        disabled={saving}
+                        onClick={onClose}
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        type="submit"
+                        className="btn-primary"
+                        disabled={!validFunding || saving || !activeAsset || !value.trim()}
+                        data-testid="snapshot-submit"
+                    >
+                        {saving ? 'Saving…' : 'Save Snapshot'}
+                    </button>
+                </div>
+            </form>
+        </ModalBase>
     );
 }

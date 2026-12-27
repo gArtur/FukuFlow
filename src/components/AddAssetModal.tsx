@@ -1,3 +1,4 @@
+import ModalBase from './ModalBase';
 import Icon from './Icon';
 import ValuationFrequencyField from './ValuationFrequencyField';
 import { useState } from 'react';
@@ -86,42 +87,44 @@ export default function AddAssetModal({
     const hasNoPersons = persons.length === 0;
 
     return (
-        <div className="modal-overlay" onClick={onClose} data-testid="add-asset-modal">
-            <div className="modal" onClick={e => e.stopPropagation()}>
-                <div className="modal-header">
-                    <h2 className="modal-title">{editAsset ? 'Edit Asset' : 'Add Asset'}</h2>
-                    <button className="modal-close" aria-label="Close modal" onClick={onClose}>
-                        <Icon name="close" />
+        <ModalBase
+            isOpen={isOpen}
+            onClose={onClose}
+            title={editAsset ? 'Edit Asset' : 'Add Asset'}
+            testId="add-asset-modal"
+        >
+            {hasNoPersons && !editAsset ? (
+                <div className="modal-body">
+                    <div className="empty-state" style={{ padding: 'var(--space-lg)' }}>
+                        <Icon name="userRound" size={32} className="empty-icon" />
+                        <h3 className="empty-title">No people configured</h3>
+                        <p className="empty-text">
+                            Before adding assets, you need to create at least one person. Go to{' '}
+                            <strong>Settings → People</strong> to add family members or owners.
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        className="form-submit"
+                        style={{ opacity: 0.5, cursor: 'not-allowed' }}
+                        disabled
+                    >
+                        Add Asset
                     </button>
                 </div>
-                {hasNoPersons && !editAsset ? (
-                    <div className="modal-body">
-                        <div className="empty-state" style={{ padding: 'var(--space-lg)' }}>
-                            <Icon name="userRound" size={32} className="empty-icon" />
-                            <h3 className="empty-title">No people configured</h3>
-                            <p className="empty-text">
-                                Before adding assets, you need to create at least one person. Go to{' '}
-                                <strong>Settings → People</strong> to add family members or owners.
-                            </p>
-                        </div>
-                        <button
-                            type="button"
-                            className="form-submit"
-                            style={{ opacity: 0.5, cursor: 'not-allowed' }}
-                            disabled
-                        >
-                            Add Asset
-                        </button>
-                    </div>
-                ) : (
-                    <form
-                        className="modal-body"
-                        onSubmit={handleSubmit}
-                        data-testid="add-asset-form"
-                    >
+            ) : (
+                <form
+                    className="modal-form modal-form-fixed"
+                    onSubmit={handleSubmit}
+                    data-testid="add-asset-form"
+                >
+                    <div className="modal-fields">
                         <div className="form-group">
-                            <label className="form-label">Asset Name</label>
+                            <label className="form-label" htmlFor="asset-name">
+                                Asset Name
+                            </label>
                             <input
+                                id="asset-name"
                                 type="text"
                                 className="form-input"
                                 placeholder="e.g., Apple Stock, Bitcoin, Apartment"
@@ -134,8 +137,11 @@ export default function AddAssetModal({
 
                         <div className="form-row">
                             <div className="form-group">
-                                <label className="form-label">Category</label>
+                                <label className="form-label" htmlFor="asset-category">
+                                    Category
+                                </label>
                                 <select
+                                    id="asset-category"
                                     className="form-select"
                                     value={category}
                                     onChange={e => setCategory(e.target.value as AssetCategory)}
@@ -149,8 +155,11 @@ export default function AddAssetModal({
                                 </select>
                             </div>
                             <div className="form-group">
-                                <label className="form-label">Owner</label>
+                                <label className="form-label" htmlFor="asset-owner">
+                                    Owner
+                                </label>
                                 <select
+                                    id="asset-owner"
                                     className="form-select"
                                     value={ownerId}
                                     onChange={e => setOwnerId(e.target.value)}
@@ -169,17 +178,21 @@ export default function AddAssetModal({
                             key={editAsset?.id}
                             initial={editAsset?.valuationFrequency}
                         />
-
+                    </div>
+                    <div className="modal-actions">
+                        <button type="button" className="btn-secondary" onClick={onClose}>
+                            Cancel
+                        </button>
                         <button
                             type="submit"
-                            className="form-submit"
+                            className="btn-primary"
                             data-testid="add-asset-submit"
                         >
                             {editAsset ? 'Save Changes' : 'Add Asset'}
                         </button>
-                    </form>
-                )}
-            </div>
-        </div>
+                    </div>
+                </form>
+            )}
+        </ModalBase>
     );
 }

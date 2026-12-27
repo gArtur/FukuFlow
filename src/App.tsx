@@ -627,6 +627,7 @@ function AssetDetailView({
                 isOpen={showEditSnapshotModal}
                 onClose={() => setShowEditSnapshotModal(false)}
                 snapshot={editingSnapshot}
+                asset={asset}
                 isFirst={
                     asset.valueHistory.length > 0 &&
                     [...asset.valueHistory].sort(

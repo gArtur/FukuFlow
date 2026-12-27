@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import AddSnapshotModal from '../../components/AddSnapshotModal';
+import EditSnapshotModal from '../../components/EditSnapshotModal';
 import type { Asset, Person } from '../../types';
 
 // AddSnapshotModal only consumes `currency` from SettingsContext for formatting.
@@ -70,6 +71,35 @@ it('previews a historical full withdrawal against the preceding valuation, indep
     fireEvent.change(screen.getByTestId('snapshot-date'), { target: { value: '2025-02-28' } });
     fireEvent.change(screen.getByTestId('snapshot-value'), { target: { value: '0' } });
     fireEvent.change(screen.getByLabelText(/Investment Change/), { target: { value: '-120' } });
-    expect(screen.getByText(/Gain:.*20.*20.00%/)).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(/Gain.*\$20\.00.*20\.00%/);
     expect(screen.getByText(/Estimated preview/)).toBeInTheDocument();
+});
+
+it('previews the replacement valuation and contribution when editing a historical snapshot', () => {
+    const snapshot = {
+        id: 2,
+        date: '2025-02-28',
+        value: 120,
+        investmentChange: 20,
+        flowKind: 'external' as const,
+    };
+    const asset = makeAsset({
+        valueHistory: [
+            { id: 1, date: '2025-01-31', value: 100, flowKind: 'opening', openingCapital: 100 },
+            snapshot,
+            { id: 3, date: '2025-03-31', value: 400, flowKind: 'external' },
+        ],
+    });
+    render(
+        <EditSnapshotModal
+            isOpen
+            asset={asset}
+            snapshot={snapshot}
+            onClose={vi.fn()}
+            onSubmit={vi.fn()}
+            onDelete={vi.fn()}
+        />
+    );
+    fireEvent.change(screen.getByTestId('edit-snapshot-value'), { target: { value: '110' } });
+    expect(screen.getByRole('status')).toHaveTextContent(/Loss.*-\$10\.00/);
 });

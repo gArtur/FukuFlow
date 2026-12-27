@@ -1,0 +1,91 @@
+.preview {
+    margin-top: 8px;
+    background: var(--modal-detail-bg);
+    border: 1px solid var(--input-border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-variant-numeric: tabular-nums;
+}
+
+.previewHeading,
+.previewMetrics {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 12px;
+    flex-wrap: wrap;
+}
+
+.previewHeading {
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 500;
+    margin-bottom: 4px;
+}
+
+.previewMetrics {
+    color: var(--text-primary);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.previewMetrics strong {
+    font-size: 22px;
+    font-weight: 650;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+    min-width: 0;
+}
+
+.preview[data-tone='negative'] .previewMetrics {
+    color: var(--text-loss);
+}
+.preview[data-tone='positive'] .previewMetrics {
+    color: var(--text-gain);
+}
+
+.previewDate,
+.previewReasons {
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--text-muted);
+    margin-top: 6px;
+}
+
+.previewReasons {
+    padding-left: 16px;
+}
+
+.currencyInput {
+    position: relative;
+}
+:global(.native-modal) .currencyInput input {
+    padding-inline-end: 76px;
+}
+.currencyUnit {
+    position: absolute;
+    inset-inline-end: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+    pointer-events: none;
+}
+
+.notes summary {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    cursor: pointer;
+    padding: 6px 0;
+}
+
+.notes textarea {
+    margin-top: 6px;
+}
+
+.previewMetrics .unavailable {
+    color: var(--text-secondary);
+    font-size: 12px;
+}
