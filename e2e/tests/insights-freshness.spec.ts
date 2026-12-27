@@ -16,8 +16,22 @@ test('a fresh Snapshot replaces an estimated valuation for the selected owner', 
     const ownerId = await seedPerson(request, token, 'Freshness owner');
     const id = await seedAsset(request, token, { ownerId, name: 'Monthly fund' });
     try {
-        await seedSnapshot(request, token, id, { date: '2024-11-30', value: 100, flowKind: 'opening', openingCapital: 100 });
+        await seedSnapshot(request, token, id, {
+            date: '2024-11-30',
+            value: 100,
+            flowKind: 'opening',
+            openingCapital: 100,
+        });
         await seedSnapshot(request, token, id, { date: '2024-12-31', value: 100 });
+        await page.goto('/');
+        await page.getByTestId('filter-person-' + ownerId).click();
+        await page.getByTestId('time-range-MAX').click();
+        const chart = page.getByTestId('total-worth-chart');
+        await expect(chart.getByRole('img')).toBeVisible();
+        await expect(chart.getByRole('img')).toHaveAccessibleName(/Valuations as of Dec 31, 2024/);
+        await expect(chart).not.toContainText('Estimated closing value on');
+        await expect(chart).not.toContainText('Estimated period result');
+        await expect(chart).not.toContainText('Valuation carried forward from an earlier date');
         const january = async () => {
             await page.goto('/insights');
             await page.getByTestId('filter-person-' + ownerId).click();
@@ -30,6 +44,15 @@ test('a fresh Snapshot replaces an estimated valuation for the selected owner', 
         await expect(status).toContainText('Opening 1/1');
         await expect(status).toContainText('Closing 0/1');
         await expect(status).toContainText('Estimated');
+        const dates = status.getByRole('table', { name: 'Asset valuation dates' });
+        await expect(dates).toBeVisible();
+        await expect(
+            dates.getByRole('rowheader', { name: /Monthly fund.*Check valuation/ })
+        ).toBeVisible();
+        await page.setViewportSize({ width: 390, height: 844 });
+        await expect(dates).toBeVisible();
+        expect(await status.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+        await page.setViewportSize({ width: 1280, height: 720 });
         await seedSnapshot(request, token, id, { date: '2025-01-31', value: 100 });
         await january();
         await expect(status).toContainText('Closing 1/1');

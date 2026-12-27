@@ -3,12 +3,12 @@ import styles from './Insights.module.css';
 import { performanceReasonLabels } from '../../utils/performance';
 export default function ValuationStatus({ report }: { report: Report }) {
     const { openingStatus: opening, closingStatus: closing, ongoing } = report;
-    const affected = [
-        ...report.assets.filter(r => r.estimated).map(r => r.asset),
-        ...report.missingAssets,
-    ];
+    const affected = new Set([
+        ...report.assets.filter(row => row.estimated).map(row => row.asset.id),
+        ...report.missingAssets.map(asset => asset.id),
+    ]);
     const count = (s: typeof closing) => s.updated + '/' + s.expected;
-    const estimated = report.quality === 'estimated' || affected.length > 0;
+    const estimated = report.quality === 'estimated' || affected.size > 0;
     const complete = !estimated && closing.expected > 0 && closing.updated === closing.expected;
     return (
         <details className={styles.status} aria-label="Valuation status">
@@ -53,24 +53,47 @@ export default function ValuationStatus({ report }: { report: Report }) {
             <div>
                 Measurement {report.openingDate} – {report.closingDate}
             </div>
-            {report.coverage.map(coverage => {
-                const asset =
-                    report.assets.find(row => row.asset.id === coverage.assetId)?.asset ??
-                    report.missingAssets.find(asset => asset.id === coverage.assetId);
-                return (
-                    asset && (
-                        <div key={coverage.assetId}>
-                            {asset.name}: {coverage.openingValuationDate ?? 'No opening valuation'}{' '}
-                            – {coverage.closingValuationDate ?? 'No closing valuation'}
-                        </div>
-                    )
-                );
-            })}
-            {report.reasons.map(reason => (
-                <div key={reason}>{performanceReasonLabels[reason]}</div>
-            ))}
-            {affected.length > 0 && (
-                <div>Check valuations for {affected.map(a => a.name).join(', ')}</div>
+            {report.coverage.length > 0 && (
+                <table className={styles.valuationDates} aria-label="Asset valuation dates">
+                    <thead>
+                        <tr>
+                            <th scope="col">Asset</th>
+                            <th scope="col">Opening</th>
+                            <th scope="col">Closing</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {report.coverage.map(coverage => {
+                            const asset =
+                                report.assets.find(row => row.asset.id === coverage.assetId)
+                                    ?.asset ??
+                                report.missingAssets.find(asset => asset.id === coverage.assetId);
+                            return (
+                                asset && (
+                                    <tr key={coverage.assetId}>
+                                        <th scope="row">
+                                            {asset.name}
+                                            {affected.has(asset.id) && (
+                                                <span className={styles.valuationWarning}>
+                                                    Check valuation
+                                                </span>
+                                            )}
+                                        </th>
+                                        <td>{coverage.openingValuationDate ?? 'No valuation'}</td>
+                                        <td>{coverage.closingValuationDate ?? 'No valuation'}</td>
+                                    </tr>
+                                )
+                            );
+                        })}
+                    </tbody>
+                </table>
+            )}
+            {report.reasons.length > 0 && (
+                <ul className={styles.valuationReasons}>
+                    {report.reasons.map(reason => (
+                        <li key={reason}>{performanceReasonLabels[reason]}</li>
+                    ))}
+                </ul>
             )}
         </details>
     );

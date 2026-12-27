@@ -108,6 +108,7 @@
     font-weight: 600;
 }
 .status {
+    --status-indent: 22px;
     font-size: 12px;
     color: var(--text-secondary);
     overflow-wrap: anywhere;
@@ -147,9 +148,53 @@
     transform: translateY(1px) rotate(225deg);
 }
 .status[open] > div {
-    margin-left: 22px;
+    margin-left: var(--status-indent);
     font-size: 13px;
     line-height: 1.6;
+}
+.valuationDates {
+    width: calc(100% - var(--status-indent));
+    margin: var(--space-sm) 0 var(--space-sm) var(--status-indent);
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 12px;
+    line-height: 1.5;
+    text-align: left;
+}
+.valuationDates th,
+.valuationDates td {
+    padding: var(--space-xs) var(--space-xs) var(--space-xs) 0;
+    border-bottom: 1px solid var(--border-color);
+    vertical-align: top;
+    overflow-wrap: anywhere;
+}
+.valuationDates thead th {
+    font-weight: 600;
+    color: var(--text-muted);
+}
+.valuationDates tbody th {
+    font-weight: 500;
+    color: var(--text-primary);
+}
+.valuationDates th:first-child {
+    width: 40%;
+}
+.valuationWarning {
+    display: block;
+    color: var(--text-warning);
+    font-weight: 400;
+}
+.valuationReasons {
+    margin: var(--space-sm) 0 var(--space-xs) var(--status-indent);
+    padding-left: 1em;
+    font-size: 13px;
+    line-height: 1.5;
+}
+@media (max-width: 640px) {
+    .valuationDates {
+        width: 100%;
+        margin-left: 0;
+    }
 }
 .warning {
     color: var(--text-warning);
