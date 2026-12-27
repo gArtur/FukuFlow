@@ -123,6 +123,7 @@ export function useReportNavigation(assets: Asset[], owner: string) {
         if (!reportingPeriods.includes(value)) return;
         update({
             offset: periods.indexOf(value),
+            ...(preferences.pinned === value ? { pinned: null } : {}),
             ...(range === 'Custom' ? { customPeriod: value } : { anchorOffset: anchorFor(value) }),
         });
     }

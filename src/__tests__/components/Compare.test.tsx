@@ -62,6 +62,8 @@ it('compares with the previous month, excludes the selected month and handles in
     await user.selectOptions(period, '2024-01');
     expect(screen.getByLabelText('Comparison period')).toHaveValue('previous');
     expect(screen.getByText('No history for the previous period.')).toBeVisible();
+    await user.selectOptions(period, '2024-03');
+    expect(screen.getByLabelText('Comparison period')).toHaveValue('previous');
     await user.click(toggle);
     expect(screen.queryByLabelText('Comparison period')).toBeNull();
 });

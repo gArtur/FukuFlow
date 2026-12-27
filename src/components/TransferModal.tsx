@@ -5,6 +5,7 @@ import { compareSnapshots, orderedSnapshots } from '../utils/snapshotOrder';
 import { formatCurrency } from '../utils';
 import { useSettings } from '../contexts/SettingsContext';
 import styles from './TransferModal.module.css';
+import formStyles from './SnapshotForm.module.css';
 import ConfirmationModal from './ConfirmationModal';
 import ModalBase from './ModalBase';
 
@@ -41,8 +42,8 @@ export default function TransferModal({
     const [to, setTo] = useState(destination?.asset.id ?? '');
     const [departure, setDeparture] = useState(source?.snapshot.date.slice(0, 10) ?? reportDate());
     const [arrival, setArrival] = useState(destination?.snapshot.date.slice(0, 10) ?? departure);
-    const [sourceOverride, setSourceValue] = useState(source?.snapshot.value.toString());
-    const [destinationOverride, setDestinationValue] = useState(
+    const [sourceOverride, setSourceOverride] = useState(source?.snapshot.value.toString());
+    const [destinationOverride, setDestinationOverride] = useState(
         destination?.snapshot.value.toString()
     );
     const [amount, setAmount] = useState(
@@ -153,8 +154,8 @@ export default function TransferModal({
                 <form className="modal-form modal-form-fixed" onSubmit={save}>
                     <div className="modal-fields">
                         <p className={`form-hint ${styles.intro}`}>
-                            Review both asset balances, then record the transfer. Money stays in the
-                            measured portfolio while in transit.
+                            Review both asset balances, then record the transfer. Money between
+                            included assets stays in the measured portfolio while in transit.
                         </p>
                         {editing &&
                             (!source ||
@@ -177,7 +178,7 @@ export default function TransferModal({
                                     disabled={saving}
                                     onChange={event => {
                                         setFrom(event.target.value);
-                                        setSourceValue(undefined);
+                                        setSourceOverride(undefined);
                                     }}
                                 >
                                     <option value="">Select asset</option>
@@ -200,7 +201,7 @@ export default function TransferModal({
                                     disabled={saving}
                                     onChange={event => {
                                         setTo(event.target.value);
-                                        setDestinationValue(undefined);
+                                        setDestinationOverride(undefined);
                                     }}
                                 >
                                     <option value="">Select asset</option>
@@ -238,10 +239,10 @@ export default function TransferModal({
                                     disabled={saving}
                                     onChange={event => {
                                         setDeparture(event.target.value);
-                                        setSourceValue(undefined);
+                                        setSourceOverride(undefined);
                                         if (arrival < event.target.value) {
                                             setArrival(event.target.value);
-                                            setDestinationValue(undefined);
+                                            setDestinationOverride(undefined);
                                         }
                                     }}
                                 />
@@ -257,7 +258,7 @@ export default function TransferModal({
                                     disabled={saving}
                                     onChange={event => {
                                         setArrival(event.target.value);
-                                        setDestinationValue(undefined);
+                                        setDestinationOverride(undefined);
                                     }}
                                 />
                             </div>
@@ -273,7 +274,7 @@ export default function TransferModal({
                                         change: -transferAmount,
                                         value: sourceValue,
                                         override: sourceOverride,
-                                        setValue: setSourceValue,
+                                        setValue: setSourceOverride,
                                     },
                                     {
                                         label: 'Destination',
@@ -282,7 +283,7 @@ export default function TransferModal({
                                         change: transferAmount,
                                         value: destinationValue,
                                         override: destinationOverride,
-                                        setValue: setDestinationValue,
+                                        setValue: setDestinationOverride,
                                     },
                                 ].map(
                                     ({
@@ -300,7 +301,7 @@ export default function TransferModal({
                                                 {asset?.name ?? 'Select asset'}
                                             </div>
                                             <div className={styles.caption}>Value before</div>
-                                            <strong>{before ? money(before.value) : '�'}</strong>
+                                            <strong>{before ? money(before.value) : '—'}</strong>
                                             <small>
                                                 {before
                                                     ? `As of ${chartDate.format(new Date(before.date))}`
@@ -317,7 +318,7 @@ export default function TransferModal({
                                                 Number.isFinite(change) &&
                                                 transferAmount > 0
                                                     ? `${change > 0 ? '+' : ''}${money(change)}`
-                                                    : '�'}
+                                                    : '—'}
                                             </strong>
                                             <div className={`${styles.after} form-group`}>
                                                 <label
@@ -360,16 +361,20 @@ export default function TransferModal({
                                 Edit either value after transfer to reflect market changes or fees.
                             </p>
                         </section>
-                        <div className="form-group">
-                            <label htmlFor="transfer-notes">Notes (optional)</label>
+                        <details
+                            className={formStyles.notes}
+                            open={Boolean(source?.snapshot.notes || destination?.snapshot.notes)}
+                        >
+                            <summary>Notes (optional)</summary>
                             <textarea
                                 id="transfer-notes"
+                                aria-label="Notes (optional)"
                                 value={notes}
                                 onChange={event => setNotes(event.target.value)}
                                 rows={2}
                                 disabled={saving}
                             />
-                        </div>
+                        </details>
                         {error && (
                             <p role="alert" className="modal-error">
                                 {error}
