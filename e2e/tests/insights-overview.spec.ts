@@ -64,7 +64,7 @@ for (const theme of ['dark', 'light', 'high-contrast']) {
                 await expect(ranking).not.toContainText('South fund');
                 await expect(summary).toContainText('Estimated');
                 await page.getByRole('button', { name: 'Compare', exact: true }).click();
-                await expect(page.getByLabel('Comparison period')).toHaveValue('2025-02');
+                await expect(page.getByLabel('Comparison period')).toHaveValue('previous');
                 for (const width of [1440, 1024, 768, 390, 320]) {
                     await page.setViewportSize({ width, height: 900 });
                     const selectedBar = trends.getByRole('button', { name: /March 2025/ });

@@ -1,4 +1,4 @@
-import { ChartCard, SegmentedControl } from '../ChartControls';
+import { ChartCard } from '../ChartControls';
 
 import { periodLabel, shiftPeriod, type Report } from '../../utils/insights';
 import { useReportFormat } from './useReportFormat';
@@ -25,7 +25,8 @@ export default function Compare({
     const { money, percent, tone } = useReportFormat();
     const previous = shiftPeriod(period, -1, unit);
     if (!visible) return null;
-    const selected = pinned && pinned !== period ? pinned : previous;
+    const customPeriod = pinned && pinned !== period ? pinned : null;
+    const selected = customPeriod ?? previous;
     const options = periods.filter(p => p !== period);
     if (!options.includes(previous)) options.push(previous);
     if (pinned && pinned !== period && !options.includes(pinned)) options.push(pinned);
@@ -64,19 +65,18 @@ export default function Compare({
         <ChartCard label="Compare periods" className={styles.comparison}>
             <div className={styles.actions}>
                 <h2>Compare periods</h2>
-                <SegmentedControl
-                    label="Comparison mode"
-                    options={['Previous period', 'Custom period']}
-                    selected={pinned ? 'Custom period' : 'Previous period'}
-                    onSelect={v => setPinned(v === 'Custom period' ? selected : null)}
-                />
                 <label>
                     Compare with{' '}
                     <select
                         aria-label="Comparison period"
-                        value={selected}
-                        onChange={event => setPinned(event.target.value)}
+                        value={customPeriod ?? 'previous'}
+                        onChange={event =>
+                            setPinned(event.target.value === 'previous' ? null : event.target.value)
+                        }
                     >
+                        <option value="previous">
+                            Previous period ({periodLabel(previous, unit)})
+                        </option>
                         {options.map(p => (
                             <option key={p} value={p}>
                                 {periodLabel(p, unit)}

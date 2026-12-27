@@ -83,7 +83,7 @@ it('persists the pinned comparison and clears it on reset', () => {
     click('Report settings');
     click('Reset to defaults');
     click('Compare');
-    expect(screen.getByLabelText('Comparison period')).toHaveValue('2025-04');
+    expect(screen.getByLabelText('Comparison period')).toHaveValue('previous');
 });
 
 it('migrates an old saved range without resetting other report preferences', () => {

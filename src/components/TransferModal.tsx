@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import type { Asset, Person, TransferInput } from '../types';
-import { reportDate } from '../utils/dateUtils';
+import { chartDate, reportDate } from '../utils/dateUtils';
+import { compareSnapshots, orderedSnapshots } from '../utils/snapshotOrder';
+import { formatCurrency } from '../utils';
+import { useSettings } from '../contexts/SettingsContext';
+import styles from './TransferModal.module.css';
 import ConfirmationModal from './ConfirmationModal';
 import ModalBase from './ModalBase';
 
@@ -25,6 +29,7 @@ export default function TransferModal({
     onSave,
     onDelete,
 }: Props) {
+    const { currency } = useSettings();
     const legs = assets.flatMap(asset =>
         asset.valueHistory
             .filter(snapshot => snapshot.transferId === id)
@@ -36,9 +41,9 @@ export default function TransferModal({
     const [to, setTo] = useState(destination?.asset.id ?? '');
     const [departure, setDeparture] = useState(source?.snapshot.date.slice(0, 10) ?? reportDate());
     const [arrival, setArrival] = useState(destination?.snapshot.date.slice(0, 10) ?? departure);
-    const [sourceValue, setSourceValue] = useState(source?.snapshot.value.toString() ?? '');
-    const [destinationValue, setDestinationValue] = useState(
-        destination?.snapshot.value.toString() ?? ''
+    const [sourceOverride, setSourceValue] = useState(source?.snapshot.value.toString());
+    const [destinationOverride, setDestinationValue] = useState(
+        destination?.snapshot.value.toString()
     );
     const [amount, setAmount] = useState(
         Math.abs(
@@ -50,6 +55,31 @@ export default function TransferModal({
     const [error, setError] = useState('');
     const [confirmDelete, setConfirmDelete] = useState(false);
     const eligibleAssets = assets.filter(asset => asset.valueHistory.length > 0);
+    const sourceAsset = eligibleAssets.find(asset => asset.id === from);
+    const destinationAsset = eligibleAssets.find(asset => asset.id === to);
+    function beforeTransfer(asset: Asset | undefined, date: string) {
+        const existing = legs.find(leg => leg.asset.id === asset?.id)?.snapshot;
+        return orderedSnapshots(asset?.valueHistory ?? [])
+            .filter(
+                snapshot =>
+                    snapshot.transferId !== id &&
+                    (existing
+                        ? compareSnapshots(snapshot, { ...existing, date }) < 0
+                        : snapshot.date.slice(0, 10) <= date)
+            )
+            .at(-1);
+    }
+    const sourceBefore = beforeTransfer(sourceAsset, departure);
+    const destinationBefore = beforeTransfer(destinationAsset, arrival);
+    const transferAmount = Number(amount);
+    function estimate(before: typeof sourceBefore, change: number) {
+        return before && amount.trim() && Number.isFinite(change)
+            ? String(Number((before.value + change).toPrecision(15)))
+            : '';
+    }
+    const sourceValue = sourceOverride ?? estimate(sourceBefore, -transferAmount);
+    const destinationValue = destinationOverride ?? estimate(destinationBefore, transferAmount);
+    const money = (value: number) => formatCurrency(value, currency, 2);
     const valid =
         from &&
         to &&
@@ -122,9 +152,9 @@ export default function TransferModal({
             >
                 <form className="modal-form modal-form-fixed" onSubmit={save}>
                     <div className="modal-fields">
-                        <p className="form-hint">
-                            Record the post-transfer value of both assets. Money between included
-                            assets stays inside the measured portfolio, including while in transit.
+                        <p className={`form-hint ${styles.intro}`}>
+                            Review both asset balances, then record the transfer. Money stays in the
+                            measured portfolio while in transit.
                         </p>
                         {editing &&
                             (!source ||
@@ -136,45 +166,53 @@ export default function TransferModal({
                                     remaining movement.
                                 </p>
                             )}
-                        <div className="form-group">
-                            <label htmlFor="transfer-source">Source asset</label>
-                            <select
-                                id="transfer-source"
-                                className="form-select"
-                                value={from}
-                                required
-                                disabled={saving}
-                                onChange={event => setFrom(event.target.value)}
-                            >
-                                <option value="">Select asset</option>
-                                {eligibleAssets
-                                    .filter(asset => asset.id !== to)
-                                    .map(asset => (
-                                        <option value={asset.id} key={asset.id}>
-                                            {assetLabel(asset)}
-                                        </option>
-                                    ))}
-                            </select>
-                        </div>
-                        <div className="form-group">
-                            <label htmlFor="transfer-destination">Destination asset</label>
-                            <select
-                                id="transfer-destination"
-                                className="form-select"
-                                value={to}
-                                required
-                                disabled={saving}
-                                onChange={event => setTo(event.target.value)}
-                            >
-                                <option value="">Select asset</option>
-                                {eligibleAssets
-                                    .filter(asset => asset.id !== from)
-                                    .map(asset => (
-                                        <option value={asset.id} key={asset.id}>
-                                            {assetLabel(asset)}
-                                        </option>
-                                    ))}
-                            </select>
+                        <div className={`form-row ${styles.assetSelectors}`}>
+                            <div className="form-group">
+                                <label htmlFor="transfer-source">Source asset</label>
+                                <select
+                                    id="transfer-source"
+                                    className="form-select"
+                                    value={from}
+                                    required
+                                    disabled={saving}
+                                    onChange={event => {
+                                        setFrom(event.target.value);
+                                        setSourceValue(undefined);
+                                    }}
+                                >
+                                    <option value="">Select asset</option>
+                                    {eligibleAssets
+                                        .filter(asset => asset.id !== to)
+                                        .map(asset => (
+                                            <option value={asset.id} key={asset.id}>
+                                                {assetLabel(asset)}
+                                            </option>
+                                        ))}
+                                </select>
+                            </div>
+                            <div className="form-group">
+                                <label htmlFor="transfer-destination">Destination asset</label>
+                                <select
+                                    id="transfer-destination"
+                                    className="form-select"
+                                    value={to}
+                                    required
+                                    disabled={saving}
+                                    onChange={event => {
+                                        setTo(event.target.value);
+                                        setDestinationValue(undefined);
+                                    }}
+                                >
+                                    <option value="">Select asset</option>
+                                    {eligibleAssets
+                                        .filter(asset => asset.id !== from)
+                                        .map(asset => (
+                                            <option value={asset.id} key={asset.id}>
+                                                {assetLabel(asset)}
+                                            </option>
+                                        ))}
+                                </select>
+                            </div>
                         </div>
                         <div className="form-group">
                             <label htmlFor="transfer-amount">Transfer amount</label>
@@ -200,8 +238,11 @@ export default function TransferModal({
                                     disabled={saving}
                                     onChange={event => {
                                         setDeparture(event.target.value);
-                                        if (arrival < event.target.value)
+                                        setSourceValue(undefined);
+                                        if (arrival < event.target.value) {
                                             setArrival(event.target.value);
+                                            setDestinationValue(undefined);
+                                        }
                                     }}
                                 />
                             </div>
@@ -214,40 +255,111 @@ export default function TransferModal({
                                     value={arrival}
                                     required
                                     disabled={saving}
-                                    onChange={event => setArrival(event.target.value)}
+                                    onChange={event => {
+                                        setArrival(event.target.value);
+                                        setDestinationValue(undefined);
+                                    }}
                                 />
                             </div>
                         </div>
-                        <div className="form-row">
-                            <div className="form-group">
-                                <label htmlFor="transfer-source-value">
-                                    Source value after transfer
-                                </label>
-                                <input
-                                    id="transfer-source-value"
-                                    type="number"
-                                    step="any"
-                                    value={sourceValue}
-                                    required
-                                    disabled={saving}
-                                    onChange={event => setSourceValue(event.target.value)}
-                                />
+                        <section className={styles.preview} aria-label="Transfer preview">
+                            <h3>Transfer preview</h3>
+                            <div className={styles.ledger}>
+                                {[
+                                    {
+                                        label: 'Source',
+                                        asset: sourceAsset,
+                                        before: sourceBefore,
+                                        change: -transferAmount,
+                                        value: sourceValue,
+                                        override: sourceOverride,
+                                        setValue: setSourceValue,
+                                    },
+                                    {
+                                        label: 'Destination',
+                                        asset: destinationAsset,
+                                        before: destinationBefore,
+                                        change: transferAmount,
+                                        value: destinationValue,
+                                        override: destinationOverride,
+                                        setValue: setDestinationValue,
+                                    },
+                                ].map(
+                                    ({
+                                        label,
+                                        asset,
+                                        before,
+                                        change,
+                                        value,
+                                        override,
+                                        setValue,
+                                    }) => (
+                                        <div key={label} className={styles.leg}>
+                                            <h4>{label}</h4>
+                                            <div className={styles.assetName}>
+                                                {asset?.name ?? 'Select asset'}
+                                            </div>
+                                            <div className={styles.caption}>Value before</div>
+                                            <strong>{before ? money(before.value) : '�'}</strong>
+                                            <small>
+                                                {before
+                                                    ? `As of ${chartDate.format(new Date(before.date))}`
+                                                    : asset
+                                                      ? 'No valuation on or before date'
+                                                      : 'Select an asset above'}
+                                            </small>
+                                            <div className={styles.caption}>Transfer</div>
+                                            <strong
+                                                className={change < 0 ? styles.loss : styles.gain}
+                                            >
+                                                {asset &&
+                                                amount.trim() &&
+                                                Number.isFinite(change) &&
+                                                transferAmount > 0
+                                                    ? `${change > 0 ? '+' : ''}${money(change)}`
+                                                    : '�'}
+                                            </strong>
+                                            <div className={`${styles.after} form-group`}>
+                                                <label
+                                                    htmlFor={`transfer-${label.toLowerCase()}-value`}
+                                                >
+                                                    {label} value after transfer
+                                                </label>
+                                                <input
+                                                    id={`transfer-${label.toLowerCase()}-value`}
+                                                    type="number"
+                                                    step="any"
+                                                    value={value}
+                                                    required
+                                                    disabled={saving}
+                                                    onChange={event => setValue(event.target.value)}
+                                                />
+                                                <div className={styles.estimate}>
+                                                    <small>
+                                                        {override === undefined
+                                                            ? 'Calculated estimate'
+                                                            : 'Manual value'}
+                                                    </small>
+                                                    {override !== undefined && before && (
+                                                        <button
+                                                            type="button"
+                                                            disabled={saving}
+                                                            aria-label={`Reset ${label.toLowerCase()} estimate`}
+                                                            onClick={() => setValue(undefined)}
+                                                        >
+                                                            Reset
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )
+                                )}
                             </div>
-                            <div className="form-group">
-                                <label htmlFor="transfer-destination-value">
-                                    Destination value after transfer
-                                </label>
-                                <input
-                                    id="transfer-destination-value"
-                                    type="number"
-                                    step="any"
-                                    value={destinationValue}
-                                    required
-                                    disabled={saving}
-                                    onChange={event => setDestinationValue(event.target.value)}
-                                />
-                            </div>
-                        </div>
+                            <p>
+                                Edit either value after transfer to reflect market changes or fees.
+                            </p>
+                        </section>
                         <div className="form-group">
                             <label htmlFor="transfer-notes">Notes (optional)</label>
                             <textarea

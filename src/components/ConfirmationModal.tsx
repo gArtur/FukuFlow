@@ -25,8 +25,8 @@ export default function ConfirmationModal({
 }: ConfirmationModalProps) {
     return (
         <ModalBase isOpen={isOpen} onClose={onClose} title={title} className="confirmation-modal">
-            <div className="modal-body">
-                <div className={styles.message}>
+            <div className="modal-form modal-form-fixed">
+                <div className={`modal-fields ${styles.message}`}>
                     {typeof message === 'string' ? <p>{message}</p> : message}
                 </div>
                 <div className="modal-actions">

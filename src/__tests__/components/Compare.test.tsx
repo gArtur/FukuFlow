@@ -38,9 +38,11 @@ it('compares with the previous month, excludes the selected month and handles in
     expect(toggle).toHaveAttribute('aria-pressed', 'false');
     await user.click(toggle);
     const comparison = screen.getByLabelText('Comparison period');
-    expect(comparison).toHaveValue('2024-02');
+    expect(comparison).toHaveValue('previous');
+    expect(
+        within(comparison).getByRole('option', { name: 'Previous period (February 2024)' })
+    ).toBeVisible();
     expect(screen.getByText('-40.00 pp')).toBeVisible();
-    await user.click(screen.getByRole('button', { name: 'Custom period' }));
     expect(within(comparison).queryByRole('option', { name: 'March 2024' })).toBeNull();
     const table = screen.getByRole('table', { name: 'Period comparison' });
     expect(within(table).getByRole('row', { name: /Gain\/Loss/ })).toHaveTextContent('-15+30');
@@ -49,13 +51,16 @@ it('compares with the previous month, excludes the selected month and handles in
     );
     await user.selectOptions(comparison, '2024-01');
     expect(comparison).toHaveValue('2024-01');
+    await user.selectOptions(comparison, 'previous');
+    expect(within(table).getByRole('columnheader', { name: /February 2024/ })).toBeVisible();
+    await user.selectOptions(comparison, '2024-01');
     await user.click(toggle);
     await user.click(toggle);
     expect(screen.getByLabelText('Comparison period')).toHaveValue('2024-01');
     await user.selectOptions(period, '2024-02');
     expect(screen.getByLabelText('Comparison period')).toHaveValue('2024-01');
     await user.selectOptions(period, '2024-01');
-    expect(screen.getByLabelText('Comparison period')).not.toHaveValue('2024-01');
+    expect(screen.getByLabelText('Comparison period')).toHaveValue('previous');
     expect(screen.getByText('No history for the previous period.')).toBeVisible();
     await user.click(toggle);
     expect(screen.queryByLabelText('Comparison period')).toBeNull();
