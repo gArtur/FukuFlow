@@ -1,4 +1,5 @@
-import type { Asset, ValueEntry, ValuationFrequency } from '../types';
+import type { Asset, ValueEntry } from '../types';
+import { isValuationCurrent } from './valuationFreshness';
 import { formatFullMonthYear, reportDate, previousDay } from './dateUtils';
 import {
     calculatePerformance,
@@ -36,6 +37,7 @@ export interface AssetResult extends Metrics {
     openingSnapshot?: ValueEntry;
     closingSnapshot: ValueEntry;
     estimated: boolean;
+    valuationOverdue: boolean;
 }
 export interface Report extends Metrics {
     measured: boolean;
@@ -54,13 +56,6 @@ interface ValuationStatus {
     expected: number;
 }
 
-const intervalMonths: Record<ValuationFrequency, number> = {
-    monthly: 1,
-    quarterly: 3,
-    semiannual: 6,
-    annual: 12,
-};
-
 function countValuation(
     status: ValuationStatus,
     month: string,
@@ -68,8 +63,7 @@ function countValuation(
     snapshot: ValueEntry
 ) {
     status.expected++;
-    const interval = intervalMonths[asset.valuationFrequency ?? 'monthly'];
-    const current = snapshot.date.slice(0, 7) >= shiftPeriod(month, 1 - interval);
+    const current = isValuationCurrent(snapshot.date, month, asset.valuationFrequency);
     if (current) status.updated++;
     return current;
 }
@@ -168,9 +162,14 @@ export function buildReport(
             continue;
         }
         const values = metrics(calculatePerformance([asset], from, to));
+        const first = history[0];
+        const knownFunding = first.flowKind === 'external' && (first.investmentChange ?? 0) > 0;
+        const missingOpening =
+            !openingSnapshot && asset.purchaseDate.slice(0, 10) < start && !knownFunding;
+        if (missingOpening) openingStatus.expected++;
         const openingFresh = openingSnapshot
             ? countValuation(openingStatus, openingMonth, asset, openingSnapshot)
-            : true;
+            : !missingOpening;
         const closingFresh = countValuation(closingStatus, closingMonth, asset, closingSnapshot);
         rows.push({
             asset,
@@ -178,6 +177,7 @@ export function buildReport(
             closingSnapshot,
             ...values,
             estimated: !openingFresh || !closingFresh || values.quality !== 'measured',
+            valuationOverdue: !openingFresh || !closingFresh,
         });
     }
     const values = metrics(calculatePerformance(assets, from, to));

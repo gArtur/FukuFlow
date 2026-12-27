@@ -29,7 +29,7 @@ The full-period Modified Dietz money-weighted estimate from the effective openin
 _Avoid_: ROI (which implies an all-time figure), TWR.
 
 **Annualized Return**:
-Annual equivalent of the full-period Modified Dietz estimate, shown only for valid compounding and adequate valuation coverage over at least one complete calendar year. Full anniversary years count exactly, including leap years; actual days determine any partial year.
+Annual equivalent of the full-period Modified Dietz estimate, shown only for valid compounding and adequate valuation coverage over at least one complete calendar year. Opening and closing valuations must be current according to each asset's configured valuation frequency. Full anniversary years count exactly, including leap years; actual days determine any partial year.
 _Avoid_: bare CAGR for cash-flow-adjusted returns, annualized short-term performance.
 
 **Monthly Volatility**:

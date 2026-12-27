@@ -4,18 +4,21 @@ import { performanceReasonLabels } from '../../utils/performance';
 export default function ValuationStatus({ report }: { report: Report }) {
     const { openingStatus: opening, closingStatus: closing, ongoing } = report;
     const affected = new Set([
-        ...report.assets.filter(row => row.estimated).map(row => row.asset.id),
+        ...report.assets.filter(row => row.valuationOverdue).map(row => row.asset.id),
         ...report.missingAssets.map(asset => asset.id),
     ]);
     const count = (s: typeof closing) => s.updated + '/' + s.expected;
     const estimated = report.quality === 'estimated' || affected.size > 0;
-    const complete = !estimated && closing.expected > 0 && closing.updated === closing.expected;
+    const complete =
+        affected.size === 0 && closing.expected > 0 && closing.updated === closing.expected;
     return (
         <details className={styles.status} aria-label="Valuation status">
             <summary>
                 <svg
                     aria-hidden="true"
-                    className={estimated ? styles.warning : complete ? styles.current : undefined}
+                    className={
+                        affected.size > 0 ? styles.warning : complete ? styles.current : undefined
+                    }
                     width="16"
                     height="16"
                     viewBox="0 0 20 20"
@@ -28,7 +31,7 @@ export default function ValuationStatus({ report }: { report: Report }) {
                     <circle cx="10" cy="10" r="8" />
                     <path
                         d={
-                            estimated
+                            affected.size > 0
                                 ? 'M10 6v5m0 3h.01'
                                 : complete
                                   ? 'M6 10l3 3 5-6'

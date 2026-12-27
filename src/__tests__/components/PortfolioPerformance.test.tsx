@@ -114,17 +114,17 @@ describe('Dashboard and My Assets financial agreement', () => {
         const chart = screen.getByTestId('total-worth-chart');
         expect(within(chart).getByText('+$50')).toBeInTheDocument();
         expect(
-            within(chart).queryByText(/Weighted capital is non-positive/, { selector: 'p' })
-        ).not.toBeInTheDocument();
+            within(chart).getByText(/Weighted capital is non-positive/, { selector: 'p' })
+        ).not.toBeVisible();
         await userEvent.click(within(chart).getByRole('button', { name: 'Performance' }));
         expect(within(chart).getByTestId('plot-last')).toHaveTextContent('null');
         expect(within(chart).getByTestId('plot-tooltip')).toHaveTextContent(
             'Period Gain/Loss: +$50 (—)'
         );
-        expect(within(chart).getByTestId('plot-tooltip')).toHaveTextContent(
+        expect(within(chart).getByTestId('plot-tooltip')).not.toHaveTextContent(
             'Weighted capital is non-positive'
         );
-        expect(within(chart).getByTestId('plot-tooltip')).toHaveTextContent(
+        expect(within(chart).getByTestId('plot-tooltip')).not.toHaveTextContent(
             'Valuations as of Jun 1, 2025'
         );
         expect(within(chart).getByRole('img')).toHaveAccessibleName(/Valuations as of Jun 1, 2025/);
@@ -155,14 +155,17 @@ describe('Dashboard annualized return and monthly risk', () => {
     beforeEach(() => localStorage.clear());
     const metric = (label: string) =>
         within(screen.getByText(label, { selector: '.chart-metric-label' }).parentElement!);
-    it('withholds annualization for a sub-year period and shows a closing-day gain withdrawal as monthly performance', () => {
+    it('explains unavailable annualization and keeps risk methodology behind an information control', async () => {
         renderPortfolio([
             opening,
             { date: '2025-06-30', value: 0, investmentChange: -120, flowKind: 'external' },
         ]);
         expect(metric('Annualized Return').getByText('—')).toBeInTheDocument();
-        expect(screen.getByText('Modified Dietz estimate')).toBeInTheDocument();
+        expect(screen.getByText('1 year required')).toBeVisible();
         expect(metric('Monthly Volatility').getByText('—')).toBeInTheDocument();
+        expect(screen.getByTestId('risk-coverage')).not.toBeVisible();
+        await userEvent.click(screen.getByLabelText('Performance and risk information'));
+        expect(screen.getByTestId('risk-coverage')).toBeVisible();
         expect(screen.getByTestId('risk-coverage')).toHaveTextContent('1/1 full months');
     });
     it('shows a complete leap-year annual equivalent and partial observed risk with gaps', () => {

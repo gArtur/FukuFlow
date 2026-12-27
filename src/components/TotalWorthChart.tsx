@@ -11,7 +11,7 @@ import { useRef, useEffect } from 'react';
 import { Line } from 'react-chartjs-2';
 import type { Chart } from 'chart.js';
 import {
-    annualizedModifiedDietz,
+    annualizedReturnDetails,
     toPeriodReturnSeries,
     performanceReasonLabels,
 } from '../utils/performance';
@@ -75,7 +75,7 @@ export default function TotalWorthChart() {
     const displayGainPercent = calculatedGainPercent;
 
     const unavailable = displayGainPercent === null;
-    const annualized = annualizedModifiedDietz(portfolio);
+    const annualized = annualizedReturnDetails(portfolio);
     const formatPercent = (value: number | null) => {
         if (value === null) return '—';
         const sign = value >= 0 ? '+' : '';
@@ -127,22 +127,21 @@ export default function TotalWorthChart() {
         if (isPerformance) return period;
         return period + '\n' + line('Lifetime Gain/Loss', item.lifetimeGain, item.lifetimeReturn);
     }
-    function pointValuationDetails(index: number) {
-        const item = history[index];
-        if (!item) return [];
-        const details = [];
-        if (
-            item.earliestValuationDate &&
-            item.valuationDate &&
-            item.earliestValuationDate < item.date
-        ) {
-            const first = chartDate.format(new Date(item.earliestValuationDate));
-            const last = chartDate.format(new Date(item.valuationDate));
-            details.push('Valuations as of ' + (first === last ? first : first + ' – ' + last));
-        }
-        details.push(...(item.reasons ?? []).map(reason => performanceReasonLabels[reason]));
-        return details;
+    const closingValuationDetails = [];
+    if (
+        closingPoint?.earliestValuationDate &&
+        closingPoint.valuationDate &&
+        closingPoint.earliestValuationDate < closingPoint.date
+    ) {
+        const first = chartDate.format(new Date(closingPoint.earliestValuationDate));
+        const last = chartDate.format(new Date(closingPoint.valuationDate));
+        closingValuationDetails.push(
+            'Valuations as of ' + (first === last ? first : first + ' – ' + last)
+        );
     }
+    closingValuationDetails.push(
+        ...(closingPoint?.reasons ?? []).map(reason => performanceReasonLabels[reason])
+    );
     const data = {
         labels: history.map(h => chartDate.format(new Date(h.date))),
         datasets: [
@@ -269,10 +268,7 @@ export default function TotalWorthChart() {
                     footer: (tooltipItems: any) => {
                         if (!tooltipItems || !tooltipItems.length) return '';
                         const index = tooltipItems[0].dataIndex;
-                        return [
-                            pointGain(index, tooltipItems[0].chart.width < 400),
-                            ...pointValuationDetails(index),
-                        ].join('\n');
+                        return pointGain(index, tooltipItems[0].chart.width < 400);
                     },
                 },
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -381,7 +377,7 @@ export default function TotalWorthChart() {
                         aria-label={[
                             `${seriesLabel}, from ${formatPoint(valueData[0])} to ${formatPoint(valueData[valueData.length - 1])}`,
                             pointGain(history.length - 1),
-                            ...pointValuationDetails(history.length - 1),
+                            ...closingValuationDetails,
                         ].join('\n')}
                     />
                 ) : (
@@ -415,12 +411,15 @@ export default function TotalWorthChart() {
                     <span
                         className={cx(
                             'chart-metric-value',
-                            annualized !== null && (annualized >= 0 ? 'positive' : 'negative')
+                            annualized.value !== null &&
+                                (annualized.value >= 0 ? 'positive' : 'negative')
                         )}
                     >
-                        {annualized === null ? '—' : formatPercent(annualized)}
+                        {formatPercent(annualized.value)}
                     </span>
-                    <small className={styles.metricDetail}>Modified Dietz estimate</small>
+                    {annualized.reason && (
+                        <small className={styles.metricDetail}>{annualized.reason}</small>
+                    )}
                 </div>
                 <div className="chart-metric">
                     <span
@@ -443,7 +442,34 @@ export default function TotalWorthChart() {
                     </span>
                 </div>
             </MetricRow>
-            <RiskCoverage risk={risk} showDrawdownExplanation />
+            <details className={styles.metricInformation}>
+                <summary
+                    aria-label="Performance and risk information"
+                    title="Performance and risk information"
+                >
+                    <svg
+                        aria-hidden="true"
+                        viewBox="0 0 20 20"
+                        width="18"
+                        height="18"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                        strokeLinecap="round"
+                    >
+                        <circle cx="10" cy="10" r="8" />
+                        <path d="M10 9v5m0-8h.01" />
+                    </svg>
+                </summary>
+                <p className={styles.metricDetail}>
+                    Annualized Return uses the full-period Modified Dietz estimate and requires at
+                    least one full year with current opening and closing valuations.
+                </p>
+                <RiskCoverage risk={risk} showDrawdownExplanation />
+                {closingValuationDetails.length > 0 && (
+                    <p className={styles.metricDetail}>{closingValuationDetails.join(' · ')}</p>
+                )}
+            </details>
         </ChartCard>
     );
 }

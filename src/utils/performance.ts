@@ -1,5 +1,6 @@
 import { previousDay, isDateOnly } from './dateUtils';
-import type { Asset } from '../types';
+import type { Asset, ValuationFrequency } from '../types';
+import { isValuationCurrent } from './valuationFreshness';
 import { orderedSnapshots } from './snapshotOrder';
 import {
     capitalChangeForSnapshot,
@@ -62,6 +63,7 @@ export interface PerformanceStats {
     netFlow: number | null;
     coverage: {
         assetId: string;
+        valuationFrequency?: ValuationFrequency;
         openingValuationDate?: string;
         openingValue?: number;
         closingValuationDate?: string;
@@ -157,7 +159,7 @@ function latestBefore(history: Valuation[], date: string): Valuation | undefined
  * supplies the measured baseline. All prefixes use the same dated scope flows.
  */
 export function calculatePerformance(
-    assets: readonly Pick<Asset, 'id' | 'purchaseDate' | 'valueHistory'>[],
+    assets: readonly Pick<Asset, 'id' | 'purchaseDate' | 'valueHistory' | 'valuationFrequency'>[],
     startDate: Date,
     endDate: Date
 ): PerformanceStats {
@@ -182,6 +184,7 @@ export function calculatePerformance(
         const knownInception = first?.flowKind === 'external' && (first.investmentChange ?? 0) > 0;
         return {
             assetId: asset.id,
+            valuationFrequency: asset.valuationFrequency,
             history,
             purchaseDate: asset.purchaseDate.slice(0, 10),
             knownInception,
@@ -365,8 +368,9 @@ export function calculatePerformance(
         startInvested: opening.invested,
         currentValue: closing.value,
         currentInvested: closing.invested,
-        coverage: histories.map(({ assetId, history }) => ({
+        coverage: histories.map(({ assetId, history, valuationFrequency }) => ({
             assetId,
+            valuationFrequency,
             openingValuationDate: latestBefore(history, openingDate)?.date,
             openingValue: latestBefore(history, openingDate)?.value,
             closingValuationDate: latestBefore(history, end)?.date,
@@ -402,7 +406,10 @@ function calendarYears(from: string, to: string) {
 }
 
 /** Annual equivalent of the full-period Modified Dietz estimate with adequate valuation coverage. */
-export function annualizedModifiedDietz(performance: PerformanceStats): number | null {
+export function annualizedReturnDetails(performance: PerformanceStats): {
+    value: number | null;
+    reason?: string;
+} {
     const {
         openingDate,
         closingDate,
@@ -415,7 +422,9 @@ export function annualizedModifiedDietz(performance: PerformanceStats): number |
         currentValue,
     } = performance;
     if (!isDateOnly(openingDate) || !isDateOnly(closingDate) || closingDate < openingDate)
-        return null;
+        return { value: null, reason: 'Invalid measurement dates' };
+    const years = calendarYears(openingDate, closingDate);
+    if (!Number.isFinite(years) || years < 1) return { value: null, reason: '1 year required' };
     if (
         gainPercent === null ||
         !Number.isFinite(gainPercent) ||
@@ -428,7 +437,7 @@ export function annualizedModifiedDietz(performance: PerformanceStats): number |
         startValue < 0 ||
         currentValue < 0
     )
-        return null;
+        return { value: null, reason: 'Period return unavailable' };
     // An opening close is required, except a documented first funding on the first included day.
     if (
         !coverage.some(c => c.openingValuationDate) &&
@@ -440,12 +449,36 @@ export function annualizedModifiedDietz(performance: PerformanceStats): number |
                 flow.amount > 0
         )
     )
-        return null;
-    if (reasons.some(reason => reason !== 'estimated-flow' && reason !== 'shortened-period'))
-        return null;
-    const years = calendarYears(openingDate, closingDate);
-    if (!Number.isFinite(years) || years < 1) return null;
-    if (years === 1 || gainPercent === -100) return gainPercent;
+        return { value: null, reason: 'Opening valuation unavailable' };
+    if (
+        reasons.some(
+            reason => !['estimated-flow', 'shortened-period', 'carried-valuation'].includes(reason)
+        )
+    )
+        return { value: null, reason: 'Incomplete valuation or movement data' };
+    const overdue = coverage.some(
+        asset =>
+            (asset.openingValuationDate &&
+                !isValuationCurrent(
+                    asset.openingValuationDate,
+                    openingDate.slice(0, 7),
+                    asset.valuationFrequency
+                )) ||
+            (asset.closingValuationDate &&
+                !isValuationCurrent(
+                    asset.closingValuationDate,
+                    closingDate.slice(0, 7),
+                    asset.valuationFrequency
+                ))
+    );
+    if (overdue) return { value: null, reason: 'Valuation overdue' };
+    if (years === 1 || gainPercent === -100) return { value: gainPercent };
     const annualized = Math.expm1(Math.log1p(gainPercent / 100) / years) * 100;
-    return Number.isFinite(annualized) ? annualized : null;
+    return Number.isFinite(annualized)
+        ? { value: annualized }
+        : { value: null, reason: 'Period return unavailable' };
+}
+
+export function annualizedModifiedDietz(performance: PerformanceStats): number | null {
+    return annualizedReturnDetails(performance).value;
 }
