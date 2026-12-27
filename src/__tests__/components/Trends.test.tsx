@@ -161,16 +161,26 @@ it('separates signed flows from results and lets the user inspect returns', () =
     expect(trends.getByRole('button', { name: /January 2025.*\+100.*-50/ })).toBeVisible();
     fireEvent.click(trends.getByRole('button', { name: 'One metric' }));
     fireEvent.change(trends.getByLabelText('Metric'), { target: { value: 'periodReturn' } });
-    expect(trends.getByRole('button', { name: /January 2025.*-5\.00%/ })).toBeVisible();
+    const january = trends.getByRole('button', { name: /January 2025.*-5\.00%/ });
+    expect(january).toBeVisible();
+    expect(january).not.toHaveTextContent('*');
+    fireEvent.mouseEnter(january);
+    expect(trends.getByRole('tooltip')).toHaveTextContent('2024-12-31 – 2025-01-31');
+    expect(trends.getByRole('tooltip')).toHaveTextContent('Period Return');
+    expect(trends.getByRole('tooltip')).not.toHaveTextContent('classification is estimated');
     fireEvent.change(screen.getByLabelText('Period'), { target: { value: '2025-03' } });
     expect(trends.getByRole('button', { name: /March 2025.*No Snapshot/ })).toBeVisible();
     expect(trends.getByRole('button', { name: /February 2025.*0\.00%/ })).toBeVisible();
     fireEvent.click(trends.getByRole('button', { name: 'Table' }));
     expect(trends.getByRole('row', { name: /March 2025/ })).toHaveTextContent('No Snapshot');
     expect(trends.getByRole('row', { name: /February 2025/ })).toHaveTextContent('0.00%');
+    expect(trends.getByRole('row', { name: /January 2025/ })).not.toHaveTextContent('*');
     fireEvent.click(trends.getByRole('button', { name: 'Heatmap' }));
     expect(trends.getByText('Sub-period Return')).toBeVisible();
     expect(trends.getByRole('button', { name: /February 2025.*0\.00%/ })).toBeVisible();
+    expect(trends.getByRole('button', { name: /January 2025.*-5\.00%/ })).not.toHaveTextContent(
+        '*'
+    );
     expect(trends.getByRole('button', { name: /March 2025.*—/ })).toBeVisible();
     // Heatmap uses the same weighted period return as the chart and table.
     fireEvent.click(trends.getByRole('button', { name: /January 2025.*-5\.00%/ }));

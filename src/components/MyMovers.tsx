@@ -28,7 +28,7 @@ export default function MyMovers({
 }: MyMoversProps) {
     const { categories } = useSettings();
     const { formatAmount, isHidden } = usePrivacy();
-    const { getAssetGain, assetWindow } = usePortfolioPerformanceContext();
+    const { getAssetGain } = usePortfolioPerformanceContext();
     const { view, setView, sortBy, sortDir, setSort } = useAssetView();
 
     const rows = useMemo<AssetRow[]>(() => {
@@ -120,12 +120,6 @@ export default function MyMovers({
                 </div>
             </div>
 
-            <p className={styles.range}>
-                {assetWindow
-                    ? 'Period Gain/Loss · Dashboard range'
-                    : 'Lifetime Gain/Loss · All-time returns'}{' '}
-                · Latest values
-            </p>
             {view === 'cards' ? (
                 <div className={styles.grid}>
                     {sortedAssets.map(asset => (

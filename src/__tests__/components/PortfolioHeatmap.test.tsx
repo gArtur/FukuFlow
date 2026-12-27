@@ -140,15 +140,15 @@ describe('PortfolioHeatmap TOTAL PORTFOLIO row', () => {
         expect(cellValue(beta)).toBe('6.0k');
         expect(cellValue(portfolio)).toBe('18.0k'); // 12.0k + 6.0k
 
-        expect(cellChange(alpha)).toBe('+1.00k*');
-        expect(cellChange(beta)).toBe('+1.00k*');
-        expect(cellChange(portfolio)).toBe('+2.00k*'); // +1.00k + +1.00k
+        expect(cellChange(alpha)).toBe('+1.00k');
+        expect(cellChange(beta)).toBe('+1.00k');
+        expect(cellChange(portfolio)).toBe('+2.00k'); // +1.00k + +1.00k
     });
 
     it('range-total percentage uses the >0 basis guard', () => {
         render(<PortfolioHeatmap assets={assets} persons={[PERSON]} />);
         // +3000 on 10000 opening value plus the daily-weighted 5000 scope entry.
-        expect(totalCellText('TOTAL PORTFOLIO')).toBe('+23.1%*');
+        expect(totalCellText('TOTAL PORTFOLIO')).toBe('+23.1%');
     });
 });
 

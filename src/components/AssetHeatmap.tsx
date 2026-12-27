@@ -194,7 +194,6 @@ export default function AssetHeatmap({ asset }: AssetHeatmapProps) {
                                             {cell.changePercent === null
                                                 ? '—'
                                                 : cell.changePercent.toFixed(1) + '%'}
-                                            {cell.quality === 'estimated' ? '*' : ''}
                                         </span>
                                     </div>
                                 ) : (
@@ -220,7 +219,6 @@ export default function AssetHeatmap({ asset }: AssetHeatmapProps) {
                                     {row.totalReturn === null
                                         ? '—'
                                         : row.totalReturn.toFixed(1) + '%'}
-                                    {row.quality === 'estimated' ? '*' : ''}
                                 </span>
                             </div>
                         </div>
@@ -241,7 +239,7 @@ export default function AssetHeatmap({ asset }: AssetHeatmapProps) {
                     <div className="legend-cell gain-high" />
                 </div>
                 <span className="legend-label">Gain</span>
-                <small>* Estimated · — Unavailable</small>
+                <small>— Unavailable</small>
             </div>
 
             {tooltip && (

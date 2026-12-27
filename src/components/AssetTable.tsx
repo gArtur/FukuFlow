@@ -147,14 +147,14 @@ export default function AssetTable({
                                           row.gainPercent.toFixed(1) +
                                           '%'}
                                 </span>
-                                {row.quality && row.quality !== 'measured' && (
+                                {row.quality === 'unavailable' && (
                                     <small
                                         title={row.reasons
                                             ?.map(reason => performanceReasonLabels[reason])
                                             .join('. ')}
                                     >
                                         {' '}
-                                        {row.quality === 'estimated' ? 'Estimated' : 'Unavailable'}
+                                        Unavailable
                                     </small>
                                 )}
                             </td>

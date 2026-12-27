@@ -69,24 +69,29 @@
     text-align: center;
 }
 .metricInformation {
-    margin-top: var(--space-xs);
+    margin-top: var(--space-sm);
 }
-.metricInformation summary {
+.metricLabelWithInfo {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+}
+.metricInfoButton {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 40px;
-    min-height: 32px;
-    margin-inline: auto;
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    margin-block: -3px;
+    padding: 0;
+    border: 0;
+    background: transparent;
     border-radius: var(--radius-sm);
-    color: var(--text-secondary);
-    list-style: none;
+    color: var(--text-muted);
     cursor: pointer;
 }
-.metricInformation summary::-webkit-details-marker {
-    display: none;
-}
-.metricInformation summary:hover,
-.metricInformation[open] summary {
+.metricInfoButton:hover,
+.metricInfoButton[aria-expanded='true'] {
     color: var(--text-primary);
 }

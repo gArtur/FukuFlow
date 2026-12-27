@@ -48,22 +48,6 @@ function TooltipContent({
             <div className="tooltip-month">
                 {tooltip.month.length === 4 ? tooltip.month : formatFullMonthYear(tooltip.month)}
             </div>
-            {tooltip.quality && (
-                <p>
-                    {tooltip.quality === 'measured'
-                        ? 'Measured'
-                        : tooltip.quality === 'estimated'
-                          ? 'Estimated'
-                          : 'Unavailable'}
-                    {tooltip.openingValuationDate &&
-                        ' · Opening valuation ' + tooltip.openingValuationDate}
-                    {tooltip.closingValuationDate &&
-                        ' · Closing valuation ' + tooltip.closingValuationDate}
-                </p>
-            )}
-            {tooltip.reasons?.map(reason => (
-                <small key={reason}>{performanceReasonLabels[reason]}</small>
-            ))}
             {tooltip.missing ? (
                 <p>No Snapshot</p>
             ) : (
@@ -105,6 +89,24 @@ function TooltipContent({
                             <span>{tooltip.owner}</span>
                         </div>
                     )}
+                </div>
+            )}
+            {(tooltip.openingValuationDate || tooltip.closingValuationDate) && (
+                <div className={styles.valuationDates}>
+                    {tooltip.openingValuationDate && (
+                        <span>Opening valuation {tooltip.openingValuationDate}</span>
+                    )}
+                    {tooltip.closingValuationDate && (
+                        <span>Closing valuation {tooltip.closingValuationDate}</span>
+                    )}
+                </div>
+            )}
+            {tooltip.quality === 'unavailable' && (
+                <div className={styles.valuationDates}>
+                    <span>Return unavailable</span>
+                    {tooltip.reasons?.map(reason => (
+                        <span key={reason}>{performanceReasonLabels[reason]}</span>
+                    ))}
                 </div>
             )}
         </>

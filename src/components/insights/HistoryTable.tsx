@@ -101,7 +101,6 @@ export default function HistoryTable({
                                     )}
                                     <button aria-pressed={r.period === period}>
                                         {periodLabel(r.period, r.unit)}
-                                        {r.provisional ? ' *' : ''}
                                     </button>
                                 </th>
                                 {r.measured ? (

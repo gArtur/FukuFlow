@@ -46,6 +46,15 @@ it('explains growth and compares gains to additions without duplicating a single
     expect(notes).not.toHaveTextContent('Fund');
 });
 
+it('provides concrete observations for an estimated period with current valuations', () => {
+    const asset = fund([100, 120], 5);
+    asset.valueHistory[1].date = '2025-01-15';
+    const notes = show([asset]);
+    expect(notes).toHaveTextContent('75% of growth');
+    expect(notes).toHaveTextContent('exceeded net contributions by 10');
+    expect(notes).not.toHaveTextContent('Review valuation dates');
+});
+
 it('prioritizes missing valuations over trend claims', () => {
     const notes = show([fund([100, 110, 120, 130])], '2025-04');
     expect(notes).toHaveTextContent('Snapshot');

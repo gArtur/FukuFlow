@@ -3,7 +3,11 @@ import type { Asset, TimeRange } from '../types';
 import { computeAssetGain, type AssetGain } from '../utils/assetGain';
 import { portfolioRange } from '../utils/dateRange';
 import { useReportingDate } from './useReportingDate';
-import { calculatePerformance, type PerformanceStats } from '../utils/performance';
+import {
+    annualizedReturnDetails,
+    calculatePerformance,
+    type PerformanceStats,
+} from '../utils/performance';
 import { calculateMonthlyRisk, type MonthlyRisk } from '../utils/performanceRisk';
 
 /** The active range (and follow-general flag) that performance is computed over. */
@@ -23,6 +27,11 @@ export interface PortfolioPerformance {
     /** Portfolio performance series over the active window, as the Total Worth chart plots it. */
     portfolio: PerformanceStats;
     risk: MonthlyRisk;
+    annualized: ReturnType<typeof annualizedReturnDetails> & {
+        trailing: boolean;
+        openingDate: string;
+        closingDate: string;
+    };
 }
 
 /**
@@ -64,12 +73,39 @@ export function usePortfolioPerformance(
         const startDate = new Date(range.from);
         const endDate = new Date(range.to);
         const portfolio = calculatePerformance(assets, startDate, endDate);
+        const selectedAnnualized = annualizedReturnDetails(portfolio);
+        let annualized = {
+            ...selectedAnnualized,
+            trailing: false,
+            openingDate: portfolio.openingDate,
+            closingDate: portfolio.closingDate,
+        };
+        if (selectedAnnualized.value === null) {
+            const trailingRange = portfolioRange(assets, '1Y', undefined, undefined, range.to);
+            if (trailingRange.from !== range.from) {
+                const trailing = calculatePerformance(
+                    assets,
+                    new Date(trailingRange.from),
+                    new Date(trailingRange.to)
+                );
+                const trailingAnnualized = annualizedReturnDetails(trailing);
+                if (trailingAnnualized.value !== null) {
+                    annualized = {
+                        ...trailingAnnualized,
+                        trailing: true,
+                        openingDate: trailing.openingDate,
+                        closingDate: trailing.closingDate,
+                    };
+                }
+            }
+        }
 
         return {
             assetWindow:
                 assetsFollowGeneral && timeRange ? { timeRange, startDate, endDate } : null,
             getAssetGain: (asset: Asset) => gains.get(asset.id) ?? computeAssetGain(asset, options),
             portfolio,
+            annualized,
             risk: calculateMonthlyRisk(assets, portfolio),
         };
     }, [assets, assetsFollowGeneral, timeRange, customStartDate, customEndDate, today]);

@@ -9,9 +9,20 @@ interface Props {
     limit: number;
 }
 
+function comparable(report: Report) {
+    return (
+        !report.ongoing &&
+        report.measured &&
+        report.periodReturn !== null &&
+        report.openingStatus.updated === report.openingStatus.expected &&
+        report.closingStatus.updated === report.closingStatus.expected &&
+        report.missingAssets.length === 0
+    );
+}
+
 function historyBefore(report: Report, reportFor: Props['reportFor']) {
     const history: Report[] = [];
-    if (report.provisional) return history;
+    if (!comparable(report)) return history;
     let period = report.period;
     for (;;) {
         const previous = shiftPeriod(period, -1, report.unit);
@@ -22,7 +33,7 @@ function historyBefore(report: Report, reportFor: Props['reportFor']) {
         // An inception period with no opening exposure has no comparable return.
         if (prior.openingStatus.expected === 0 && prior.periodReturn === null) return history;
         history.push(prior);
-        if (prior.provisional) return history;
+        if (!comparable(prior)) return history;
     }
 }
 
@@ -36,17 +47,10 @@ function observations(
         return ['No Snapshot in this period. Balances use the last known valuations.'];
     if (report.opening === null || report.result === null || report.change === null)
         return ['Add an opening valuation to calculate gains and returns.'];
-    if (report.provisional) {
-        return [
-            report.ongoing
-                ? 'This period is still in progress. Insights will update after it closes.'
-                : 'Review valuation dates and Investment Changes to confirm the estimated result.',
-        ];
-    }
     const notes: ReactNode[] = [];
     const { change, result, net, periodReturn, closing, assets } = report;
     const unit = report.unit.toLowerCase();
-    const complete = history.every(r => !r.provisional);
+    const complete = comparable(report) && history.every(comparable);
 
     if (
         complete &&
@@ -107,7 +111,7 @@ function observations(
     function streak(key: 'result' | 'net') {
         let count = 0;
         for (const r of [report, ...history]) {
-            if (r.provisional || r[key] === null || r[key] <= 0) break;
+            if (!comparable(r) || r[key] === null || r[key] <= 0) break;
             count++;
         }
         return count;
@@ -136,11 +140,7 @@ function observations(
         );
 
     const prior = history.slice(0, 12);
-    if (
-        prior.length === 12 &&
-        periodReturn !== null &&
-        prior.every(r => !r.provisional && r.periodReturn !== null)
-    ) {
+    if (prior.length === 12 && periodReturn !== null && prior.every(comparable)) {
         const difference =
             periodReturn - prior.reduce((sum, r) => sum + (r.periodReturn ?? 0), 0) / 12;
         if (Math.abs(difference) >= 0.005)

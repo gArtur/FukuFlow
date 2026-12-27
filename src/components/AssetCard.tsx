@@ -203,13 +203,13 @@ export default function AssetCard({ asset, persons, onCardClick, onAddSnapshot }
                                     ? '—'
                                     : `${isPositive ? '+' : ''}${gainPercent}%`}
                             </span>
-                            {quality !== 'measured' && (
+                            {quality === 'unavailable' && (
                                 <small
                                     title={reasons
                                         .map(reason => performanceReasonLabels[reason])
                                         .join('. ')}
                                 >
-                                    {quality === 'estimated' ? 'Estimated' : 'Return unavailable'}
+                                    Return unavailable
                                 </small>
                             )}
                         </div>

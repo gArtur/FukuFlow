@@ -7,14 +7,10 @@ import { ChartCard, MetricRow, ViewTabs } from './ChartControls';
 import { usePrivacy } from '../contexts/PrivacyContext';
 import { useSettings } from '../contexts/SettingsContext';
 
-import { useRef, useEffect } from 'react';
+import { useRef, useEffect, useState, useId } from 'react';
 import { Line } from 'react-chartjs-2';
 import type { Chart } from 'chart.js';
-import {
-    annualizedReturnDetails,
-    toPeriodReturnSeries,
-    performanceReasonLabels,
-} from '../utils/performance';
+import { toPeriodReturnSeries, performanceReasonLabels } from '../utils/performance';
 import { volatilityCoverageLabel } from '../utils/performanceRisk';
 import { usePortfolioPerformanceContext } from '../contexts/PortfolioPerformanceContext';
 import { useChartView } from '../hooks/useChartView';
@@ -33,8 +29,10 @@ ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Filler, 
 export default function TotalWorthChart() {
     const { theme } = useSettings();
     const { isHidden, formatAmount } = usePrivacy();
-    const { portfolio, risk } = usePortfolioPerformanceContext();
+    const { portfolio, risk, annualized } = usePortfolioPerformanceContext();
     const [view, setView] = useChartView();
+    const [showMetricInformation, setShowMetricInformation] = useState(false);
+    const metricInformationId = useId();
     const isPerformance = view === 'performance';
     const axisNumber = new Intl.NumberFormat('en', {
         notation: isPerformance ? 'standard' : 'compact',
@@ -75,7 +73,6 @@ export default function TotalWorthChart() {
     const displayGainPercent = calculatedGainPercent;
 
     const unavailable = displayGainPercent === null;
-    const annualized = annualizedReturnDetails(portfolio);
     const formatPercent = (value: number | null) => {
         if (value === null) return '—';
         const sign = value >= 0 ? '+' : '';
@@ -217,6 +214,9 @@ export default function TotalWorthChart() {
                 borderWidth: 1,
                 padding: 12,
                 cornerRadius: 8,
+                bodySpacing: 4,
+                footerSpacing: 4,
+                footerMarginTop: 4,
                 displayColors: false,
                 // In Performance view the Invested line is a flat 0% baseline - hide its
                 // tooltip row so it doesn't show a redundant "Invested: 0%" every time.
@@ -417,8 +417,12 @@ export default function TotalWorthChart() {
                     >
                         {formatPercent(annualized.value)}
                     </span>
-                    {annualized.reason && (
-                        <small className={styles.metricDetail}>{annualized.reason}</small>
+                    {annualized.trailing ? (
+                        <small className={styles.metricDetail}>Trailing 12M</small>
+                    ) : (
+                        annualized.reason && (
+                            <small className={styles.metricDetail}>{annualized.reason}</small>
+                        )
                     )}
                 </div>
                 <div className="chart-metric">
@@ -434,42 +438,62 @@ export default function TotalWorthChart() {
                     </span>
                 </div>
                 <div className="chart-metric">
-                    <span className="chart-metric-label" title={volatilityCoverageLabel(risk)}>
+                    <span
+                        className={cx('chart-metric-label', styles.metricLabelWithInfo)}
+                        title={volatilityCoverageLabel(risk)}
+                    >
                         Monthly Volatility
+                        <button
+                            type="button"
+                            className={styles.metricInfoButton}
+                            aria-label="Performance and risk information"
+                            aria-expanded={showMetricInformation}
+                            aria-controls={metricInformationId}
+                            title="Performance and risk information"
+                            onClick={() => setShowMetricInformation(show => !show)}
+                        >
+                            <svg
+                                aria-hidden="true"
+                                viewBox="0 0 20 20"
+                                width="14"
+                                height="14"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.6"
+                                strokeLinecap="round"
+                            >
+                                <circle cx="10" cy="10" r="8" />
+                                <path d="M10 9v5m0-8h.01" />
+                            </svg>
+                        </button>
                     </span>
                     <span className="chart-metric-value risk">
                         {risk.volatility === null ? '—' : risk.volatility.toFixed(1) + '%'}
                     </span>
                 </div>
             </MetricRow>
-            <details className={styles.metricInformation}>
-                <summary
-                    aria-label="Performance and risk information"
-                    title="Performance and risk information"
-                >
-                    <svg
-                        aria-hidden="true"
-                        viewBox="0 0 20 20"
-                        width="18"
-                        height="18"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.6"
-                        strokeLinecap="round"
-                    >
-                        <circle cx="10" cy="10" r="8" />
-                        <path d="M10 9v5m0-8h.01" />
-                    </svg>
-                </summary>
+            <div
+                className={styles.metricInformation}
+                id={metricInformationId}
+                hidden={!showMetricInformation}
+            >
                 <p className={styles.metricDetail}>
                     Annualized Return uses the full-period Modified Dietz estimate and requires at
-                    least one full year with current opening and closing valuations.
+                    least one full year with current opening and closing valuations. When the
+                    selected period is unavailable, the trailing 12-month return is used if
+                    available.
                 </p>
+                {annualized.trailing && (
+                    <p className={styles.metricDetail}>
+                        Annualized Return: {chartDate.format(new Date(annualized.openingDate))} –{' '}
+                        {chartDate.format(new Date(annualized.closingDate))}
+                    </p>
+                )}
                 <RiskCoverage risk={risk} showDrawdownExplanation />
                 {closingValuationDetails.length > 0 && (
                     <p className={styles.metricDetail}>{closingValuationDetails.join(' · ')}</p>
                 )}
-            </details>
+            </div>
         </ChartCard>
     );
 }
