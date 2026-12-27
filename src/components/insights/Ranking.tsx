@@ -5,6 +5,7 @@ import { useSettings } from '../../contexts/SettingsContext';
 import { ChartCard, SegmentedControl } from '../ChartControls';
 import { useState, useRef, useEffect } from 'react';
 import { rankAssets, type Report } from '../../utils/insights';
+import { describeReturnQuality } from '../../utils/performance';
 import type { Person } from '../../types';
 import AssetHeatmap from '../AssetHeatmap';
 import { useReportFormat } from './useReportFormat';
@@ -73,7 +74,7 @@ export default function Ranking({ showOwner, report, persons, ranking, setRankin
                         </small>
                         <ol className={styles.list}>
                             {visibleRows.map(
-                                ({ asset, estimated, amount, result, quality, coverage }) => {
+                                ({ asset, amount, result, quality, reasons, coverage }) => {
                                     const category = categories.find(c => c.key === asset.category);
                                     const owner = persons.find(
                                         person => person.id === asset.ownerId
@@ -84,6 +85,11 @@ export default function Ranking({ showOwner, report, persons, ranking, setRankin
                                         <li key={asset.id}>
                                             <button
                                                 className={styles.asset}
+                                                title={describeReturnQuality(quality, reasons)}
+                                                aria-description={describeReturnQuality(
+                                                    quality,
+                                                    reasons
+                                                )}
                                                 aria-expanded={assetId === asset.id}
                                                 onClick={event => {
                                                     trigger.current = event.currentTarget;
@@ -107,10 +113,8 @@ export default function Ranking({ showOwner, report, persons, ranking, setRankin
                                                             <PersonBadge name={owner.name} />
                                                         </span>
                                                     )}
-                                                    {quality === 'unavailable' ? (
+                                                    {quality === 'unavailable' && (
                                                         <small>Unavailable</small>
-                                                    ) : (
-                                                        estimated && <small>Estimated</small>
                                                     )}
                                                     {coverage[0]?.closingValuationDate && (
                                                         <small>

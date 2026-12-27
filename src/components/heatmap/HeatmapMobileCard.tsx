@@ -20,6 +20,7 @@ export default function HeatmapMobileCard({ row, total, renderCell }: HeatmapMob
                 type="button"
                 className={styles.summary}
                 aria-label={'View monthly detail for ' + row.name}
+                aria-description={total + '. ' + heatmapCoverageLabel(row)}
                 aria-expanded={expanded}
                 onClick={() => setExpanded(!expanded)}
             >

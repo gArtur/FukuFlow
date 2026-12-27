@@ -56,6 +56,25 @@ interface ValuationStatus {
     expected: number;
 }
 
+export function hasCompleteValuations(report: Report) {
+    return (
+        report.openingStatus.updated === report.openingStatus.expected &&
+        report.closingStatus.updated === report.closingStatus.expected &&
+        report.missingAssets.length === 0 &&
+        !report.reasons.includes('incomplete-scope')
+    );
+}
+
+export function isComparableReport(report: Report) {
+    return (
+        !report.ongoing &&
+        report.measured &&
+        report.periodReturn !== null &&
+        hasCompleteValuations(report) &&
+        report.reasons.every(reason => reason === 'carried-valuation')
+    );
+}
+
 function countValuation(
     status: ValuationStatus,
     month: string,

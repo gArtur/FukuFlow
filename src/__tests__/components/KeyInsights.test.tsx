@@ -46,6 +46,30 @@ it('explains growth and compares gains to additions without duplicating a single
     expect(notes).not.toHaveTextContent('Fund');
 });
 
+it('provides concrete observations for an estimated period with current valuations', () => {
+    const asset = fund([100, 120], 5);
+    asset.valueHistory[1].date = '2025-01-15';
+    const notes = show([asset]);
+    expect(notes).toHaveTextContent('75% of growth');
+    expect(notes).toHaveTextContent('exceeded net contributions by 10');
+    expect(notes).not.toHaveTextContent('Review valuation dates');
+});
+
+it('qualifies observations when an asset is overdue', () => {
+    const notes = show([fund([100, 120], 5), fund([100], 0, 'Stale')]);
+    expect(notes).toHaveTextContent('75% of recorded growth');
+    expect(notes).not.toHaveTextContent(/Highest|consecutive|First close/);
+});
+
+it('avoids record-return claims when movement classification is uncertain', () => {
+    const asset = fund([100, 100, 100, 100, 120]);
+    asset.valueHistory[4].flowKind = undefined;
+    asset.valueHistory[4].investmentChange = 10;
+    const notes = show([asset], '2025-04');
+    expect(notes).toHaveTextContent('50% of recorded growth');
+    expect(notes).not.toHaveTextContent('Highest monthly return');
+});
+
 it('prioritizes missing valuations over trend claims', () => {
     const notes = show([fund([100, 110, 120, 130])], '2025-04');
     expect(notes).toHaveTextContent('Snapshot');

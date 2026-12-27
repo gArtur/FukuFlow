@@ -6,7 +6,7 @@ import { useId, useState, useRef, useLayoutEffect } from 'react';
 import { periodLabel, type Report } from '../../utils/insights';
 import { Link } from 'react-router-dom';
 import { useReportFormat } from './useReportFormat';
-import { performanceReasonLabels } from '../../utils/performance';
+import { describeReturnQuality, performanceReasonLabels } from '../../utils/performance';
 import styles from './Insights.module.css';
 import chart from './Trends.module.css';
 
@@ -96,7 +96,6 @@ export default function Trends({
                     metric={metric}
                 />
             )}
-            {view !== 'Chart' && reports.some(r => r.provisional) && <small>* Estimate</small>}
         </ChartCard>
     );
 }
@@ -217,12 +216,11 @@ function TrendChart({
             : [];
         return {
             key: r.period,
-            provisional: r.provisional,
+            qualityDescription: describeReturnQuality(r.quality, r.reasons),
             short: r.unit === 'Month' ? label.slice(0, 3) + ' ' + label.slice(-2) : label,
             bars,
             description:
                 label +
-                (r.provisional ? ' · Estimate' : '') +
                 ' · ' +
                 (bars.map(b => b.text).join(' · ') ||
                     (r.assets.length ? 'No Snapshot' : 'No history')),
@@ -294,6 +292,7 @@ function TrendChart({
                             ref={c.key === period ? selected : null}
                             aria-pressed={period === c.key}
                             aria-label={c.description}
+                            aria-description={c.qualityDescription || undefined}
                             aria-describedby={hover?.period === c.key ? tooltipId : undefined}
                             onMouseEnter={e => reveal(e.currentTarget, c.key)}
                             onFocus={e => reveal(e.currentTarget, c.key)}
@@ -329,10 +328,7 @@ function TrendChart({
                                           />
                                       ))}
                             </span>
-                            <span>
-                                {c.short}
-                                {c.provisional ? '*' : ''}
-                            </span>
+                            <span>{c.short}</span>
                         </button>
                     ))}
                 </div>
@@ -340,18 +336,18 @@ function TrendChart({
                     <div id={tooltipId} role="tooltip" ref={tooltip} className={chart.tooltip}>
                         <strong>
                             {periodLabel(active.period, active.unit)}{' '}
-                            {active.quality === 'unavailable'
-                                ? '· Unavailable'
-                                : active.provisional
-                                  ? '· Estimate'
-                                  : ''}
+                            {active.quality === 'unavailable' ? '· Unavailable' : ''}
                         </strong>
-                        <small>
+                        <small className={chart.tooltipDate}>
                             {active.openingDate} – {active.closingDate}
                         </small>
-                        {active.reasons.map(reason => (
-                            <small key={reason}>{performanceReasonLabels[reason]}</small>
-                        ))}
+                        {active.quality === 'unavailable' && active.reasons.length > 0 && (
+                            <ul className={chart.tooltipReasons}>
+                                {active.reasons.map(reason => (
+                                    <li key={reason}>{performanceReasonLabels[reason]}</li>
+                                ))}
+                            </ul>
+                        )}
                         {active.measured ? (
                             <>
                                 {(
@@ -406,7 +402,6 @@ function TrendChart({
                 {!pair && metric === 'periodReturn' ? '%' : currency} ·{' '}
                 {columns.find(c => c.key === period)?.description}
             </small>
-            {columns.some(c => c.provisional) && <small> · * Estimate</small>}
         </>
     );
 }
@@ -427,12 +422,12 @@ function HistoryHeatmap({ reports, period, select }: HistoryProps) {
                     <button
                         key={r.period}
                         aria-pressed={r.period === period}
-                        title={r.reasons.map(reason => performanceReasonLabels[reason]).join(' · ')}
+                        title={describeReturnQuality(r.quality, r.reasons)}
+                        aria-description={describeReturnQuality(r.quality, r.reasons)}
                         onClick={() => select(r.period)}
                         className={!value ? undefined : value > 0 ? chart.up : chart.down}
                     >
                         {periodLabel(r.period, r.unit)}
-                        {r.provisional ? ' *' : ''}
                         <strong>{percent(value)}</strong>
                     </button>
                 );

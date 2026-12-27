@@ -193,12 +193,7 @@ export default function PortfolioHeatmap({
                 }}
             >
                 {showCardList && <span>{formatMonthLabel(cell.month)}</span>}
-                {cell.exists && (
-                    <span className="cell-change">
-                        {text}
-                        {cell.quality === 'estimated' ? '*' : ''}
-                    </span>
-                )}
+                {cell.exists && <span className="cell-change">{text}</span>}
                 {cell.hasData && !cell.isInception && (
                     <span className="cell-value">{formatCompactValue(cell.value, isHidden)}</span>
                 )}
@@ -301,7 +296,7 @@ export default function PortfolioHeatmap({
                             <HeatmapMobileCard
                                 key={row.id}
                                 row={row}
-                                total={total(row) + (row.quality === 'estimated' ? '*' : '')}
+                                total={total(row)}
                                 renderCell={renderCell}
                             />
                         ))}
@@ -440,7 +435,6 @@ export default function PortfolioHeatmap({
                                             title={heatmapCoverageLabel(row)}
                                         >
                                             {total(row)}
-                                            {row.quality === 'estimated' ? '*' : ''}
                                         </div>
                                     </div>
                                 );
@@ -476,7 +470,7 @@ export default function PortfolioHeatmap({
                             {label}
                         </span>
                     ))}
-                    <span>— Unavailable · * Estimated</span>
+                    <span>— Unavailable</span>
                     {rangeEnd === today.slice(0, 7) && <span>Current month through {today}</span>}
                 </div>
                 {heatmapData.length > 0 && visibleMonths.length > 0 && (

@@ -81,4 +81,35 @@ describe('Asset Detail snapshot results', () => {
             hidden = false;
         }
     });
+
+    it('shows estimated returns without the redundant label on desktop and mobile', async () => {
+        const legacyAsset = {
+            ...asset,
+            valueHistory: [
+                asset.valueHistory[0],
+                { ...asset.valueHistory[1], flowKind: undefined },
+            ],
+        };
+        render(
+            <SnapshotHistory
+                asset={legacyAsset}
+                onEditSnapshot={vi.fn()}
+                onDeleteSnapshot={vi.fn()}
+                onOpenImportModal={vi.fn()}
+            />
+        );
+        const latest = within(screen.getByRole('table')).getAllByRole('row')[1];
+        expect(latest).toHaveTextContent('+20.00%');
+        expect(latest).not.toHaveTextContent('Estimated');
+        expect(within(latest).getAllByTitle(/classification is estimated/).length).toBeGreaterThan(
+            0
+        );
+        await userEvent.click(screen.getByRole('button', { name: /Jun 30, 2025.*20.00%/ }));
+        expect(
+            screen.getByText('Year to date', { selector: 'dt' }).nextElementSibling
+        ).toHaveTextContent('+20.00%');
+        expect(screen.getByRole('region', { name: 'Snapshot History' })).not.toHaveTextContent(
+            'Estimated'
+        );
+    });
 });

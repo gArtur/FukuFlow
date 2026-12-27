@@ -87,6 +87,12 @@
 .caption .heading {
     margin: 0;
 }
+.periodHeader .heading {
+    margin: 0;
+}
+.periodHeader {
+    align-items: center;
+}
 @media (max-width: 640px) {
     .hero {
         flex-wrap: wrap;

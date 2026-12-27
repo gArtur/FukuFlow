@@ -5,7 +5,7 @@ import { formatCurrency } from '../../utils';
 import { createPortal } from 'react-dom';
 import type { TooltipData } from './types';
 import { formatFullMonthYear } from '../../utils/dateUtils';
-import { performanceReasonLabels } from '../../utils/performance';
+import { describeReturnQuality, performanceReasonLabels } from '../../utils/performance';
 
 interface HeatmapTooltipProps {
     tooltip: TooltipData;
@@ -48,22 +48,6 @@ function TooltipContent({
             <div className="tooltip-month">
                 {tooltip.month.length === 4 ? tooltip.month : formatFullMonthYear(tooltip.month)}
             </div>
-            {tooltip.quality && (
-                <p>
-                    {tooltip.quality === 'measured'
-                        ? 'Measured'
-                        : tooltip.quality === 'estimated'
-                          ? 'Estimated'
-                          : 'Unavailable'}
-                    {tooltip.openingValuationDate &&
-                        ' · Opening valuation ' + tooltip.openingValuationDate}
-                    {tooltip.closingValuationDate &&
-                        ' · Closing valuation ' + tooltip.closingValuationDate}
-                </p>
-            )}
-            {tooltip.reasons?.map(reason => (
-                <small key={reason}>{performanceReasonLabels[reason]}</small>
-            ))}
             {tooltip.missing ? (
                 <p>No Snapshot</p>
             ) : (
@@ -107,6 +91,24 @@ function TooltipContent({
                     )}
                 </div>
             )}
+            {(tooltip.openingValuationDate || tooltip.closingValuationDate) && (
+                <div className={styles.valuationDates}>
+                    {tooltip.openingValuationDate && (
+                        <span>Opening valuation {tooltip.openingValuationDate}</span>
+                    )}
+                    {tooltip.closingValuationDate && (
+                        <span>Closing valuation {tooltip.closingValuationDate}</span>
+                    )}
+                </div>
+            )}
+            {tooltip.quality === 'unavailable' && (
+                <div className={styles.valuationDates}>
+                    <span>Return unavailable</span>
+                    {tooltip.reasons?.map(reason => (
+                        <span key={reason}>{performanceReasonLabels[reason]}</span>
+                    ))}
+                </div>
+            )}
         </>
     );
 }
@@ -126,7 +128,11 @@ export default function HeatmapTooltip({
             <>
                 {/* Backdrop */}
                 <div className="heatmap-drawer-backdrop" onClick={onClose} />
-                <div className={cx('heatmap-tooltip-drawer', styles.tooltip)} role="tooltip">
+                <div
+                    className={cx('heatmap-tooltip-drawer', styles.tooltip)}
+                    role="tooltip"
+                    aria-description={describeReturnQuality(tooltip.quality, tooltip.reasons)}
+                >
                     <button type="button" className="btn-secondary" onClick={onClose}>
                         Close
                     </button>
@@ -141,6 +147,7 @@ export default function HeatmapTooltip({
         <div
             className={cx('heatmap-tooltip', styles.tooltip, styles.floating)}
             role="tooltip"
+            aria-description={describeReturnQuality(tooltip.quality, tooltip.reasons)}
             style={{
                 left: Math.max(148, Math.min(window.innerWidth - 148, tooltip.x)),
                 top: tooltip.y < window.innerHeight / 2 ? tooltip.y + 80 : tooltip.y,

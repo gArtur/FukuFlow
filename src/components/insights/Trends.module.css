@@ -288,11 +288,26 @@
     font-size: 14px;
     font-weight: 600;
 }
+.tooltipDate {
+    display: block;
+    margin-bottom: var(--space-sm);
+    color: var(--text-secondary);
+    font-size: 11px;
+    line-height: 1.4;
+}
+.tooltipReasons {
+    margin: 0 0 var(--space-sm);
+    padding-left: 1em;
+    font-size: 11px;
+    color: var(--text-secondary);
+    line-height: 1.4;
+}
 .tooltip div {
     display: flex;
     justify-content: space-between;
     gap: 8px;
     color: var(--text-secondary);
+    padding-block: 2px;
 }
 .tooltip b {
     text-align: right;

@@ -155,6 +155,24 @@ describe('Dashboard annualized return and monthly risk', () => {
     beforeEach(() => localStorage.clear());
     const metric = (label: string) =>
         within(screen.getByText(label, { selector: '.chart-metric-label' }).parentElement!);
+    it.each(['2025-07-01', '2023-12-31'])(
+        'falls back to the same trailing annual return when the selected range starts at %s',
+        from => {
+            renderPortfolio(
+                [
+                    { date: '2023-10-15', value: 90, openingCapital: 90, flowKind: 'opening' },
+                    { date: '2024-12-30', value: 100, flowKind: 'external' },
+                    { date: '2025-06-30', value: 110, flowKind: 'external' },
+                    { date: '2025-12-31', value: 125, flowKind: 'external' },
+                ],
+                false,
+                from,
+                '2025-12-31'
+            );
+            expect(metric('Annualized Return').getByText('+24.92%')).toBeVisible();
+            expect(metric('Annualized Return').getByText('Trailing 12M')).toBeVisible();
+        }
+    );
     it('explains unavailable annualization and keeps risk methodology behind an information control', async () => {
         renderPortfolio([
             opening,

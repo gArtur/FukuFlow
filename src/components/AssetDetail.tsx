@@ -10,6 +10,7 @@ import { PortfolioPerformanceProvider } from '../contexts/PortfolioPerformanceCo
 import SnapshotHistory from './SnapshotHistory';
 import AssetHero from './AssetHero';
 import styles from './AssetHero.module.css';
+import { cx } from '../utils/cx';
 
 interface AssetDetailProps {
     asset: Asset;
@@ -58,7 +59,7 @@ export default function AssetDetail({
             />
 
             <section className="mb-8" aria-label="Selected period">
-                <div className={dateStyles.filterRow}>
+                <div className={cx(dateStyles.filterRow, styles.periodHeader)}>
                     <h2 className={styles.heading}>Selected period</h2>
                     <PortfolioDateRange
                         assets={chartAssets}

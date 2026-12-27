@@ -36,6 +36,23 @@ export const performanceReasonLabels: Record<PerformanceReason, string> = {
     'invalid-data': 'Financial inputs are not finite',
 };
 
+export function describeReturnQuality(
+    quality?: PerformanceQuality,
+    reasons: readonly PerformanceReason[] = []
+) {
+    const status =
+        quality === 'estimated'
+            ? 'Estimated return'
+            : quality === 'unavailable'
+              ? 'Return unavailable'
+              : '';
+    return (
+        [status, ...reasons.map(reason => performanceReasonLabels[reason])]
+            .filter(Boolean)
+            .join('. ') || undefined
+    );
+}
+
 export interface PerformanceDatum {
     date: string;
     value: number;

@@ -1,4 +1,4 @@
-import { performanceReasonLabels } from '../utils/performance';
+import { describeReturnQuality } from '../utils/performance';
 import Icon from './Icon';
 import { cx } from '../utils/cx';
 import styles from './MyMovers.module.css';
@@ -137,9 +137,11 @@ export default function AssetTable({
                                 }`}
                             >
                                 <span
-                                    title={row.reasons
-                                        ?.map(reason => performanceReasonLabels[reason])
-                                        .join('. ')}
+                                    title={describeReturnQuality(row.quality, row.reasons)}
+                                    aria-description={describeReturnQuality(
+                                        row.quality,
+                                        row.reasons
+                                    )}
                                 >
                                     {!hasKnownAssetValue(row.asset) || row.gainPercent === null
                                         ? '—'
@@ -147,14 +149,10 @@ export default function AssetTable({
                                           row.gainPercent.toFixed(1) +
                                           '%'}
                                 </span>
-                                {row.quality && row.quality !== 'measured' && (
-                                    <small
-                                        title={row.reasons
-                                            ?.map(reason => performanceReasonLabels[reason])
-                                            .join('. ')}
-                                    >
+                                {row.quality === 'unavailable' && (
+                                    <small title={describeReturnQuality(row.quality, row.reasons)}>
                                         {' '}
-                                        {row.quality === 'estimated' ? 'Estimated' : 'Unavailable'}
+                                        Unavailable
                                     </small>
                                 )}
                             </td>

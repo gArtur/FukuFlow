@@ -29,6 +29,9 @@ export default function MyMovers({
     const { categories } = useSettings();
     const { formatAmount, isHidden } = usePrivacy();
     const { getAssetGain, assetWindow } = usePortfolioPerformanceContext();
+    const description = assetWindow
+        ? 'Period Gain/Loss for the Dashboard range. Latest asset values.'
+        : 'Lifetime Gain/Loss. Latest asset values.';
     const { view, setView, sortBy, sortDir, setSort } = useAssetView();
 
     const rows = useMemo<AssetRow[]>(() => {
@@ -85,10 +88,12 @@ export default function MyMovers({
     const sortedAssets = [...assets].sort((a, b) => a.name.localeCompare(b.name));
 
     return (
-        <section className="movers-section" aria-label="My Assets">
+        <section className="movers-section" aria-label="My Assets" aria-description={description}>
             <div className={cx('movers-header', styles.header)}>
                 <div className="movers-header-left">
-                    <h2 className="movers-title">My Assets</h2>
+                    <h2 className="movers-title" title={description}>
+                        My Assets
+                    </h2>
                     <span className="movers-count">
                         {assets.length} {assets.length === 1 ? 'asset' : 'assets'}
                     </span>
@@ -120,12 +125,6 @@ export default function MyMovers({
                 </div>
             </div>
 
-            <p className={styles.range}>
-                {assetWindow
-                    ? 'Period Gain/Loss · Dashboard range'
-                    : 'Lifetime Gain/Loss · All-time returns'}{' '}
-                · Latest values
-            </p>
             {view === 'cards' ? (
                 <div className={styles.grid}>
                     {sortedAssets.map(asset => (
