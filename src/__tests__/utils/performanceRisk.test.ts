@@ -38,6 +38,49 @@ describe('annualized Modified Dietz estimate', () => {
         expect(annualizedModifiedDietz(measure(a, '2024-01-01', '2024-06-30'))).toBeNull();
         expect(annualizedModifiedDietz(measure(a, '2024-01-01', '2024-12-31'))).toBe(25);
     });
+    it('accepts valuation dates within the configured frequency and rejects overdue valuations', () => {
+        const monthly = asset([opening('2023-12-15', 100), close('2024-12-18', 125)]);
+        expect(annualizedModifiedDietz(measure(monthly, '2024-01-01', '2024-12-31'))).toBe(25);
+        const quarterly = {
+            ...asset([opening('2023-10-15', 100), close('2024-10-18', 125)]),
+            valuationFrequency: 'quarterly' as const,
+        };
+        expect(annualizedModifiedDietz(measure(quarterly, '2024-01-01', '2024-12-31'))).toBe(25);
+        expect(
+            annualizedModifiedDietz(
+                measure({ ...quarterly, valuationFrequency: 'monthly' }, '2024-01-01', '2024-12-31')
+            )
+        ).toBeNull();
+    });
+
+    it('requires both boundaries to be current for every asset in a mixed-frequency portfolio', () => {
+        const quarterly = {
+            ...asset([opening('2023-10-15', 100), close('2024-10-18', 125)]),
+            id: 'quarterly',
+            valuationFrequency: 'quarterly' as const,
+        };
+        const measurePortfolio = (monthly: Asset) =>
+            calculatePerformance(
+                [monthly, quarterly],
+                new Date('2024-01-01'),
+                new Date('2024-12-31')
+            );
+        expect(
+            annualizedModifiedDietz(
+                measurePortfolio(asset([opening('2023-12-15', 100), close('2024-12-18', 125)]))
+            )
+        ).toBe(25);
+        expect(
+            annualizedModifiedDietz(
+                measurePortfolio(asset([opening('2023-11-15', 100), close('2024-12-18', 125)]))
+            )
+        ).toBeNull();
+        expect(
+            annualizedModifiedDietz(
+                measurePortfolio(asset([opening('2023-12-15', 100), close('2024-11-18', 125)]))
+            )
+        ).toBeNull();
+    });
 });
 
 describe('Monthly risk from contiguous valuations', () => {
@@ -147,15 +190,6 @@ it('annualizes loss, gain, flat and leap-day anniversaries without non-finite nu
         annualizedModifiedDietz(
             measure(
                 asset([opening('2023-12-31', 100), close('2024-01-01', 0, -150)]),
-                '2024-01-01',
-                '2024-12-31'
-            )
-        )
-    ).toBeNull();
-    expect(
-        annualizedModifiedDietz(
-            measure(
-                asset([opening('2023-12-31', 100), close('2024-12-30', 130)]),
                 '2024-01-01',
                 '2024-12-31'
             )

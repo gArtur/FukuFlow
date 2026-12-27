@@ -34,6 +34,45 @@ it('uses the preceding month for opening and the selected month for closing fres
     );
 });
 
+it('distinguishes an estimated result from a valuation that needs updating', () => {
+    const updated = {
+        ...fund,
+        valueHistory: [...fund.valueHistory, { date: '2025-01-15', value: 110 }],
+    };
+    expect(buildReport([updated], '2025-01')).toMatchObject({
+        openingStatus: { updated: 1, expected: 1 },
+        closingStatus: { updated: 1, expected: 1 },
+        quality: 'estimated',
+        assets: [{ estimated: true, valuationOverdue: false }],
+    });
+    expect(buildReport([updated], '2025-02')).toMatchObject({
+        closingStatus: { updated: 0, expected: 1 },
+        assets: [{ valuationOverdue: true }],
+    });
+});
+
+it('flags an existing holding with a missing opening valuation but exempts new funding', () => {
+    const snapshot = { date: '2025-01-15', value: 100 };
+    const imported = { ...fund, valueHistory: [snapshot] };
+    expect(buildReport([imported], '2025-01')).toMatchObject({
+        openingStatus: { updated: 0, expected: 1 },
+        closingStatus: { updated: 1, expected: 1 },
+        assets: [{ valuationOverdue: true }],
+    });
+    expect(buildReport([{ ...imported, purchaseDate: '2025-01-15' }], '2025-01')).toMatchObject({
+        openingStatus: { updated: 0, expected: 0 },
+        assets: [{ valuationOverdue: false }],
+    });
+    const funded = {
+        ...imported,
+        valueHistory: [{ ...snapshot, flowKind: 'external' as const, investmentChange: 100 }],
+    };
+    expect(buildReport([funded], '2025-01')).toMatchObject({
+        openingStatus: { updated: 0, expected: 0 },
+        assets: [{ valuationOverdue: false }],
+    });
+});
+
 it('counts missing history only for assets already held, and rechecks edits', () => {
     const empty = { ...fund, valueHistory: [] };
     const january = buildReport([empty], '2025-01');

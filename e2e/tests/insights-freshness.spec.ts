@@ -31,7 +31,16 @@ test('a fresh Snapshot replaces an estimated valuation for the selected owner', 
         await expect(chart.getByRole('img')).toHaveAccessibleName(/Valuations as of Dec 31, 2024/);
         await expect(chart).not.toContainText('Estimated closing value on');
         await expect(chart).not.toContainText('Estimated period result');
-        await expect(chart).not.toContainText('Valuation carried forward from an earlier date');
+        const valuationDetails = chart.getByText('Valuations as of Dec 31, 2024', { exact: false });
+        await expect(valuationDetails).toBeHidden();
+        await expect(chart.getByTestId('risk-coverage')).toBeHidden();
+        await page.setViewportSize({ width: 390, height: 844 });
+        await chart.getByLabel('Performance and risk information').click();
+        await expect(chart.getByTestId('risk-coverage')).toBeVisible();
+        await expect(valuationDetails).toBeVisible();
+        await chart.getByLabel('Performance and risk information').click();
+        await expect(chart.getByTestId('risk-coverage')).toBeHidden();
+        await page.setViewportSize({ width: 1280, height: 720 });
         const january = async () => {
             await page.goto('/insights');
             await page.getByTestId('filter-person-' + ownerId).click();
@@ -53,10 +62,15 @@ test('a fresh Snapshot replaces an estimated valuation for the selected owner', 
         await expect(dates).toBeVisible();
         expect(await status.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
         await page.setViewportSize({ width: 1280, height: 720 });
-        await seedSnapshot(request, token, id, { date: '2025-01-31', value: 100 });
+        await seedSnapshot(request, token, id, { date: '2025-01-15', value: 100 });
         await january();
         await expect(status).toContainText('Closing 1/1');
-        await expect(status).not.toContainText('Estimated');
+        await expect(status).toContainText('Estimated');
+        await status.locator('summary').click();
+        await expect(
+            dates.getByRole('rowheader', { name: 'Monthly fund', exact: true })
+        ).toBeVisible();
+        await expect(dates.getByText('Check valuation')).toHaveCount(0);
     } finally {
         await deleteAsset(request, token, id);
         await deletePerson(request, token, ownerId);

@@ -13,11 +13,11 @@ FukuFlow uses one calculation model for Dashboard, My Assets, Asset Detail, Insi
 
 - **Period Gain/Loss** is the closing valuation minus the opening valuation and signed net external movements.
 - **Period Return** is a daily-weighted Modified Dietz money-weighted estimate for the selected inclusive calendar window. Dated movements are weighted by their remaining time in that window.
-- **Annualized Return** is the annual equivalent of the full-period Modified Dietz estimate, available for adequately covered periods of at least one full year and valid compounding.
+- **Annualized Return** is the annual equivalent of the full-period Modified Dietz estimate, available for periods of at least one full year with valid compounding and opening and closing valuations current according to each asset's configured frequency.
 - **Monthly Max Drawdown** is the largest observed monthly peak-to-trough decline within linked comparable monthly return segments.
 - **Monthly Volatility** is sample standard deviation of comparable monthly returns in the longest contiguous valid segment, with the most recent segment preferred on ties. The app shows monthly observation counts and partial coverage.
 
-Lifetime Gain/Loss uses known historical Invested Capital. Actual valuation dates, period-end values and the latest displayed asset values are distinguished where relevant.
+Lifetime Gain/Loss uses known historical Invested Capital. Actual valuation dates, period-end values and the latest displayed asset values are distinguished where relevant. Dashboard chart tooltips show financial figures, with closing valuation details and risk methodology available in the information disclosure below the metrics. Per-asset opening and closing dates and overdue valuations are available in the expandable Insights status.
 
 ## Reading Insights
 

@@ -68,3 +68,25 @@
     font-size: 11px;
     text-align: center;
 }
+.metricInformation {
+    margin-top: var(--space-xs);
+}
+.metricInformation summary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    min-height: 32px;
+    margin-inline: auto;
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+    list-style: none;
+    cursor: pointer;
+}
+.metricInformation summary::-webkit-details-marker {
+    display: none;
+}
+.metricInformation summary:hover,
+.metricInformation[open] summary {
+    color: var(--text-primary);
+}
