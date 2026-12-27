@@ -1,4 +1,4 @@
-import { performanceReasonLabels } from '../utils/performance';
+import { describeReturnQuality } from '../utils/performance';
 import Icon from './Icon';
 import styles from './MyMovers.module.css';
 import { hasKnownAssetValue, hasValuationHistory } from '../utils/assetGain';
@@ -54,6 +54,7 @@ export default function AssetCard({ asset, persons, onCardClick, onAddSnapshot }
         reasons,
         history: historyToUse,
     } = getAssetGain(asset);
+    const qualityDescription = describeReturnQuality(quality, reasons);
     const gainPercent = gainPercentValue?.toFixed(1);
     const hasValuation = hasKnownAssetValue(asset);
     const hasHistory = hasValuationHistory(asset);
@@ -177,9 +178,8 @@ export default function AssetCard({ asset, persons, onCardClick, onAddSnapshot }
                     ) : gain === null ? (
                         <div
                             className={cx('mover-gain', styles.gain)}
-                            title={reasons
-                                .map(reason => performanceReasonLabels[reason])
-                                .join('. ')}
+                            title={qualityDescription}
+                            aria-description={qualityDescription}
                         >
                             Unavailable
                         </div>
@@ -195,22 +195,15 @@ export default function AssetCard({ asset, persons, onCardClick, onAddSnapshot }
                             {formatAmount(gain)}
                             <span
                                 className="mover-percent"
-                                title={reasons
-                                    .map(reason => performanceReasonLabels[reason])
-                                    .join('. ')}
+                                title={qualityDescription}
+                                aria-description={qualityDescription}
                             >
                                 {gainPercentValue === null
                                     ? '—'
                                     : `${isPositive ? '+' : ''}${gainPercent}%`}
                             </span>
                             {quality === 'unavailable' && (
-                                <small
-                                    title={reasons
-                                        .map(reason => performanceReasonLabels[reason])
-                                        .join('. ')}
-                                >
-                                    Return unavailable
-                                </small>
+                                <small title={qualityDescription}>Return unavailable</small>
                             )}
                         </div>
                     )}

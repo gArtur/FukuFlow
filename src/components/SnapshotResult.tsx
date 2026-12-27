@@ -1,6 +1,6 @@
 import { cx } from '../utils/cx';
 import {
-    performanceReasonLabels,
+    describeReturnQuality,
     type PerformanceReason,
     type PerformanceQuality,
 } from '../utils/performance';
@@ -25,10 +25,12 @@ export default function SnapshotResult({
 }: Props) {
     const tone = amount === null ? undefined : amount >= 0 ? 'text-green' : 'text-red';
     const status = quality === 'unavailable' || rate === null ? 'Return unavailable' : undefined;
+    const description = describeReturnQuality(rate === null ? 'unavailable' : quality, reasons);
     return (
         <span
             className={cx(tone, stacked && styles.metricStack)}
-            title={reasons?.map(reason => performanceReasonLabels[reason]).join('. ')}
+            title={description}
+            aria-description={description}
         >
             <span className={styles.metricAmount}>
                 {amount === null ? '—' : signedAmount(amount)}

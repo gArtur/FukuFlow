@@ -1,5 +1,11 @@
 import { useMemo, type ReactNode } from 'react';
-import { rankAssets, shiftPeriod, type Report } from '../../utils/insights';
+import {
+    hasCompleteValuations,
+    isComparableReport,
+    rankAssets,
+    shiftPeriod,
+    type Report,
+} from '../../utils/insights';
 import { useReportFormat } from './useReportFormat';
 import styles from './KeyInsights.module.css';
 
@@ -9,20 +15,9 @@ interface Props {
     limit: number;
 }
 
-function comparable(report: Report) {
-    return (
-        !report.ongoing &&
-        report.measured &&
-        report.periodReturn !== null &&
-        report.openingStatus.updated === report.openingStatus.expected &&
-        report.closingStatus.updated === report.closingStatus.expected &&
-        report.missingAssets.length === 0
-    );
-}
-
 function historyBefore(report: Report, reportFor: Props['reportFor']) {
     const history: Report[] = [];
-    if (!comparable(report)) return history;
+    if (!isComparableReport(report)) return history;
     let period = report.period;
     for (;;) {
         const previous = shiftPeriod(period, -1, report.unit);
@@ -33,7 +28,7 @@ function historyBefore(report: Report, reportFor: Props['reportFor']) {
         // An inception period with no opening exposure has no comparable return.
         if (prior.openingStatus.expected === 0 && prior.periodReturn === null) return history;
         history.push(prior);
-        if (!comparable(prior)) return history;
+        if (!isComparableReport(prior)) return history;
     }
 }
 
@@ -50,7 +45,11 @@ function observations(
     const notes: ReactNode[] = [];
     const { change, result, net, periodReturn, closing, assets } = report;
     const unit = report.unit.toLowerCase();
-    const complete = comparable(report) && history.every(comparable);
+    const complete = isComparableReport(report) && history.every(isComparableReport);
+    const partial =
+        report.ongoing ||
+        !hasCompleteValuations(report) ||
+        report.reasons.some(reason => reason === 'estimated-flow' || reason === 'shortened-period');
 
     if (
         complete &&
@@ -80,14 +79,15 @@ function observations(
     if (result > 0 && net !== null && net >= 0 && change > 0) {
         notes.push(
             <>
-                <strong>{Math.round((result / change) * 100)}%</strong> of growth came from
-                investments.
+                <strong>{Math.round((result / change) * 100)}%</strong> of{' '}
+                {partial ? 'recorded ' : ''}growth came from investments.
             </>
         );
     } else if (result < 0) {
         notes.push(
             <>
-                Investments reduced Total Worth by <strong>{money(-result)}</strong>.
+                Investments reduced {partial ? 'recorded ' : ''}Total Worth by{' '}
+                <strong>{money(-result)}</strong>.
             </>
         );
     }
@@ -102,7 +102,8 @@ function observations(
     ) {
         notes.push(
             <>
-                <strong>{top.asset.name}</strong> contributed the most to gains at{' '}
+                <strong>{top.asset.name}</strong> contributed the most{' '}
+                {partial ? 'among recorded assets' : 'to gains'} at{' '}
                 <strong>{money(top.result)}</strong>.
             </>
         );
@@ -111,7 +112,7 @@ function observations(
     function streak(key: 'result' | 'net') {
         let count = 0;
         for (const r of [report, ...history]) {
-            if (!comparable(r) || r[key] === null || r[key] <= 0) break;
+            if (!isComparableReport(r) || r[key] === null || r[key] <= 0) break;
             count++;
         }
         return count;
@@ -140,7 +141,7 @@ function observations(
         );
 
     const prior = history.slice(0, 12);
-    if (prior.length === 12 && periodReturn !== null && prior.every(comparable)) {
+    if (prior.length === 12 && periodReturn !== null && prior.every(isComparableReport)) {
         const difference =
             periodReturn - prior.reduce((sum, r) => sum + (r.periodReturn ?? 0), 0) / 12;
         if (Math.abs(difference) >= 0.005)
@@ -158,7 +159,8 @@ function observations(
     if (net !== null && result > net && net > 0) {
         notes.push(
             <>
-                Gains exceeded net contributions by <strong>{money(result - net)}</strong>.
+                {partial ? 'Recorded gains' : 'Gains'} exceeded net contributions by{' '}
+                <strong>{money(result - net)}</strong>.
             </>
         );
     }
@@ -167,14 +169,16 @@ function observations(
         notes.push(
             <>
                 <strong>{largest.asset.name}</strong> accounts for{' '}
-                <strong>{Math.round((largest.closing / closing) * 100)}%</strong> of Total Worth.
+                <strong>{Math.round((largest.closing / closing) * 100)}%</strong> of{' '}
+                {partial ? 'recorded ' : ''}Total Worth.
             </>
         );
     }
     if (!notes.length)
         notes.push(
             <>
-                Total Worth {change === 0 ? 'was unchanged' : change > 0 ? 'rose' : 'fell'}
+                {partial ? 'Recorded Total Worth' : 'Total Worth'}{' '}
+                {change === 0 ? 'was unchanged' : change > 0 ? 'rose' : 'fell'}
                 {change !== 0 && (
                     <>
                         {' '}

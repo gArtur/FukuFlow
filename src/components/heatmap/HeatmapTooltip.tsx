@@ -5,7 +5,7 @@ import { formatCurrency } from '../../utils';
 import { createPortal } from 'react-dom';
 import type { TooltipData } from './types';
 import { formatFullMonthYear } from '../../utils/dateUtils';
-import { performanceReasonLabels } from '../../utils/performance';
+import { describeReturnQuality, performanceReasonLabels } from '../../utils/performance';
 
 interface HeatmapTooltipProps {
     tooltip: TooltipData;
@@ -128,7 +128,11 @@ export default function HeatmapTooltip({
             <>
                 {/* Backdrop */}
                 <div className="heatmap-drawer-backdrop" onClick={onClose} />
-                <div className={cx('heatmap-tooltip-drawer', styles.tooltip)} role="tooltip">
+                <div
+                    className={cx('heatmap-tooltip-drawer', styles.tooltip)}
+                    role="tooltip"
+                    aria-description={describeReturnQuality(tooltip.quality, tooltip.reasons)}
+                >
                     <button type="button" className="btn-secondary" onClick={onClose}>
                         Close
                     </button>
@@ -143,6 +147,7 @@ export default function HeatmapTooltip({
         <div
             className={cx('heatmap-tooltip', styles.tooltip, styles.floating)}
             role="tooltip"
+            aria-description={describeReturnQuality(tooltip.quality, tooltip.reasons)}
             style={{
                 left: Math.max(148, Math.min(window.innerWidth - 148, tooltip.x)),
                 top: tooltip.y < window.innerHeight / 2 ? tooltip.y + 80 : tooltip.y,

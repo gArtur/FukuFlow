@@ -2,7 +2,7 @@
 
 Dashboard, My Assets, Asset Detail, Insights, both Heatmaps and Snapshot preview use one inclusive calendar window and selected owner/asset scope. The requested dates are preserved, including the latest requested closing day. Ordinary periods have an opening boundary at the preceding day's close. If there is no prior valuation and the first recorded day establishes an opening inventory, that close becomes the effective baseline. Its historical capital remains separate. Explicit first funding is a dated Investment Change. Legacy first valuations are estimated opening balances. A legacy zero Investment Change could have been an omitted capital figure, so it remains recorded without claiming known lifetime capital. Later scope additions use their observed market value as an estimated addition.
 
-The shared result reports the measured opening day, closing day, actual valuation dates and observed coverage per asset. Carried valuations and uncertain movements are marked as estimates. With no new observations, no known opening basis or no closing valuation, the period result is unavailable. The absence of a rate does not erase a separately known monetary gain.
+The shared result reports the measured opening day, closing day, actual valuation dates and observed coverage per asset. Carried valuations and uncertain movements are marked as estimates. Estimate details are available in the valuation status and metric information disclosure, and through accessible descriptions and hover details on individual results without repeating a visible label beside each value. With no new observations, no known opening basis or no closing valuation, the period result is unavailable. The absence of a rate does not erase a separately known monetary gain.
 
 ## Method
 

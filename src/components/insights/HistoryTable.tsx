@@ -2,6 +2,7 @@ import { cx } from '../../utils/cx';
 import { Fragment, useState } from 'react';
 import { periodLabel, type Report } from '../../utils/insights';
 import { useReportFormat } from './useReportFormat';
+import { describeReturnQuality } from '../../utils/performance';
 import chart from './Trends.module.css';
 import styles from './Insights.module.css';
 
@@ -99,7 +100,14 @@ export default function HistoryTable({
                                             {expanded === r.period ? '−' : '+'}
                                         </button>
                                     )}
-                                    <button aria-pressed={r.period === period}>
+                                    <button
+                                        aria-pressed={r.period === period}
+                                        title={describeReturnQuality(r.quality, r.reasons)}
+                                        aria-description={describeReturnQuality(
+                                            r.quality,
+                                            r.reasons
+                                        )}
+                                    >
                                         {periodLabel(r.period, r.unit)}
                                     </button>
                                 </th>
