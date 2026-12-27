@@ -24,12 +24,7 @@ export default function SnapshotResult({
     stacked,
 }: Props) {
     const tone = amount === null ? undefined : amount >= 0 ? 'text-green' : 'text-red';
-    const status =
-        quality === 'estimated'
-            ? 'Estimated'
-            : quality === 'unavailable' || rate === null
-              ? 'Return unavailable'
-              : undefined;
+    const status = quality === 'unavailable' || rate === null ? 'Return unavailable' : undefined;
     return (
         <span
             className={cx(tone, stacked && styles.metricStack)}
