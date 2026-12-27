@@ -68,7 +68,8 @@ ENV HOST=0.0.0.0
 # Copy backend dependencies from stage 2
 COPY --from=backend-builder /server/node_modules ./server/node_modules
 
-# Copy server source code
+# Copy server source code and project license
+COPY LICENSE ./LICENSE
 COPY server ./server
 
 # Copy compiled frontend assets from stage 1

@@ -1,390 +1,113 @@
-# FukuFlow - Personal Wealth Management
+<div align="center">
+  <img src="public/logo.png" alt="FukuFlow logo" width="80" />
+  <h1>FukuFlow</h1>
+  <p><strong>Your wealth. Your data. Your control.</strong></p>
+  <p>A self-hosted personal wealth tracker for individuals and families.<br />Track your investments, understand portfolio performance, and keep your financial data under your control.</p>
+  <p>
+    <a href="https://github.com/gArtur/FukuFlow/actions/workflows/ci.yml"><img src="https://github.com/gArtur/FukuFlow/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+    <a href="https://github.com/gArtur/FukuFlow/releases/latest"><img src="https://img.shields.io/github/v/release/gArtur/FukuFlow" alt="Latest release" /></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license" /></a>
+  </p>
+  <p><a href="#quick-start">Quick Start</a> · <a href="https://github.com/gArtur/FukuFlow/releases/latest">Download for Windows</a> · <a href="#features">Features</a> · <a href="#documentation">Documentation</a></p>
+  <a href="assets/readme/dashboard.png"><img src="assets/readme/dashboard.png" alt="FukuFlow Dashboard with asset allocation, Total Worth, and investment cards" width="100%" /></a>
+  <p><sub>All screenshots use fictional portfolio data.</sub></p>
+</div>
 
-A modern, elegant personal wealth management dashboard for tracking investments across multiple asset categories and family members.
+## Why FukuFlow?
 
-![React](https://img.shields.io/badge/React-19-blue) ![TypeScript](https://img.shields.io/badge/TypeScript-6-blue) ![Vite](https://img.shields.io/badge/Vite-8-purple) ![Node.js](https://img.shields.io/badge/Node.js-24+-green)
+- **See your whole portfolio.** Track investments across asset categories and family members in one place.
+- **Understand what changed.** Separate external contributions from investment gains and losses, account for internal transfers, and compare results across periods.
+- **Own your financial data.** Run FukuFlow on your own machine or server with a local SQLite database, password protection, backups, and no required cloud account.
 
-## Screenshots
-Dashboard
-![Dashboard](assets/FukuFlow-Dashboard.png)
+## Quick Start
 
-Private Mode
-![Private Mode](assets/FukuFlow-PrivateMode.png)
+### Docker
 
-Portfolio Heatmap
-![Heatmap](assets/FukuFlow-HeatMap.png)
+Run the latest stable image. Set a long, unique `JWT_SECRET` before running the command.
 
-Dark | Light | High Contrast Themes
-![Themes](assets/FukuFlow-Themes.png)
+```bash
+docker run -d --name fukuflow-app --restart unless-stopped \
+  -p 127.0.0.1:3001:3001 \
+  -v fukuflow-data:/app/server/db \
+  -e JWT_SECRET=replace_with_a_long_random_secret \
+  ghcr.io/gartur/fukuflow:latest
+```
+
+Open [http://localhost:3001](http://localhost:3001) and follow the setup wizard. Your data is saved in the Docker volume. See [installation and updates](docs/installation.md) for image tags, Docker Compose, and remote deployment.
+
+### Windows
+
+Download the portable `fukuflow.exe` from the [latest release](https://github.com/gArtur/FukuFlow/releases/latest), launch it, and open the app from the system tray. It stores data in `%APPDATA%\FukuFlow\wealth.db`.
 
 ## Features
 
-### Dashboard & Visualization
-- 📊 **Dashboard** - Visualize total worth and performance with interactive charts.
-- 🔀 **Performance / Total Worth Views** - Toggle the main chart between absolute portfolio value and period return (rebased to 0% at the start of the selected range); your choice is remembered.
-- 📈 **Sparklines** - Performance graphs on investment cards for trend analysis.
-- 📉 **Performance Metrics** - Annualized Modified Dietz return estimates for adequately covered periods of at least a year, observed Monthly Max Drawdown and sample Monthly Volatility with coverage. [Calculation methodology and examples](docs/adr/0001-performance-view-shows-period-return.md).
-- 📊 **Insights** - See how net contributions and investment gains or losses changed Total Worth for a month, quarter or year. Compare periods, inspect the waterfall and rank assets by result or return.
-- 🗺️ **Heatmaps** - Open Heatmap in Trends for portfolio history or select an asset to see its monthly returns.
-- 🍰 **Asset Allocation** - View allocation by Category or Individual Investment.
-
-### Asset Management
-- 👨‍👩‍👧‍👦 **Multi-Person Management** - Manage portfolios for multiple family members.
-- 🕒 **Snapshot System** - Track asset value history, cumulative gains/losses, and notes.
-- 🗓️ **Valuation frequency** - Set a monthly, quarterly, semiannual or annual schedule when adding or editing an asset. Insights flags stale valuations and carries forward the last known value.
-
-### Reading Insights
-
-Insights opens on the last completed month. Choose All or a person. Dashboard, Insights and Portfolio Heatmap share this choice until reload. Set the default person in Settings. Use Report settings below Monthly Trends to save a relative opening period and report options or reset them independently of the person and valuation schedules. A saved custom comparison retains its calendar period until you change the period unit or reset preferences. Dashboard date ranges include changes on the first day. Insights shows a dash for gains without a known opening balance and for comparisons without a Snapshot. Privacy masks amounts while keeping percentages visible.
-
-The opening balance uses the last available Snapshots before the period. For example, an opening balance of 250,000 PLN, net contributions of 5,000 PLN and a closing balance of 258,420 PLN give an investment result of +3,420 PLN. **Period Return** uses the Dashboard calculation for the whole interval. The monthly heatmap shows **Sub-period Return** for each month.
-
-### Data & Privacy
-- 📁 **CSV Import** - Bulk import snapshot history with support for multiple date formats.
-- 💾 **Backup & Restore** - Full database backup export and restore functionality.
-- 🔒 **Privacy Mode** - Hide financial values while maintaining trend visibility.
-
-### Onboarding & First Run
-- 🚀 **Guided Setup Wizard** - On a fresh install, a wizard walks you from an empty app to a populated, configured dashboard: preferences (currency/theme) → household → first asset → first value. Add multiple family members, capture the amount invested with a live profit/loss preview, step **Back** at any point, and resume where you left off after a reload.
-- 🏁 **Get Started Hero** - While the portfolio is empty, a prominent, dismissible card guides you to your first investment, then steps aside once you add one.
-- ✅ **Live Password Checklist** - First-run password setup shows a real-time requirements checklist that mirrors the backend policy, so the rules are never a guess.
-
-### User Experience
-- ⚙️ **Settings** - Centralized management for General, People, Categories, and Backups.
-- 🎨 **Themes** - Light, Dark, and High Contrast themes with responsive design for mobile and desktop.
-
-## Why "FukuFlow"?
+### Portfolio overview
 
-The name combines two concepts:
-*   **Fuku (福)**: Japanese for "good fortune", "wealth", or "luck".
-*   **Flow**: Represents the steady movement and management of assets.
+Explore Total Worth, Invested Capital, asset allocation and lifetime or period performance. All portfolio views share a daily-weighted Modified Dietz return estimate. View Annualized Return when the measured period supports it, Monthly Max Drawdown and Monthly Volatility, with valuation and risk coverage indicating when figures are estimated or unavailable. Switch between asset cards and a sortable table.
 
-Together, it symbolizes the continuous flow of good fortune and wealth management.
-
-## Tech Stack
+### Investment insights
 
-| Layer | Technology |
-|-------|------------|
-| Frontend | React 19, TypeScript, Vite |
-| Charts | Chart.js, react-chartjs-2 |
-| Backend | Node.js, Express |
-| Database | SQLite (built-in Node.js driver) |
+Understand what drove changes in your wealth. Compare monthly, quarterly or yearly results, inspect the waterfall, rank assets by gain or return, and explore coordinated chart, table and heatmap views with consistent date ranges.
 
-### Deployment & CI/CD
+<a href="assets/readme/insights.png"><img src="assets/readme/insights.png" alt="FukuFlow Insights with period summary, asset rankings, and monthly trends" width="100%" /></a>
 
-#### Option 1: Quick Start (Pre-built Image)
-Use this if you just want to run the application without building it from source.
+### Portfolio heatmap
 
-Run the following command in your terminal:
-```bash
-docker run -d -p 3001:3001 -v fukuflow-data:/app/server/db -e JWT_SECRET=change_me_to_something_secret --name fukuflow-app ghcr.io/gartur/fukuflow:latest
-```
-*Note: Replace `change_me_to_something_secret` with a real secret string.*
-The application will be available at `http://localhost:3001`.
+Explore comparable monthly returns for your portfolio and individual investments. Spot strong and weak periods, see missing observations, and inspect valuation coverage.
 
-**Available image tags**
+<a href="assets/readme/heatmap.png"><img src="assets/readme/heatmap.png" alt="Portfolio Heatmap showing monthly returns across six investments" width="100%" /></a>
 
-| Tag | Points to | Use it for |
-|---|---|---|
-| `:latest` | Newest **stable release** | Most users - pull this. |
-| `:edge` | Latest build off `main` | Trying unreleased changes (may be unstable). |
-| `:1.2.3` / `:1.2` / `:1` | A specific release / rolling major or minor | Pinning a deployment for reproducibility. |
-| `:sha-<short>` | An exact commit build | Debugging / pinning to one precise build. |
+### Household and asset management
 
-**Updating to the Latest Version**
-To update the container to the newest version:
-```bash
-# 1. Pull the latest image
-docker pull ghcr.io/gartur/fukuflow:latest
+Track investments across household members, record opening balances and dated valuations, set valuation schedules, and import existing snapshot history from CSV. Record linked transfers between assets, including different departure and arrival dates, so internal movements are accounted for consistently across portfolio scopes.
 
-# 2. Stop and remove the old container
-docker stop fukuflow-app
-docker rm fukuflow-app
+<a href="assets/readme/transfer.png"><img src="assets/readme/transfer.png" alt="Linked asset transfer with departure and arrival dates and post-transfer valuations" width="100%" /></a>
 
-# 3. Start the new container (same command as above)
-docker run -d -p 3001:3001 -v fukuflow-data:/app/server/db -e JWT_SECRET=change_me_to_something_secret --name fukuflow-app ghcr.io/gartur/fukuflow:latest
+### Guided setup
 
-# Note: The '-v fukuflow-data:/app/server/db' flag ensures your database (wealth.db) persists 
-# in the 'fukuflow-data' volume, so you will NOT lose data when deleting the old container.
-```
+Set up a portfolio in three guided steps: choose the currency and owner, add the first asset, and record its first valuation. Preview Total Worth, Invested Capital and Gain/Loss as you enter data, then resume setup later or restore an existing backup.
 
-#### Option 2: Build from Source (Docker Compose)
-Use this if you want to develop or customize the build.
+<a href="assets/readme/onboarding.png"><img src="assets/readme/onboarding.png" alt="Three-step onboarding wizard with first valuation and live portfolio preview" width="100%" /></a>
 
-The application is fully containerized. You can run it locally or deploy it using the provided `docker-compose.yml`.
+### Privacy, flexibility, and accessibility
 
-**1. Configuration**
-Copy the example environment file:
-```bash
-cp .env.example .env
-```
-Edit `.env` to set your preferences (ports, secrets, etc.).
+Mask monetary amounts with Privacy mode, keep trends visible, export and restore backups, and choose a light, dark, or high-contrast theme. FukuFlow works on desktop and mobile browsers.
 
-**2. Local Run**
-```bash
-docker-compose up -d --build
-```
-The app will be available at `http://localhost:3001`.
+<table>
+  <tr>
+    <td width="42.5%"><a href="assets/readme/dashboard-light.png"><img src="assets/readme/dashboard-light.png" alt="Light theme" /></a><br /><strong>Light theme</strong></td>
+    <td width="42.5%"><a href="assets/readme/privacy.png"><img src="assets/readme/privacy.png" alt="Privacy mode with monetary amounts masked" /></a><br /><strong>Privacy mode</strong></td>
+    <td width="15%"><a href="assets/readme/mobile.png"><img src="assets/readme/mobile.png" alt="Mobile dashboard" /></a><br /><strong>Mobile</strong></td>
+  </tr>
+</table>
 
-**3. Updating the Application**
-To update to the latest version:
-```bash
-# 1. Get the latest code
-git pull
+<details>
+<summary>More screenshots</summary>
 
-# 2. Rebuild and restart the container
-docker-compose up -d --build
-```
+**Waterfall analysis**
 
-**Continuous Integration (CI)**
-This project uses GitHub Actions for CI/CD:
-- **Triggers**: Pull requests to `main`, pushes to `main`, and version tags (`v*.*.*`).
-- **Checks**: Linting (ESLint), Formatting (Prettier), Type Checking (TypeScript), Frontend unit tests (Vitest), Backend integration tests (Vitest + Supertest).
-- **Artifacts**: Builds a Docker image on every run and pushes it to **GitHub Container Registry (GHCR)** (`ghcr.io/<owner>/fukuflow`) on pushes to `main` and on version tags. Pushes to `main` publish `:edge` (plus `:sha-<short>`); a `v*.*.*` tag publishes the matching semver tags and moves `:latest` to that release (see the image-tags table above). Pushed images carry SBOM and build-provenance attestations.
-- **Image retention**: A weekly scheduled workflow prunes untagged manifests and old `:sha-<short>` builds from GHCR; `:latest`, `:edge`, and semver tags are never deleted.
+![Waterfall analysis](assets/readme/waterfall.png)
 
-### Local Development (Manual)
+**High-contrast theme**
 
+![High-contrast theme](assets/readme/dashboard-high-contrast.png)
 
-### Prerequisites
+</details>
 
-- Node.js 24 or higher
-- npm or yarn
+## Documentation
 
-### Installation
+- [Installation and updates](docs/installation.md)
+- [Portfolio performance and Insights](docs/performance.md) · [Calculation methodology and examples](docs/adr/0001-performance-view-shows-period-return.md)
+- [Development, testing, and builds](docs/development.md)
+- [API reference](docs/api.md)
+- [Contributing](CONTRIBUTING.md)
 
-```bash
-# Clone the repository
-git clone <repository-url>
-cd FukuFlow
+## Built with
 
-# Install frontend dependencies
-npm install
-
-# Install backend dependencies
-cd server
-npm install
-cd ..
-```
-
-### Running the Application
-
-**Quick Start (Recommended for Development):**
-
-```bash
-# Start both frontend and backend simultaneously
-npm run dev:all
-```
-This will start the backend on `http://localhost:3001` and the frontend on `http://localhost:5173`.
-
-**Manual Control:**
-
-**1. Start the Backend Server:**
-
-```bash
-npm run dev:server
-```
-
-The server runs on `http://localhost:3001`
-
-**2. Start the Frontend (in a new terminal):**
-
-```bash
-npm run dev
-```
-
-The app opens at `http://localhost:5173`
-
-### Testing
-
-#### Unit Tests (Frontend)
-```bash
-npm test
-```
-Runs Vitest against React components, hooks, and utility functions. No server required.
-
-#### Unit & Integration Tests (Backend)
-```bash
-npm run test:server
-```
-Runs Vitest + Supertest against an in-memory SQLite database. No external dependencies required.
-
-#### E2E Tests (Playwright)
-Playwright drives a real Chromium browser against a live dev server using an isolated test database.
-
-**Prerequisites** (first time only):
-```bash
-npx playwright install chromium
-```
-
-**Run headless (CI-style):**
-```bash
-npm run test:e2e
-```
-
-**Run with browser visible:**
-```bash
-npm run test:e2e:headed
-```
-
-**Interactive UI mode (step through tests):**
-```bash
-npm run test:e2e:ui
-```
-
-**Debug a single test:**
-```bash
-npm run test:e2e:debug
-```
-
-**View HTML report after a run:**
-```bash
-npx playwright show-report e2e/playwright-report/3001-5173
-```
-
-The E2E suite starts both the backend (port 3001) and the Vite dev server (port 5173) automatically via `webServer` in [`playwright.config.ts`](playwright.config.ts). Tests use a dedicated database, auth state and report named by the port pair. Set `E2E_API_PORT` and `E2E_WEB_PORT` to unused ports when the development app is already running. Tests always start their own servers.
-
-### Building for Production
-#### Web Build
-```bash
-npm run build
-```
-The build output is in the `dist/` folder.
-
-#### Standalone Executable (.exe)
-To package the application as a single portable executable file (server + frontend bundled):
-
-```bash
-npm run build:full
-```
-This command will:
-1. Generate the tray icon (`server/logo.ico`)
-2. Build the React frontend (`dist/`)
-3. Package the Node.js server and dependencies using `pkg`
-4. Patch the executable to run without a console window
-
-The output is `fukuflow.exe` in the `dist-exe/` folder.
-
-**Running the Executable:**
-- Double-click `fukuflow.exe` to start the server
-- The application runs in the background with a **System Tray icon** (gold "F")
-- Right-click the tray icon to:
-  - **Open FukuFlow** - Launch in browser
-  - **Run at Startup** - Toggle Windows auto-start
-  - **Exit** - Stop the server
-- Data is stored in `%APPDATA%\FukuFlow\wealth.db`
-
-**Note on Windows:** The bundled Node.js 24 runtime includes SQLite, so no separate database native binding is needed.
-
-
-### Generating Sample Data
-
-To populate the database with realistic sample data for testing:
-
-```bash
-node scripts/generate_sample_data.cjs
-```
-
-This will create 3 users (Alice, Bob, Charlie) with 6 years of randomized monthly history for various assets including Stocks, Crypto, Real Estate, and Bonds.
-
-### Clearing Sample Data
-
-To remove the generated sample users and their data:
-
-```bash
-node scripts/clear_sample_data.cjs
-```
-
-
-## Project Structure
-
-```
-FukuFlow/
-├── server/
-│   ├── index.js          # Express server entry point
-│   ├── db.js             # Database initialization
-│   ├── routes/           # API route handlers
-│   │   ├── assets.js     # Asset CRUD operations
-│   │   ├── persons.js    # Person management
-│   │   ├── categories.js # Category management
-│   │   ├── snapshots.js  # Snapshot operations
-│   │   ├── settings.js   # App settings
-│   │   └── backup.js     # Backup & restore
-│   ├── middleware/       # Auth middleware
-│   ├── tests/            # Backend integration tests
-│   └── db/wealth.db      # SQLite database (auto-created)
-├── src/
-│   ├── components/       # React components
-│   │   ├── heatmap/      # Heatmap sub-components
-│   │   ├── settings/     # Settings sub-components
-│   │   └── ...           # Dashboard, Charts, Modals
-│   ├── contexts/         # React contexts (Auth, Settings, Privacy)
-│   ├── hooks/            # Custom hooks (usePortfolio, usePersons, ...)
-│   ├── lib/              # API client
-│   ├── styles/           # Modular CSS files and themes
-│   ├── types/            # TypeScript definitions
-│   ├── utils/            # Utility functions (performance, heatmap, ...)
-│   └── App.tsx           # Main application
-├── e2e/                  # Playwright E2E tests
-├── scripts/              # Sample data generation scripts
-├── .github/              # CI workflow and PR template
-├── package.json
-└── README.md
-```
-
-## API Endpoints
-
-### Authentication
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/api/auth/status` | Check setup and auth status |
-| POST | `/api/auth/setup` | Initial password setup |
-| POST | `/api/auth/login` | Login and receive JWT token |
-| POST | `/api/auth/logout` | Invalidate current token |
-| POST | `/api/auth/change-password` | Change password |
-
-### Persons
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/api/persons` | List all persons |
-| POST | `/api/persons` | Add a new person |
-| PUT | `/api/persons/:id` | Update a person |
-| DELETE | `/api/persons/:id` | Delete a person |
-| PUT | `/api/persons/reorder` | Reorder persons |
-
-### Assets
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/api/assets` | List all assets with history |
-| POST | `/api/assets` | Add a new asset |
-| PUT | `/api/assets/:id` | Update an asset |
-| DELETE | `/api/assets/:id` | Delete an asset |
-
-### Snapshots
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/assets/:id/snapshot` | Add a value snapshot |
-| PUT | `/api/snapshots/:id` | Update a snapshot |
-| DELETE | `/api/snapshots/:id` | Delete a snapshot |
-
-### Categories
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/api/categories` | List all categories |
-| POST | `/api/categories` | Add a new category |
-| PUT | `/api/categories/:id` | Update a category |
-| DELETE | `/api/categories/:id` | Delete a category |
-
-### Settings & Backup
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/api/settings` | Get app settings |
-| PUT | `/api/settings` | Update app settings |
-| GET | `/api/backup` | Export database backup |
-| POST | `/api/backup/restore` | Restore from backup |
-
-
+React · TypeScript · Vite · Chart.js · Node.js · Express · SQLite (built-in Node.js driver)
 
 ## License
 
-MIT
+FukuFlow is available under the [MIT License](LICENSE). Third-party dependencies retain their respective licenses.
+
+<sub>Fuku (福) means good fortune. FukuFlow reflects the steady flow and management of wealth.</sub>
