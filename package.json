@@ -2,6 +2,7 @@
   "name": "fukuflow",
   "private": true,
   "version": "0.0.0",
+  "license": "MIT",
   "bin": "server/index.js",
   "engines": {
     "node": ">=24"
