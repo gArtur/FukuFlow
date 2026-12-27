@@ -99,3 +99,19 @@
     color: var(--text-secondary);
     margin: 12px 0 0;
 }
+
+@media (max-width: 360px) {
+    .ledger {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .leg {
+        grid-row: auto;
+        grid-template-rows: none;
+    }
+    .leg + .leg {
+        border-left: 0;
+        padding-left: 0;
+        border-top: 1px solid var(--border-color);
+        padding-top: 12px;
+    }
+}

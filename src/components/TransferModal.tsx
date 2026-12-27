@@ -2,11 +2,12 @@ import { useState } from 'react';
 import type { Asset, Person, TransferInput } from '../types';
 import { chartDate, reportDate } from '../utils/dateUtils';
 import { compareSnapshots, orderedSnapshots } from '../utils/snapshotOrder';
-import { formatCurrency } from '../utils';
+import { formatCurrency, handleNumberInput } from '../utils';
 import { useSettings } from '../contexts/SettingsContext';
 import styles from './TransferModal.module.css';
 import formStyles from './SnapshotForm.module.css';
 import ConfirmationModal from './ConfirmationModal';
+import CurrencyInput from './CurrencyInput';
 import ModalBase from './ModalBase';
 
 interface Props {
@@ -72,7 +73,7 @@ export default function TransferModal({
     }
     const sourceBefore = beforeTransfer(sourceAsset, departure);
     const destinationBefore = beforeTransfer(destinationAsset, arrival);
-    const transferAmount = Number(amount);
+    const transferAmount = Number(amount.replace(',', '.'));
     function estimate(before: typeof sourceBefore, change: number) {
         return before && amount.trim() && Number.isFinite(change)
             ? String(Number((before.value + change).toPrecision(15)))
@@ -80,6 +81,8 @@ export default function TransferModal({
     }
     const sourceValue = sourceOverride ?? estimate(sourceBefore, -transferAmount);
     const destinationValue = destinationOverride ?? estimate(destinationBefore, transferAmount);
+    const sourceValueNumber = Number(sourceValue.replace(',', '.'));
+    const destinationValueNumber = Number(destinationValue.replace(',', '.'));
     const money = (value: number) => formatCurrency(value, currency, 2);
     const valid =
         from &&
@@ -89,12 +92,12 @@ export default function TransferModal({
         arrival &&
         departure <= arrival &&
         amount.trim() &&
-        Number.isFinite(Number(amount)) &&
-        Number(amount) > 0 &&
+        Number.isFinite(transferAmount) &&
+        transferAmount > 0 &&
         sourceValue.trim() &&
-        Number.isFinite(Number(sourceValue)) &&
+        Number.isFinite(sourceValueNumber) &&
         destinationValue.trim() &&
-        Number.isFinite(Number(destinationValue));
+        Number.isFinite(destinationValueNumber);
 
     async function save(event: React.FormEvent) {
         event.preventDefault();
@@ -107,9 +110,9 @@ export default function TransferModal({
                 destinationAssetId: to,
                 sourceDate: departure,
                 destinationDate: arrival,
-                sourceValue: Number(sourceValue),
-                destinationValue: Number(destinationValue),
-                amount: Number(amount),
+                sourceValue: sourceValueNumber,
+                destinationValue: destinationValueNumber,
+                amount: transferAmount,
                 notes: notes.trim(),
             });
             onClose();
@@ -217,15 +220,12 @@ export default function TransferModal({
                         </div>
                         <div className="form-group">
                             <label htmlFor="transfer-amount">Transfer amount</label>
-                            <input
+                            <CurrencyInput
                                 id="transfer-amount"
-                                type="number"
-                                step="any"
-                                min="0"
                                 value={amount}
                                 required
                                 disabled={saving}
-                                onChange={event => setAmount(event.target.value)}
+                                onChange={event => handleNumberInput(event.target.value, setAmount)}
                             />
                         </div>
                         <div className="form-row">
@@ -326,14 +326,18 @@ export default function TransferModal({
                                                 >
                                                     {label} value after transfer
                                                 </label>
-                                                <input
+                                                <CurrencyInput
                                                     id={`transfer-${label.toLowerCase()}-value`}
-                                                    type="number"
-                                                    step="any"
                                                     value={value}
                                                     required
                                                     disabled={saving}
-                                                    onChange={event => setValue(event.target.value)}
+                                                    onChange={event =>
+                                                        handleNumberInput(
+                                                            event.target.value,
+                                                            setValue,
+                                                            true
+                                                        )
+                                                    }
                                                 />
                                                 <div className={styles.estimate}>
                                                     <small>
