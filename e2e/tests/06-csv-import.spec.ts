@@ -35,6 +35,9 @@ test.describe('06 - CSV bulk import', () => {
         // Open the Import CSV modal.
         await page.getByRole('button', { name: /import csv/i }).click();
         await expect(page.getByText('Import Snapshots')).toBeVisible();
+        await expect(
+            page.getByText(/Enter Value and Invested in [A-Z]{3}, without currency symbols/)
+        ).toBeVisible();
 
         const csv = [
             'Date,Value,Invested,Notes',

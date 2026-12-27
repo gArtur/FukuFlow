@@ -3,6 +3,8 @@ import { describe, it, expect, vi } from 'vitest';
 import type { Asset, ValueEntry } from '../../types';
 import TransferModal from '../../components/TransferModal';
 
+vi.mock('../../contexts/SettingsContext', () => ({ useSettings: () => ({ currency: 'PLN' }) }));
+
 const asset = (
     id: string,
     valueHistory: ValueEntry[] = [{ date: '2024-01-01', value: 100 }]
@@ -23,11 +25,9 @@ const persons = [
 const fields = {
     'Source asset': 'a',
     'Destination asset': 'b',
-    'Transfer amount': '25',
+    'Transfer amount': '25,50',
     'Departure date': '2024-02-01',
     'Arrival date': '2024-02-03',
-    'Source value after transfer': '75',
-    'Destination value after transfer': '125',
 };
 
 describe('TransferModal', () => {
@@ -40,7 +40,13 @@ describe('TransferModal', () => {
         render(
             <TransferModal
                 id="pair"
-                assets={[asset('a'), asset('b')]}
+                assets={[
+                    asset('a', [
+                        { date: '2024-01-01', value: 100 },
+                        { date: '2024-03-01', value: 900 },
+                    ]),
+                    asset('b'),
+                ]}
                 persons={persons}
                 onSave={save}
                 onDelete={vi.fn()}
@@ -49,6 +55,29 @@ describe('TransferModal', () => {
         );
         for (const [label, value] of Object.entries(fields))
             fireEvent.change(screen.getByLabelText(label), { target: { value } });
+        for (const label of [
+            'Transfer amount',
+            'Source value after transfer',
+            'Destination value after transfer',
+        ]) {
+            expect(screen.getByLabelText(label)).toHaveAccessibleDescription('z\u0142');
+            expect(screen.getByLabelText(label)).toHaveAttribute('inputmode', 'decimal');
+        }
+        expect(screen.getByLabelText('Source value after transfer')).toHaveValue('74.5');
+        expect(screen.getByLabelText('Destination value after transfer')).toHaveValue('125.5');
+        fireEvent.change(screen.getByLabelText('Transfer amount'), { target: { value: '30' } });
+        expect(screen.getByLabelText('Source value after transfer')).toHaveValue('70');
+        expect(screen.getByLabelText('Destination value after transfer')).toHaveValue('130');
+        fireEvent.change(screen.getByLabelText('Source value after transfer'), {
+            target: { value: '72,25' },
+        });
+        fireEvent.change(screen.getByLabelText('Transfer amount'), { target: { value: '25' } });
+        expect(screen.getByLabelText('Source value after transfer')).toHaveValue('72,25');
+        fireEvent.click(screen.getByRole('button', { name: 'Reset source estimate' }));
+        expect(screen.getByLabelText('Source value after transfer')).toHaveValue('75');
+        fireEvent.change(screen.getByLabelText('Transfer amount'), { target: { value: ',' } });
+        expect(screen.getByRole('button', { name: 'Save transfer' })).toBeDisabled();
+        fireEvent.change(screen.getByLabelText('Transfer amount'), { target: { value: '25,50' } });
         fireEvent.click(screen.getByRole('button', { name: 'Save transfer' }));
         expect(await screen.findByRole('alert')).toHaveTextContent('Offline');
         expect(close).not.toHaveBeenCalled();
@@ -59,9 +88,9 @@ describe('TransferModal', () => {
             destinationAssetId: 'b',
             sourceDate: '2024-02-01',
             destinationDate: '2024-02-03',
-            amount: 25,
-            sourceValue: 75,
-            destinationValue: 125,
+            amount: 25.5,
+            sourceValue: 74.5,
+            destinationValue: 125.5,
             notes: '',
         };
         expect(save.mock.calls).toEqual([
@@ -106,11 +135,14 @@ describe('TransferModal', () => {
         expect(screen.getByLabelText('Source asset')).toHaveValue('a');
         expect(screen.getByLabelText('Destination asset')).toHaveValue('b');
         fireEvent.change(screen.getByLabelText('Transfer amount'), { target: { value: '30' } });
+        fireEvent.change(screen.getByLabelText('Destination value after transfer'), {
+            target: { value: '125,75' },
+        });
         fireEvent.click(screen.getByRole('button', { name: 'Save transfer' }));
         await waitFor(() =>
             expect(save).toHaveBeenCalledWith(
                 'pair',
-                expect.objectContaining({ amount: 30, sourceValue: 75, destinationValue: 125 })
+                expect.objectContaining({ amount: 30, sourceValue: 75, destinationValue: 125.75 })
             )
         );
     });

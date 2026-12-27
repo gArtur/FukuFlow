@@ -1,0 +1,117 @@
+.intro {
+    margin-bottom: 12px;
+}
+.assetSelectors select {
+    min-width: 0;
+    width: 100%;
+}
+@media (max-width: 500px) {
+    .assetSelectors:global(.form-row) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+.preview {
+    background: var(--modal-detail-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 16px;
+}
+.preview h3 {
+    font-size: 15px;
+    margin: 0 0 12px;
+}
+.ledger {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+.leg {
+    min-width: 0;
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: span 8;
+    gap: 4px;
+}
+.leg + .leg {
+    border-left: 1px solid var(--border-color);
+    padding-left: 12px;
+}
+.leg h4 {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+}
+.assetName {
+    font-size: 14px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+.caption {
+    color: var(--text-secondary);
+    font-size: 12px;
+    margin-top: 8px;
+}
+.leg strong {
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+.leg small {
+    color: var(--text-secondary);
+    font-size: 11px;
+    line-height: 1.4;
+}
+.loss {
+    color: var(--text-loss);
+}
+.gain {
+    color: var(--text-gain);
+}
+.after {
+    border-top: 1px solid var(--border-color);
+    padding-top: 8px;
+    margin-top: 8px;
+}
+.after input {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+.estimate {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    margin-top: 6px;
+}
+.estimate button {
+    background: none;
+    border: 0;
+    color: var(--text-secondary);
+    text-decoration: underline;
+    padding: 2px 0;
+    cursor: pointer;
+    font-size: 11px;
+}
+.preview p {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin: 12px 0 0;
+}
+
+@media (max-width: 360px) {
+    .ledger {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .leg {
+        grid-row: auto;
+        grid-template-rows: none;
+    }
+    .leg + .leg {
+        border-left: 0;
+        padding-left: 0;
+        border-top: 1px solid var(--border-color);
+        padding-top: 12px;
+    }
+}

@@ -94,6 +94,8 @@ describe('OnboardingWizard', () => {
     it('creates the first owner on Continue and saves the asset only on final submission', async () => {
         render(<Harness />);
         await gotoValue();
+        expect(screen.getByTestId('onboarding-value-input')).toHaveAccessibleDescription('USD');
+        expect(screen.getByTestId('onboarding-invested-input')).toHaveAccessibleDescription('USD');
         expect(addPersonSpy).toHaveBeenCalledWith('Me');
         expect(addAssetSpy).not.toHaveBeenCalled();
         fireEvent.change(screen.getByTestId('onboarding-value-input'), {

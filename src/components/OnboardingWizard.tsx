@@ -7,6 +7,7 @@ import { ApiClient } from '../lib/apiClient';
 import { parseValue, handleNumberInput, formatCurrency } from '../utils';
 import { CURRENCY_OPTIONS, THEME_OPTIONS } from '../constants/settingsOptions';
 import Icon from './Icon';
+import CurrencyInput from './CurrencyInput';
 import ValuationFrequencyField from './ValuationFrequencyField';
 import styles from './Onboarding.module.css';
 
@@ -572,12 +573,11 @@ export default function OnboardingWizard({
                             </div>
                             <div className="form-group">
                                 <label className="form-label" htmlFor="onboarding-value">
-                                    Current value ({currency})
+                                    Current value
                                 </label>
-                                <input
+                                <CurrencyInput
                                     id="onboarding-value"
                                     className="form-input"
-                                    inputMode="decimal"
                                     value={value}
                                     onChange={e => handleNumberInput(e.target.value, setValue)}
                                     placeholder="0.00"
@@ -589,13 +589,11 @@ export default function OnboardingWizard({
                                 <label className="form-label" htmlFor="onboarding-invested">
                                     {flowKind === 'opening'
                                         ? 'Invested Capital'
-                                        : 'Investment Change'}{' '}
-                                    ({currency})
+                                        : 'Investment Change'}
                                 </label>
-                                <input
+                                <CurrencyInput
                                     id="onboarding-invested"
                                     className="form-input"
-                                    inputMode="decimal"
                                     value={invested}
                                     onChange={e => handleNumberInput(e.target.value, setInvested)}
                                     placeholder={

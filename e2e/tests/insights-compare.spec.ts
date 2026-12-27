@@ -24,7 +24,7 @@ test('Compare flags stale valuations separately and permits another distinct mon
         const toggle = page.getByRole('button', { name: 'Compare', exact: true });
         await toggle.click();
         const comparison = page.getByLabel('Comparison period');
-        await expect(comparison).toHaveValue('2025-02');
+        await expect(comparison).toHaveValue('previous');
         const table = page.getByRole('table', { name: 'Period comparison' });
         const ranking = page.getByRole('region', { name: 'Performance by Asset' });
         const trends = page.getByRole('region', { name: 'Trends', exact: true });
