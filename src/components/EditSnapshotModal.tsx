@@ -1,14 +1,22 @@
-import Icon from './Icon';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import ModalBase from './ModalBase';
+import CurrencyInput from './CurrencyInput';
+import SnapshotPreview from './SnapshotPreview';
+import formStyles from './SnapshotForm.module.css';
+import { previewSnapshot } from '../utils/previewSnapshot';
+import { useSettings } from '../contexts/SettingsContext';
+import { usePrivacy } from '../contexts/PrivacyContext';
+import { formatCurrency, parseValue, handleNumberInput } from '../utils';
+import { chartDate } from '../utils/dateUtils';
 import ConfirmationModal from './ConfirmationModal';
-import { parseValue, handleNumberInput } from '../utils';
-import type { SnapshotInput, ValueEntry } from '../types';
+import type { Asset, SnapshotInput, ValueEntry } from '../types';
 
 interface EditSnapshotModalProps {
     isOpen: boolean;
     onClose: () => void;
     snapshot: (ValueEntry & { id: number }) | null;
     isFirst?: boolean;
+    asset: Asset;
     onSubmit: (id: number, data: SnapshotInput) => void | Promise<void>;
     onDelete: (id: number) => void;
 }
@@ -18,9 +26,13 @@ export default function EditSnapshotModal({
     onClose,
     snapshot,
     isFirst,
+    asset,
     onSubmit,
     onDelete,
 }: EditSnapshotModalProps) {
+    const initialFocus = useRef<HTMLInputElement>(null);
+    const { currency } = useSettings();
+    const { isHidden } = usePrivacy();
     const [date, setDate] = useState('');
     const [value, setValue] = useState('');
     const [investmentChange, setInvestmentChange] = useState('');
@@ -30,13 +42,11 @@ export default function EditSnapshotModal({
     const [error, setError] = useState('');
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
-    // Track previous snapshot ID to update state when it changes
-    // This assumes the modal remounts or snapshot prop changes when opening a different one.
-    // Since we also check isOpen in the parent, we can rely on ID changes.
+    // Reinitialize when reopening or choosing a different snapshot.
     const [prevSnapshotId, setPrevSnapshotId] = useState<number | null>(null);
 
-    // If we have a snapshot and it's different from the one we have initialized, update state
-    if (snapshot && snapshot.id !== prevSnapshotId) {
+    if (!isOpen && prevSnapshotId !== null) setPrevSnapshotId(null);
+    if (isOpen && snapshot && snapshot.id !== prevSnapshotId) {
         setPrevSnapshotId(snapshot.id);
         setDate(snapshot.date.split('T')[0]);
         setValue(snapshot.value.toString());
@@ -57,6 +67,15 @@ export default function EditSnapshotModal({
 
     if (!isOpen || !snapshot) return null;
     const isOpening = flowKind === 'opening';
+    const draft: SnapshotInput = {
+        date,
+        value: parseValue(value),
+        investmentChange: isOpening ? 0 : parseValue(investmentChange),
+        flowKind: flowKind === 'legacy' ? null : flowKind,
+        openingCapital: isOpening && investmentChange.trim() ? parseValue(investmentChange) : null,
+        notes: notes.trim(),
+    };
+    const preview = value.trim() ? previewSnapshot(asset, draft, snapshot.id) : null;
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -64,15 +83,7 @@ export default function EditSnapshotModal({
         setSaving(true);
         setError('');
         try {
-            await onSubmit(snapshot.id, {
-                date: new Date(date).toISOString(),
-                value: parseValue(value),
-                investmentChange: isOpening ? 0 : parseValue(investmentChange),
-                flowKind: flowKind === 'legacy' ? null : flowKind,
-                openingCapital:
-                    isOpening && investmentChange.trim() ? parseValue(investmentChange) : null,
-                notes: notes.trim(),
-            });
+            await onSubmit(snapshot.id, { ...draft, date: new Date(date).toISOString() });
             onClose();
         } catch (failure) {
             setError(
@@ -90,19 +101,34 @@ export default function EditSnapshotModal({
 
     return (
         <>
-            <div className="modal-overlay" onClick={onClose} data-testid="edit-snapshot-modal">
-                <div className="modal" onClick={e => e.stopPropagation()}>
-                    <div className="modal-header">
-                        <h2 className="modal-title">Edit Snapshot</h2>
-                        <button className="modal-close" aria-label="Close modal" onClick={onClose}>
-                            <Icon name="close" />
-                        </button>
-                    </div>
-
-                    <form onSubmit={handleSubmit} className="modal-form">
+            <ModalBase
+                isOpen={isOpen}
+                onClose={onClose}
+                title="Edit Snapshot"
+                busy={saving}
+                initialFocus={initialFocus}
+                testId="edit-snapshot-modal"
+            >
+                <form onSubmit={handleSubmit} className="modal-form modal-form-fixed">
+                    <div className="modal-fields">
+                        <div className="snapshot-info">
+                            <div className="snapshot-asset-name">{asset.name}</div>
+                            <div className="snapshot-stat">
+                                <span className="stat-label">Recorded value</span>
+                                <span className="stat-value">
+                                    {isHidden
+                                        ? '••••'
+                                        : formatCurrency(snapshot.value, currency, 2)}
+                                </span>
+                                <small className="form-hint">
+                                    {chartDate.format(new Date(snapshot.date))}
+                                </small>
+                            </div>
+                        </div>
                         <div className="form-group">
-                            <label>Date</label>
+                            <label htmlFor="edit-snapshot-date">Date</label>
                             <input
+                                id="edit-snapshot-date"
                                 type="date"
                                 value={date}
                                 onChange={e => setDate(e.target.value)}
@@ -112,16 +138,17 @@ export default function EditSnapshotModal({
                         </div>
 
                         <div className="form-group">
-                            <label>Value</label>
-                            <input
-                                type="text"
-                                inputMode="decimal"
+                            <label htmlFor="edit-snapshot-value">Current Value</label>
+                            <CurrencyInput
+                                id="edit-snapshot-value"
+                                ref={initialFocus}
                                 value={value}
                                 onChange={e => handleNumberInput(e.target.value, setValue)}
                                 onFocus={e => e.target.select()}
                                 required
                                 data-testid="edit-snapshot-value"
                             />
+                            {preview && <SnapshotPreview preview={preview} />}
                         </div>
 
                         {(isFirst || isOpening) && (
@@ -145,12 +172,11 @@ export default function EditSnapshotModal({
                         )}
 
                         <div className="form-group">
-                            <label>
+                            <label htmlFor="edit-snapshot-investment">
                                 {isOpening ? 'Historical Invested Capital' : 'Investment Change'}
                             </label>
-                            <input
-                                type="text"
-                                inputMode="decimal"
+                            <CurrencyInput
+                                id="edit-snapshot-investment"
                                 value={investmentChange}
                                 onChange={e =>
                                     handleNumberInput(e.target.value, setInvestmentChange, true)
@@ -170,49 +196,76 @@ export default function EditSnapshotModal({
                             <small className="form-hint">
                                 {isOpening
                                     ? 'Historical capital may be unknown if blank.'
-                                    : 'Positive = money added, Negative = money withdrawn'}
+                                    : 'Positive to add, negative to withdraw'}
                             </small>
                         </div>
 
-                        <div className="form-group">
-                            <label>Notes</label>
+                        <details
+                            className={formStyles.notes}
+                            open={Boolean(snapshot.notes) || undefined}
+                        >
+                            <summary>Notes (optional)</summary>
                             <textarea
+                                aria-label="Notes (optional)"
                                 value={notes}
                                 onChange={e => setNotes(e.target.value)}
                                 rows={2}
                             />
-                        </div>
-
-                        <div className="modal-actions">
-                            <button
-                                type="button"
-                                className="btn-secondary"
-                                onClick={() => setShowDeleteConfirm(true)}
-                                data-testid="edit-snapshot-delete-btn"
-                            >
-                                Delete
-                            </button>
-                            <button
-                                type="submit"
-                                className="btn-primary"
-                                disabled={saving}
-                                data-testid="edit-snapshot-submit"
-                            >
-                                {saving ? 'Saving…' : 'Save Changes'}
-                            </button>
-                        </div>
-                        {error && <p role="alert">{error}</p>}
-                    </form>
-                </div>
-            </div>
+                        </details>
+                        {error && (
+                            <p role="alert" className="modal-error">
+                                {error}
+                            </p>
+                        )}
+                    </div>
+                    <div className="modal-actions">
+                        <button
+                            type="button"
+                            className="modal-link modal-link-danger"
+                            disabled={saving}
+                            onClick={() => setShowDeleteConfirm(true)}
+                            data-testid="edit-snapshot-delete-btn"
+                        >
+                            Delete
+                        </button>
+                        <button
+                            type="button"
+                            className="btn-secondary"
+                            onClick={onClose}
+                            disabled={saving}
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="submit"
+                            className="btn-primary"
+                            disabled={saving || !value.trim()}
+                            data-testid="edit-snapshot-submit"
+                        >
+                            {saving ? 'Saving…' : 'Save Changes'}
+                        </button>
+                    </div>
+                </form>
+            </ModalBase>
 
             <ConfirmationModal
                 isOpen={showDeleteConfirm}
                 onClose={() => setShowDeleteConfirm(false)}
                 onConfirm={handleDelete}
                 title="Delete Snapshot"
-                message="Are you sure you want to delete this snapshot? This action cannot be undone."
-                confirmLabel="Delete"
+                message={
+                    <>
+                        <p>
+                            {chartDate.format(new Date(snapshot.date))} ·{' '}
+                            {isHidden ? '••••' : formatCurrency(snapshot.value, currency, 2)}
+                        </p>
+                        <p>
+                            Deleting this snapshot will update the asset’s history and calculated
+                            returns.
+                        </p>
+                    </>
+                }
+                confirmLabel="Delete snapshot"
                 isDangerous={true}
             />
         </>

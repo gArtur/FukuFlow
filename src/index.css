@@ -16,6 +16,7 @@
 @import './styles/base.css';
 @import './styles/layout.css';
 @import './styles/responsive.css';
+@import './styles/modals.css';
 
 /* Legacy styles below - gradually being migrated to modular files */
 
@@ -1711,24 +1712,6 @@
     font-size: 14px;
     font-weight: 600;
     color: var(--text-primary);
-}
-
-.value-change-indicator {
-    margin-top: var(--space-sm);
-    padding: var(--space-sm) var(--space-md);
-    border-radius: var(--radius-sm);
-    font-size: 14px;
-    font-weight: 500;
-}
-
-.value-change-indicator.positive {
-    background: var(--accent-green-glow);
-    color: var(--text-gain);
-}
-
-.value-change-indicator.negative {
-    background: var(--accent-red-glow);
-    color: var(--text-loss);
 }
 
 .form-hint {

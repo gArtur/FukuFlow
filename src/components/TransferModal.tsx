@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Asset, Person, TransferInput } from '../types';
 import { reportDate } from '../utils/dateUtils';
 import ConfirmationModal from './ConfirmationModal';
-import Icon from './Icon';
+import ModalBase from './ModalBase';
 
 interface Props {
     id: string;
@@ -113,29 +113,15 @@ export default function TransferModal({
 
     return (
         <>
-            <div className="modal-overlay" onClick={saving ? undefined : onClose}>
-                <div
-                    className="modal"
-                    role="dialog"
-                    aria-modal="true"
-                    aria-labelledby="transfer-heading"
-                    onClick={event => event.stopPropagation()}
-                >
-                    <div className="modal-header">
-                        <h2 className="modal-title" id="transfer-heading">
-                            {editing ? 'Edit transfer' : 'Record transfer'}
-                        </h2>
-                        <button
-                            type="button"
-                            className="modal-close"
-                            aria-label="Close transfer"
-                            disabled={saving}
-                            onClick={onClose}
-                        >
-                            <Icon name="close" />
-                        </button>
-                    </div>
-                    <form className="modal-form" onSubmit={save}>
+            <ModalBase
+                isOpen
+                onClose={onClose}
+                title={editing ? 'Edit transfer' : 'Record transfer'}
+                busy={saving}
+                className="wide-modal"
+            >
+                <form className="modal-form modal-form-fixed" onSubmit={save}>
+                    <div className="modal-fields">
                         <p className="form-hint">
                             Record the post-transfer value of both assets. Money between included
                             assets stays inside the measured portfolio, including while in transit.
@@ -272,37 +258,37 @@ export default function TransferModal({
                                 disabled={saving}
                             />
                         </div>
-                        {error && <p role="alert">{error}</p>}
-                        <div className="modal-actions">
-                            {editing && (
-                                <button
-                                    type="button"
-                                    className="btn-secondary"
-                                    disabled={saving}
-                                    onClick={() => setConfirmDelete(true)}
-                                >
-                                    Delete transfer
-                                </button>
-                            )}
+                        {error && (
+                            <p role="alert" className="modal-error">
+                                {error}
+                            </p>
+                        )}
+                    </div>
+                    <div className="modal-actions">
+                        {editing && (
                             <button
                                 type="button"
-                                className="btn-secondary"
+                                className="modal-link modal-link-danger"
                                 disabled={saving}
-                                onClick={onClose}
+                                onClick={() => setConfirmDelete(true)}
                             >
-                                Cancel
+                                Delete transfer
                             </button>
-                            <button
-                                type="submit"
-                                className="btn-primary"
-                                disabled={saving || !valid}
-                            >
-                                {saving ? 'Saving…' : 'Save transfer'}
-                            </button>
-                        </div>
-                    </form>
-                </div>
-            </div>
+                        )}
+                        <button
+                            type="button"
+                            className="btn-secondary"
+                            disabled={saving}
+                            onClick={onClose}
+                        >
+                            Cancel
+                        </button>
+                        <button type="submit" className="btn-primary" disabled={saving || !valid}>
+                            {saving ? 'Saving…' : 'Save transfer'}
+                        </button>
+                    </div>
+                </form>
+            </ModalBase>
             <ConfirmationModal
                 isOpen={confirmDelete}
                 onClose={() => setConfirmDelete(false)}

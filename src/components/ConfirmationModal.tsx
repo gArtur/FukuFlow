@@ -24,15 +24,15 @@ export default function ConfirmationModal({
     isDangerous = false,
 }: ConfirmationModalProps) {
     return (
-        <ModalBase isOpen={isOpen} onClose={onClose} title={title}>
-            <div className={styles.content}>
+        <ModalBase isOpen={isOpen} onClose={onClose} title={title} className="confirmation-modal">
+            <div className="modal-body">
                 <div className={styles.message}>
                     {typeof message === 'string' ? <p>{message}</p> : message}
                 </div>
-                <div className={styles.actions}>
+                <div className="modal-actions">
                     <button
                         type="button"
-                        className={styles.btnSecondary}
+                        className="btn-secondary"
                         onClick={onClose}
                         data-testid="confirm-cancel"
                     >
@@ -40,7 +40,7 @@ export default function ConfirmationModal({
                     </button>
                     <button
                         type="button"
-                        className={isDangerous ? styles.btnDanger : styles.btnPrimary}
+                        className={isDangerous ? 'btn-danger' : 'btn-primary'}
                         onClick={() => {
                             onConfirm();
                             onClose();
