@@ -51,7 +51,7 @@ test('Insights reconciles a selected owner’s month and moves across a year bou
         const summary = page.getByRole('region', { name: 'Summary' });
         await expect(summary).toContainText(/8[,\s.]?420/);
         await expect(summary).toContainText(/3[,\s.]?420/);
-        await expect(summary).toContainText('1.34%');
+        await expect(summary).toContainText('1.35%');
         await page.getByRole('button', { name: 'Previous period', exact: true }).click();
         await expect(period).toHaveValue('2024-12');
         await page.getByRole('button', { name: 'Next period', exact: true }).click();

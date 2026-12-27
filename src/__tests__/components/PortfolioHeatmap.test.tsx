@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import PortfolioHeatmap from '../../components/PortfolioHeatmap';
@@ -33,6 +33,9 @@ vi.mock('../../contexts/SettingsContext', () => ({
         isLoading: false,
     }),
 }));
+
+beforeEach(() => vi.setSystemTime(new Date(2024, 2, 31, 12)));
+afterEach(() => vi.useRealTimers());
 
 const PERSON: Person = { id: 'p1', name: 'Me' };
 
@@ -82,9 +85,9 @@ describe('PortfolioHeatmap TOTAL PORTFOLIO row', () => {
     //   Alpha:   inception     +1000        +1000   (total +2000 on 10000 basis = +20%)
     //   Beta:       -          inception    +1000   (total +1000 on  5000 basis = +20%)
     //
-    // The TOTAL PORTFOLIO row must be the column-wise aggregation of those cells:
+    // The TOTAL PORTFOLIO row aggregates valuations and dated flows:
     //   value:   10000        16000        18000
-    //   change:      0        +1000        +2000   (total +3000 on 15000 basis = +20%)
+    //   change:      —        +1000        +2000   (total +3000 on weighted basis = +23.1%)
     const assets: Asset[] = [
         asset('Alpha', [
             { date: '2024-01-15', value: 10000, investmentChange: 10000 },
@@ -137,37 +140,36 @@ describe('PortfolioHeatmap TOTAL PORTFOLIO row', () => {
         expect(cellValue(beta)).toBe('6.0k');
         expect(cellValue(portfolio)).toBe('18.0k'); // 12.0k + 6.0k
 
-        expect(cellChange(alpha)).toBe('+1.00k');
-        expect(cellChange(beta)).toBe('+1.00k');
-        expect(cellChange(portfolio)).toBe('+2.00k'); // +1.00k + +1.00k
+        expect(cellChange(alpha)).toBe('+1.00k*');
+        expect(cellChange(beta)).toBe('+1.00k*');
+        expect(cellChange(portfolio)).toBe('+2.00k*'); // +1.00k + +1.00k
     });
 
     it('range-total percentage uses the >0 basis guard', () => {
         render(<PortfolioHeatmap assets={assets} persons={[PERSON]} />);
-        // +3000 change on a 15000 basis (0 start + 15000 flow) = +20.0%
-        expect(totalCellText('TOTAL PORTFOLIO')).toBe('+20.0%');
+        // +3000 on 10000 opening value plus the daily-weighted 5000 scope entry.
+        expect(totalCellText('TOTAL PORTFOLIO')).toBe('+23.1%*');
     });
 });
 
 describe('PortfolioHeatmap negative-basis guard', () => {
-    it('shows 0% for a month whose previousValue + investmentChange is negative', () => {
-        // 2024-02 basis = 1000 (prev) + (-1500) (withdrawal) = -500 (< 0).
-        // Old arithmetic produced a sign-flipped 700 / -500 = -140%; the
-        // subPeriodReturn guard must report 0% instead.
+    it('shows unavailable for a negative day-weighted basis', () => {
+        // The early February withdrawal makes the day-weighted capital non-positive.
         const assets: Asset[] = [
             asset('Solo', [
                 { date: '2024-01-15', value: 1000, investmentChange: 1000 },
-                { date: '2024-02-15', value: 200, investmentChange: -1500 },
+                { date: '2024-02-01', value: 200, investmentChange: -1500 },
             ]),
         ];
         render(<PortfolioHeatmap assets={assets} persons={[PERSON]} />);
 
         const febCell = monthCells('Solo')[1]; // 2024-02
-        expect(cellChange(febCell)).toBe('0.0%');
+        expect(cellChange(febCell)).toBe('—');
     });
 });
 
 it('excludes missing months from extrema and volatility but counts measured zero', () => {
+    vi.setSystemTime(new Date(2025, 3, 30, 12));
     const observations = [
         { date: '2025-01-31', value: 110, investmentChange: 100 },
         { date: '2025-03-31', value: 121 },
@@ -175,8 +177,8 @@ it('excludes missing months from extrema and volatility but counts measured zero
     const { rerender } = render(
         <PortfolioHeatmap assets={[asset('Savings', observations)]} persons={[PERSON]} />
     );
-    expect(document.body).toHaveTextContent('Worst Month+10.0%');
-    expect(document.body).toHaveTextContent('Volatility0.0%');
+    expect(document.body).toHaveTextContent('Worst Month—');
+    expect(document.body).toHaveTextContent('Volatility—');
     rerender(
         <PortfolioHeatmap
             assets={[asset('Savings', [...observations, { date: '2025-04-30', value: 121 }])]}
@@ -184,5 +186,5 @@ it('excludes missing months from extrema and volatility but counts measured zero
         />
     );
     expect(document.body).toHaveTextContent('Worst Month0.0%');
-    expect(document.body).toHaveTextContent('Volatility4.7%');
+    expect(document.body).toHaveTextContent('Volatility—');
 });

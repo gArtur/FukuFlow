@@ -1,6 +1,7 @@
 import { ChartCard } from './ChartControls';
 import type { PortfolioStats } from '../types';
 import { usePrivacy } from '../contexts/PrivacyContext';
+import { usePortfolioPerformanceContext } from '../contexts/PortfolioPerformanceContext';
 import Icon from './Icon';
 import styles from './Onboarding.module.css';
 
@@ -18,7 +19,8 @@ export default function InitialPortfolioOverview({
     onAddSnapshot: () => void;
 }) {
     const { formatAmount, isHidden } = usePrivacy();
-    const gain = stats.totalGain;
+    const { portfolio } = usePortfolioPerformanceContext();
+    const gain = portfolio.lifetimeGain;
     return (
         <ChartCard testId="total-worth-chart" className={styles.initialOverview}>
             <div className={styles.previewWorth}>
@@ -29,12 +31,22 @@ export default function InitialPortfolioOverview({
             </div>
             <div className={styles.previewLine}>
                 <span>Invested Capital</span>
-                <strong>{hasKnownValue ? formatAmount(stats.totalInvested) : '—'}</strong>
+                <strong>{gain !== null ? formatAmount(stats.totalInvested) : '—'}</strong>
             </div>
             <div className={styles.previewLine}>
-                <span>Gain/Loss</span>
-                <strong className={gain > 0 ? styles.gain : gain < 0 ? styles.loss : undefined}>
-                    {hasKnownValue ? (gain > 0 && !isHidden ? '+' : '') + formatAmount(gain) : '—'}
+                <span>Lifetime Gain/Loss</span>
+                <strong
+                    className={
+                        gain === null
+                            ? undefined
+                            : gain > 0
+                              ? styles.gain
+                              : gain < 0
+                                ? styles.loss
+                                : undefined
+                    }
+                >
+                    {gain !== null ? (gain > 0 && !isHidden ? '+' : '') + formatAmount(gain) : '—'}
                 </strong>
             </div>
             <div className={styles.firstValuation}>

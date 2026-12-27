@@ -6,6 +6,7 @@ import { chartDate } from '../utils/dateUtils';
 import PersonBadge from './PersonBadge';
 import summary from './TotalWorthChart.module.css';
 import styles from './AssetHero.module.css';
+import { computeAssetGain } from '../utils/assetGain';
 
 interface AssetHeroProps {
     asset: Asset;
@@ -23,7 +24,7 @@ export default function AssetHero({ asset, owner, onEdit, onDeleteClick }: Asset
         (latest, entry) => (entry.date > latest ? entry.date : latest),
         ''
     );
-    const gain = asset.currentValue - asset.purchaseAmount;
+    const { gain } = computeAssetGain(asset);
     const tone = isHidden || !gain ? undefined : gain > 0 ? summary.gain : summary.loss;
 
     return (
@@ -97,13 +98,13 @@ export default function AssetHero({ asset, owner, onEdit, onDeleteClick }: Asset
                         </div>
                         <div>
                             <dt>Invested Capital</dt>
-                            <dd>{formatAmount(asset.purchaseAmount)}</dd>
+                            <dd>{gain === null ? '—' : formatAmount(asset.purchaseAmount)}</dd>
                         </div>
                         <div>
                             <dt>Lifetime Gain/Loss</dt>
                             <dd className={tone}>
-                                {!isHidden && gain > 0 ? '+' : ''}
-                                {formatAmount(gain)}
+                                {!isHidden && gain !== null && gain > 0 ? '+' : ''}
+                                {gain === null ? '—' : formatAmount(gain)}
                             </dd>
                         </div>
                     </dl>

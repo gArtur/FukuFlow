@@ -8,7 +8,8 @@ const {
     validateSnapshotBulk,
     validateUuidParam,
 } = require('../validation/schemas');
-const { insertAsset, addSnapshots } = require('../db-helpers');
+const { insertAsset, addSnapshots, SnapshotConflict } = require('../db-helpers');
+const { completeTransferIds } = require('../transfers');
 
 const ALLOWED_ASSET_UPDATE_FIELDS = Object.freeze(
     new Set(['name', 'category', 'ownerId', 'symbol', 'valuationFrequency'])
@@ -23,14 +24,18 @@ router.get('/', (req, res) => {
         SELECT a.id, a.name, a.category, a.ownerId, a.purchaseAmount,
            a.purchaseDate, a.currentValue, a.symbol, a.valuationFrequency,
            h.id as historyId, h.date as historyDate, h.value as historyValue,
-           h.investmentChange, h.notes
+           h.investmentChange, h.notes, h.flowKind, h.openingCapital, h.transferId
         FROM assets a
         LEFT JOIN asset_history h ON a.id = h.assetId
-        ORDER BY a.id, h.date ASC, h.id ASC
+        ORDER BY a.id, substr(h.date, 1, 10) ASC, h.id ASC
             `
         );
 
         const assetsMap = new Map();
+        const complete = completeTransferIds(rows.map(row => ({
+            assetId: row.id, date: row.historyDate, investmentChange: row.investmentChange,
+            flowKind: row.flowKind, transferId: row.transferId,
+        })));
         rows.forEach(row => {
             if (!assetsMap.has(row.id)) {
                 assetsMap.set(row.id, {
@@ -53,6 +58,9 @@ router.get('/', (req, res) => {
                     value: row.historyValue,
                     investmentChange: row.investmentChange,
                     notes: row.notes,
+                    ...(row.flowKind ? { flowKind: row.flowKind } : {}),
+                    ...(row.flowKind === 'opening' ? { openingCapital: row.openingCapital } : {}),
+                    ...(row.transferId ? { transferId: row.transferId, transferComplete: complete.has(row.transferId) } : {}),
                 });
             }
         });
@@ -108,15 +116,16 @@ router.put('/:id', validateUuidParam, validateAssetUpdate, (req, res) => {
 router.post('/:id/snapshot', validateUuidParam, validateSnapshot, (req, res) => {
     const db = req.app.locals.db;
     const { id } = req.params;
-    const { value, date = new Date().toISOString(), investmentChange = 0, notes = '' } = req.body;
+    const snapshot = { ...req.body, date: req.body.date ?? new Date().toISOString() };
 
     try {
-        if (!addSnapshots(db, id, [{ value, date, investmentChange, notes }])) {
+        if (!addSnapshots(db, id, [snapshot])) {
             return res.status(404).json({ error: 'Asset not found' });
         }
 
-        res.json({ assetId: id, date, value, investmentChange, notes });
+        res.json({ assetId: id, ...snapshot });
     } catch (err) {
+        if (err instanceof SnapshotConflict) return res.status(409).json({ error: err.message });
         res.status(500).json({ error: 'Failed to add snapshot' });
     }
 });
@@ -134,6 +143,7 @@ router.post('/:id/snapshot/bulk', validateUuidParam, validateSnapshotBulk, (req,
 
         res.json({ assetId: id, inserted: snapshots.length });
     } catch (err) {
+        if (err instanceof SnapshotConflict) return res.status(409).json({ error: err.message });
         res.status(500).json({ error: 'Failed to import snapshots' });
     }
 });

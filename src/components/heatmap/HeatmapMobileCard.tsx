@@ -1,7 +1,7 @@
 import { cx } from '../../utils/cx';
 import { useState, type ReactNode } from 'react';
 import type { HeatmapRow, HeatmapCell } from './types';
-import { getColorClass } from './heatmapUtils';
+import { getColorClass, heatmapCoverageLabel } from './heatmapUtils';
 import PersonBadge from '../PersonBadge';
 import styles from '../PortfolioHeatmap.module.css';
 
@@ -27,7 +27,10 @@ export default function HeatmapMobileCard({ row, total, renderCell }: HeatmapMob
                     {row.name}{' '}
                     {!portfolio && <PersonBadge className={styles.badge} name={row.ownerName} />}
                 </span>
-                <strong className={row.totalChangePercent < 0 ? 'text-red' : 'text-green'}>
+                <strong
+                    title={heatmapCoverageLabel(row)}
+                    className={(row.totalChangePercent ?? 0) < 0 ? 'text-red' : 'text-green'}
+                >
                     {total}
                 </strong>
                 <span aria-hidden="true">{expanded ? '−' : '+'}</span>

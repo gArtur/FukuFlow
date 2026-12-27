@@ -78,7 +78,7 @@ export async function seedSnapshot(
     request: APIRequestContext,
     token: string,
     assetId: string,
-    params: { value: number; date: string; investmentChange?: number; notes?: string }
+    params: { value: number; date: string; investmentChange?: number; notes?: string; flowKind?: 'opening' | 'external'; openingCapital?: number | null }
 ): Promise<void> {
     await request.post(`${BASE}/api/assets/${assetId}/snapshot`, {
         data: {
@@ -86,6 +86,8 @@ export async function seedSnapshot(
             date: params.date,
             investmentChange: params.investmentChange ?? 0,
             notes: params.notes ?? '',
+            ...(params.flowKind ? { flowKind: params.flowKind } : {}),
+            ...(params.openingCapital !== undefined ? { openingCapital: params.openingCapital } : {}),
         },
         headers: authHeaders(token),
     });

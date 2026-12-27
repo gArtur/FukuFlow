@@ -35,13 +35,13 @@ test('Quarter and Year retain the selected owner and include only the selected i
         await page.getByRole('button', { name: 'Quarter', exact: true }).click();
         await period.selectOption({ label: 'Q1 2025' });
         const summary = page.getByRole('region', { name: 'Summary' });
-        await expect(summary).toContainText('25.00%');
+        await expect(summary).toContainText('30.77%');
         await page.getByRole('button', { name: 'Previous period', exact: true }).click();
         await expect(period).toHaveValue('2024-10');
         await page.getByRole('button', { name: 'Year', exact: true }).click();
         await period.selectOption({ label: '2025' });
         await expect(owner).toHaveAttribute('aria-pressed', 'true');
-        await expect(summary).toContainText('40.91%');
+        await expect(summary).toContainText('29.49%');
     } finally {
         await deleteAsset(request, token, id);
         await deletePerson(request, token, ownerId);

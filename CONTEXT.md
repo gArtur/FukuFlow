@@ -11,11 +11,11 @@ The current aggregate market value of the whole portfolio (sum of each asset's l
 _Avoid_: net worth, balance, total value.
 
 **Invested Capital**:
-The cumulative net capital deployed into the portfolio over time - the running sum of every investment change. Drawn as a line on the chart.
+The cumulative net capital deployed into the portfolio over time - the sum of recorded historical opening capital and subsequent signed Investment Changes. Drawn as a line on the chart.
 _Avoid_: cost basis, principal, deposits, contributions.
 
 **Gain/Loss**:
-Total Worth minus Invested Capital at a point in time. Expressed as an absolute amount or as a percentage of Invested Capital.
+Measured Period Gain/Loss is the closing valuation minus the opening valuation and signed net external Investment Changes (including scope additions when needed). Lifetime Gain/Loss is the latest Total Worth minus known cumulative Invested Capital. Both monetary amounts are independent of whether their percentage is available.
 _Avoid_: profit, return amount, P&L.
 
 ### Chart views
@@ -25,9 +25,18 @@ The chart view that plots **Period Return** - the return accumulated *within the
 _Avoid_: returns view, ROI chart, percentage mode.
 
 **Period Return**:
-The money-weighted (Modified-Dietz) return measured from the start of the selected time range to a given date - period gain divided by the capital at work during the period. Starts at 0% at the range start and ends at the headline percentage.
+The full-period Modified Dietz money-weighted estimate from the effective opening close to the closing date. Divide Period Gain/Loss by opening value plus each signed external Investment Change weighted by the remaining calendar days / elapsed calendar days (EOD convention). The chart starts at its established 0% baseline; the final point equals the headline. A non-positive or invalid weighted basis, missing observation or missing opening/closing evidence yields an unavailable rate.
 _Avoid_: ROI (which implies an all-time figure), TWR.
 
+**Annualized Return**:
+Annual equivalent of the full-period Modified Dietz estimate, shown only for valid compounding and adequate valuation coverage over at least one complete calendar year. Full anniversary years count exactly, including leap years; actual days determine any partial year.
+_Avoid_: bare CAGR for cash-flow-adjusted returns, annualized short-term performance.
+
+**Monthly Volatility**:
+Sample standard deviation of at least two comparable complete-month Modified Dietz returns within the longest contiguous linked segment, with the most recent segment preferred on ties. Coverage and observation count are visible. Expressed at monthly cadence.
+
+**Monthly Max Drawdown**:
+Largest observed monthly peak-to-trough decline in geometrically linked Modified Dietz estimates (an estimated TWR wealth index). Invalid or missing monthly observations break linkage; total loss ends a segment and later funding starts another. Partial coverage and observation cadence are identified.
 **Total Worth** (view):
 The chart view that plots actual currency values: the Total Worth line plus the Invested Capital line, which steps upward as capital is deposited over time.
 _Avoid_: value mode, absolute view, portfolio value.
@@ -57,20 +66,26 @@ A recorded value of an asset on a given date, optionally carrying an investment 
 _Avoid_: entry, update, transaction, reading.
 
 **Investment Change**:
-The net cash flow into or out of an asset recorded on a snapshot (deposit positive, withdrawal negative). Summed over time it produces Invested Capital.
+The net cash flow into or out of an asset recorded on a snapshot (deposit positive, withdrawal negative). Summed with recorded historical opening capital it produces Invested Capital.
 _Avoid_: flow, contribution, deposit (as the field name).
 
+**Opening Balance**:
+The first recorded market valuation for an existing holding. Historical Invested Capital can be known or unknown and is kept separately from any dated Investment Change. A legacy first Snapshot without classification supplies an estimated opening valuation; its numeric capital and original date are preserved. An opening balance appearing later within an already measured scope is a scope addition and has estimated coverage.
+
+**Transfer**:
+A paired, explicitly linked departure and arrival between assets. When both assets are included in the scope, the movement is internal and its amount is counted as in-transit value between the two recorded dates. With only one asset included, its signed leg is an external Investment Change. Unmatched and unclassified legacy movements retain their recorded amounts with estimated classification.
+
 **Sub-period Return**:
-The cash-flow-adjusted return over a single sub-period (typically one month). Computed as `change / basis × 100` where `change = endValue − (startValue + netFlow)` and `basis = startValue + netFlow`; guarded to 0% when the basis is non-positive. It is the building block that **Period Return** accumulates, and from which volatility and max-drawdown derive. Distinct from the range-cumulative `toPeriodReturnSeries`.
+The cash-flow-adjusted return over a single sub-period (typically one calendar month), independently calculated with dated weighted movements. Linking these estimates geometrically for risk is distinct from the full-period money-weighted Modified Dietz estimate. Insights, Portfolio and Asset Heatmaps use the same calendar-period estimates and show actual valuation dates when carried forward. Monthly risk uses geometrically linked comparable observations.
 _Avoid_: sub-period gain, raw monthly change.
 
 
 ## Relationships
 
-- An asset's derived columns are always re-derived from its **Snapshot** history, never nudged incrementally. `currentValue` holds the asset's latest **Total Worth** (the latest snapshot's value, by `date DESC, id DESC`); `purchaseAmount` holds its **Invested Capital** (`SUM(investmentChange)`). A single `reconcileAsset` operation (`server/db-helpers.js`) enforces this invariant; every snapshot add/update/delete calls it inside a transaction, and startup initialization runs that operation over all assets in a transaction. The column names are historical and are not renamed.
+- An asset's derived columns are always re-derived from its **Snapshot** history, never nudged incrementally. `currentValue` holds the asset's latest **Total Worth** (the latest snapshot's value, by `date DESC, id DESC`); `purchaseAmount` holds its **Invested Capital** (`SUM(investmentChange + COALESCE(openingCapital, 0))`). A single `reconcileAsset` operation (`server/db-helpers.js`) enforces this invariant; every snapshot add/update/delete calls it inside a transaction, and startup initialization runs that operation over all assets in a transaction. Deleting the final Snapshot clears its derived value and capital. Startup and restoration may preserve a legacy imported value for an asset that has no recorded Snapshot. The column names are historical and are not renamed.
 - The **Total Worth** chart card offers two **views**: **Performance** (percentage) and **Total Worth** (currency).
-- **Performance** plots **Period Return**, rebased to 0% at the start of the selected time range.
-- **Invested Capital** at a date = running sum of every **Investment Change** up to that date.
+- **Performance** plots **Period Return** from the effective opening close. The requested calendar interval remains explicit. The first recorded opening balance may establish the effective baseline. Valuation coverage is measured, estimated or unavailable; actual dates are preserved whenever a valuation is carried forward.
+- **Invested Capital** at a date = recorded historical opening capital plus the running sum of every **Investment Change** up to that date.
 - **Privacy** is orthogonal to the active view - it hides figures in either view.
 - The **My Assets** section offers two **views**: **Cards** (default) and **Table**. Sorting applies to the **Table View** only; **Cards View** stays ordered by name.
 
@@ -82,6 +97,6 @@ _Avoid_: sub-period gain, raw monthly change.
 ## Flagged ambiguities
 
 - "Total Worth" names both the chart card and its currency view. Resolved as intentional: the currency view *is* the total worth, so the toggle label and card concept coincide. The percentage view is the only one needing a distinct name - **Performance**.
-- "Invested capital" vs "cost basis" - use **Invested Capital** everywhere; it is the running sum of Investment Changes, not a per-lot accounting cost basis.
+- "Invested capital" vs "cost basis" - use **Invested Capital** everywhere; it includes recorded historical opening capital and subsequent signed Investment Changes.
 - "view" labels two distinct toggles: **chart views** (Performance / Total Worth) and **asset views** (Cards / Table). They live in different sections and are unrelated.
 - "list or table" - resolved to a single **Table View** (sortable rows). "List" is an avoided alias, not a separate view.

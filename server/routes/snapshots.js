@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { validateSnapshotUpdate, validateIntegerIdParam } = require('../validation/schemas');
-const { updateSnapshot, deleteSnapshot } = require('../db-helpers');
+const { updateSnapshot, deleteSnapshot, SnapshotConflict } = require('../db-helpers');
 
 // DELETE snapshot
 router.delete('/:id', validateIntegerIdParam, (req, res) => {
@@ -15,6 +15,7 @@ router.delete('/:id', validateIntegerIdParam, (req, res) => {
 
         res.status(204).send();
     } catch (err) {
+        if (err instanceof SnapshotConflict) return res.status(409).json({ error: err.message });
         res.status(500).json({ error: 'Failed to delete snapshot' });
     }
 });
@@ -23,15 +24,15 @@ router.delete('/:id', validateIntegerIdParam, (req, res) => {
 router.put('/:id', validateIntegerIdParam, validateSnapshotUpdate, (req, res) => {
     const db = req.app.locals.db;
     const snapshotId = req.params.id;
-    const { date, value, investmentChange, notes } = req.body;
 
     try {
-        if (!updateSnapshot(db, snapshotId, { date, value, investmentChange, notes })) {
+        if (!updateSnapshot(db, snapshotId, req.body)) {
             return res.status(404).json({ error: 'Snapshot not found' });
         }
 
-        res.json({ id: snapshotId, date, value, investmentChange, notes });
+        res.json({ id: snapshotId, ...req.body });
     } catch (err) {
+        if (err instanceof SnapshotConflict) return res.status(409).json({ error: err.message });
         res.status(500).json({ error: 'Failed to update snapshot' });
     }
 });

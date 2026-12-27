@@ -2,6 +2,7 @@ import Icon from './Icon';
 import { useState, useRef, useCallback } from 'react';
 import PersonBadge from './PersonBadge';
 import { parseSnapshotCsv } from '../utils/parseSnapshotCsv';
+import type { SnapshotInput } from '../types';
 
 interface ImportResult {
     success: number;
@@ -14,9 +15,7 @@ interface ImportCSVModalProps {
     onClose: () => void;
     assetName: string;
     ownerName?: string;
-    onImport: (
-        snapshots: { date: string; value: number; investmentChange: number; notes: string }[]
-    ) => Promise<ImportResult>;
+    onImport: (snapshots: SnapshotInput[]) => Promise<ImportResult>;
 }
 
 export default function ImportCSVModal({

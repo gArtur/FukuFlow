@@ -161,7 +161,7 @@ it('separates signed flows from results and lets the user inspect returns', () =
     expect(trends.getByRole('button', { name: /January 2025.*\+100.*-50/ })).toBeVisible();
     fireEvent.click(trends.getByRole('button', { name: 'One metric' }));
     fireEvent.change(trends.getByLabelText('Metric'), { target: { value: 'periodReturn' } });
-    expect(trends.getByRole('button', { name: /January 2025.*-4\.55%/ })).toBeVisible();
+    expect(trends.getByRole('button', { name: /January 2025.*-5\.00%/ })).toBeVisible();
     fireEvent.change(screen.getByLabelText('Period'), { target: { value: '2025-03' } });
     expect(trends.getByRole('button', { name: /March 2025.*No Snapshot/ })).toBeVisible();
     expect(trends.getByRole('button', { name: /February 2025.*0\.00%/ })).toBeVisible();
@@ -172,7 +172,8 @@ it('separates signed flows from results and lets the user inspect returns', () =
     expect(trends.getByText('Sub-period Return')).toBeVisible();
     expect(trends.getByRole('button', { name: /February 2025.*0\.00%/ })).toBeVisible();
     expect(trends.getByRole('button', { name: /March 2025.*—/ })).toBeVisible();
-    fireEvent.click(trends.getByRole('button', { name: /January 2025.*-4\.55%/ }));
+    // Heatmap uses the same weighted period return as the chart and table.
+    fireEvent.click(trends.getByRole('button', { name: /January 2025.*-5\.00%/ }));
     expect(screen.getByLabelText('Period')).toHaveValue('2025-01');
 });
 
@@ -226,4 +227,51 @@ it('uses the same two-year span for monthly, quarterly and annual trends', () =>
     fireEvent.click(screen.getByRole('button', { name: 'Year', exact: true }));
     expect(trends.getAllByRole('button', { name: /No history/ })).toHaveLength(2);
     expect(trends.getByRole('button', { name: '6M' })).toBeDisabled();
+});
+
+it('keeps the selected report inside the MAX window when history starts this month', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2025, 7, 15));
+    render(
+        <MemoryRouter>
+            <Insights
+                assets={[
+                    {
+                        id: 'older',
+                        name: 'Older asset',
+                        category: 'cash',
+                        ownerId: 'old',
+                        purchaseDate: '2025-01-01',
+                        purchaseAmount: 100,
+                        currentValue: 100,
+                        valueHistory: [{ date: '2025-01-31', value: 100 }],
+                    },
+                    {
+                        id: 'recent',
+                        name: 'Recent asset',
+                        category: 'cash',
+                        ownerId: 'new',
+                        purchaseDate: '2025-08-01',
+                        purchaseAmount: 100,
+                        currentValue: 100,
+                        valueHistory: [{ date: '2025-08-01', value: 100 }],
+                    },
+                ]}
+                persons={[
+                    { id: 'old', name: 'Old owner' },
+                    { id: 'new', name: 'New owner' },
+                ]}
+            />
+        </MemoryRouter>
+    );
+    const trends = within(screen.getByRole('region', { name: 'Trends' }));
+    fireEvent.click(trends.getByRole('button', { name: 'MAX' }));
+    expect(screen.getByLabelText('Period')).toHaveValue('2025-07');
+    fireEvent.click(screen.getByRole('button', { name: 'New owner' }));
+    expect(screen.getByLabelText('Period')).toHaveValue('2025-08');
+    expect(trends.getByRole('button', { name: /August 2025/ })).toHaveAttribute(
+        'aria-pressed',
+        'true'
+    );
+    expect(trends.queryByRole('button', { name: /July 2025/ })).not.toBeInTheDocument();
 });

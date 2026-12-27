@@ -1,6 +1,8 @@
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import DateRangePicker from '../../components/DateRangePicker';
+import PortfolioDateRange from '../../components/PortfolioDateRange';
+import type { Asset } from '../../types';
 
 const selection = { preset: '1Y', from: '2024-01-01', to: '2024-12-31' } as const;
 const bounds = { from: '2023-01-01', to: '2025-01-31' };
@@ -68,4 +70,43 @@ it('shows range descriptions and navigates to adjacent calendar months', () => {
     expect(dialog.getByRole('heading', { name: 'December 2023' })).toBeVisible();
     fireEvent.click(dialog.getByRole('button', { name: 'Next calendar page' }));
     expect(dialog.getByRole('heading', { name: 'February 2024' })).toBeVisible();
+});
+
+it('offers a valid Custom draft from a relative preset even when the first valuation is recent', () => {
+    vi.useFakeTimers();
+    try {
+        vi.setSystemTime(new Date(2025, 5, 15));
+        const asset: Asset = {
+            id: 'a',
+            ownerId: 'p',
+            name: 'Cash',
+            category: 'cash',
+            currentValue: 100,
+            purchaseAmount: 100,
+            purchaseDate: '2025-06-01',
+            valueHistory: [{ date: '2025-06-01', value: 100, investmentChange: 100 }],
+        };
+        const props = {
+            assets: [asset],
+            customStartDate: '',
+            customEndDate: '',
+            setTimeRange: vi.fn(),
+            setCustomStartDate: vi.fn(),
+            setCustomEndDate: vi.fn(),
+        };
+        const { rerender } = render(<PortfolioDateRange {...props} timeRange="MAX" />);
+        expect(screen.getByRole('button', { name: 'MAX' })).toHaveAccessibleDescription(
+            'Jun 1, 2025 – Jun 15, 2025'
+        );
+        expect(screen.getByRole('button', { name: '1Y' })).toHaveAccessibleDescription(
+            'Jun 15, 2024 – Jun 15, 2025'
+        );
+        rerender(<PortfolioDateRange {...props} timeRange="1Y" />);
+        fireEvent.click(screen.getByRole('button', { name: 'Custom' }));
+        const dialog = within(screen.getByRole('dialog'));
+        expect(dialog.getByLabelText('From')).toHaveValue('2024-06-15');
+        expect(dialog.getByRole('button', { name: 'Apply range' })).toBeEnabled();
+    } finally {
+        vi.useRealTimers();
+    }
 });

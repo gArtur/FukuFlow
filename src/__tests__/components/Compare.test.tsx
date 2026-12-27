@@ -39,13 +39,13 @@ it('compares with the previous month, excludes the selected month and handles in
     await user.click(toggle);
     const comparison = screen.getByLabelText('Comparison period');
     expect(comparison).toHaveValue('2024-02');
-    expect(screen.getByText('-35.00 pp')).toBeVisible();
+    expect(screen.getByText('-40.00 pp')).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Custom period' }));
     expect(within(comparison).queryByRole('option', { name: 'March 2024' })).toBeNull();
     const table = screen.getByRole('table', { name: 'Period comparison' });
     expect(within(table).getByRole('row', { name: /Gain\/Loss/ })).toHaveTextContent('-15+30');
     expect(within(table).getByRole('row', { name: /Period Return/ })).toHaveTextContent(
-        '-10.00%+25.00%'
+        '-10.00%+30.00%'
     );
     await user.selectOptions(comparison, '2024-01');
     expect(comparison).toHaveValue('2024-01');
@@ -73,4 +73,35 @@ it('does not subtract a carried valuation from a measured gain', async () => {
     const comparison = within(screen.getByRole('table', { name: 'Period comparison' }));
     expect(comparison.getByText('No Snapshot')).toBeVisible();
     expect(comparison.getByRole('row', { name: /Gain\/Loss/ })).toHaveTextContent('—-15—');
+});
+
+it('withholds differences when one period has incomplete valuation coverage', async () => {
+    const user = userEvent.setup();
+    const laterHolding: Asset = {
+        ...fund,
+        id: 'later',
+        name: 'Later recorded holding',
+        purchaseDate: '2024-01-01',
+        valueHistory: [
+            { date: '2024-03-31', value: 100, openingCapital: 100, flowKind: 'opening' },
+        ],
+    };
+    render(
+        <MemoryRouter>
+            <Insights assets={[fund, laterHolding]} persons={[]} />
+        </MemoryRouter>
+    );
+    await user.selectOptions(screen.getByLabelText('Period'), '2024-03');
+    await user.click(screen.getByRole('button', { name: 'Compare' }));
+    const table = within(screen.getByRole('table', { name: 'Period comparison' }));
+    expect(
+        within(table.getByRole('row', { name: /Period Return/ }))
+            .getAllByRole('cell')
+            .at(-1)
+    ).toHaveTextContent('—');
+    expect(
+        within(table.getByRole('row', { name: /Gain\/Loss/ }))
+            .getAllByRole('cell')
+            .at(-1)
+    ).toHaveTextContent('—');
 });

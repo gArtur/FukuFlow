@@ -82,6 +82,10 @@ function initSchema(database) {
                 value REAL NOT NULL,
                 investmentChange REAL DEFAULT 0,
                 notes TEXT,
+                flowKind TEXT,
+                openingCapital REAL,
+                transferId TEXT,
+                requestId TEXT,
                 FOREIGN KEY (assetId) REFERENCES assets(id) ON DELETE CASCADE
             )`);
         database.run(`CREATE TABLE IF NOT EXISTS categories (
@@ -107,6 +111,10 @@ function initSchema(database) {
             ['assets', 'valuationFrequency', "TEXT NOT NULL DEFAULT 'monthly'"],
             ['asset_history', 'investmentChange', 'REAL DEFAULT 0'],
             ['asset_history', 'notes', 'TEXT'],
+            ['asset_history', 'flowKind', 'TEXT'],
+            ['asset_history', 'openingCapital', 'REAL'],
+            ['asset_history', 'transferId', 'TEXT'],
+            ['asset_history', 'requestId', 'TEXT'],
             ['persons', 'displayOrder', 'INTEGER DEFAULT 0'],
             ['auth', 'tokenVersion', 'INTEGER DEFAULT 1'],
         ];

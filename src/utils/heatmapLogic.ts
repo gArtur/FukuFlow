@@ -1,211 +1,102 @@
 import type { Asset } from '../types';
-import { generateMonthRange } from './dateUtils';
-import { subPeriodReturn } from './subPeriodReturn';
+import { generateMonthRange, reportDate } from './dateUtils';
+import { periodEnd } from './dateRange';
+import { calculatePerformance, type PerformanceStats } from './performance';
 
-export interface HeatmapCell {
-    month: string;
-    value: number;
-    previousValue: number;
-    changePercent: number;
-    changeValue: number;
-    hasData: boolean;
+function monthEnd(month: string, today: string) {
+    const end = periodEnd(month + '-01', 'Month');
+    return end > today ? today : end;
 }
 
-export interface HeatmapYearRow {
+/** Calculate the inclusive calendar month (or active partial month) using the common engine. */
+export function monthPerformance(assets: Asset[], month: string, today = reportDate()) {
+    return calculatePerformance(assets, new Date(month + '-01'), new Date(monthEnd(month, today)));
+}
+
+export function monthRangePerformance(assets: Asset[], months: string[], today = reportDate()) {
+    const first = months[0] ?? today.slice(0, 7);
+    const last = months.at(-1) ?? first;
+    return calculatePerformance(assets, new Date(first + '-01'), new Date(monthEnd(last, today)));
+}
+
+export function heatmapCoverage(performance: PerformanceStats) {
+    return {
+        quality: performance.quality,
+        reasons: performance.reasons,
+        openingValuationDate: performance.history[0]?.earliestValuationDate,
+        closingValuationDate: performance.history.at(-1)?.earliestValuationDate,
+    };
+}
+
+export function monthCell(assets: Asset[], month: string, today = reportDate()) {
+    const performance = monthPerformance(assets, month, today);
+    const exists = performance.coverage.some(c => c.closingValuationDate !== undefined);
+    const hasData = assets.some(asset =>
+        asset.valueHistory.some(
+            snapshot => snapshot.date.slice(0, 7) === month && snapshot.date.slice(0, 10) <= today
+        )
+    );
+    return {
+        month,
+        value: performance.currentValue,
+        previousValue: performance.startValue,
+        change: performance.calculatedGain,
+        changePercent: performance.gainPercent,
+        hasData,
+        exists,
+        isInception:
+            hasData &&
+            performance.reasons.includes('shortened-period') &&
+            performance.calculatedGain === null,
+        monthlyFlow: performance.netFlow,
+        ...heatmapCoverage(performance),
+    };
+}
+
+export interface HeatmapCell extends ReturnType<typeof monthCell> {
+    changeValue: number | null;
+}
+
+export interface HeatmapYearRow extends ReturnType<typeof heatmapCoverage> {
     year: number;
-    cells: (HeatmapCell | null)[]; // 12 cells, null if future/invalid
-    totalReturn: number;
+    cells: (HeatmapCell | null)[];
+    totalReturn: number | null;
     startValue: number;
     endValue: number;
-    totalChange: number;
+    totalChange: number | null;
 }
 
-export interface TimelineEntry {
-    value: number;
-    flow: number;
-    realDataExists: boolean;
-}
-
-export const getAssetTimeline = (asset: Asset, endMonth?: string): Map<string, TimelineEntry> => {
-    const valueHistory = [...asset.valueHistory].sort(
-        (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
-    );
-
-    if (valueHistory.length === 0) return new Map();
-
-    // Map month -> data
-    const monthlyData = new Map<string, { value: number; flow: number }>();
-
-    valueHistory.forEach(entry => {
-        const month = entry.date.substring(0, 7);
-        const current = monthlyData.get(month) || { value: 0, flow: 0 };
-        monthlyData.set(month, {
-            value: entry.value,
-            flow: current.flow + (entry.investmentChange || 0),
-        });
-    });
-
-    // Determine range if not provided
-    const historyStart = valueHistory[0].date.substring(0, 7);
-    const historyEnd = valueHistory[valueHistory.length - 1].date.substring(0, 7);
-
-    // Default to full range up to now if not restricted
-    const now = new Date();
-    const currentMonthStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-
-    // For end date: if manual end provided, use it.
-    // If not, use max(historyEnd, now) for full view
-    let rangeEnd = endMonth;
-    if (!rangeEnd) {
-        rangeEnd = historyEnd > currentMonthStr ? historyEnd : currentMonthStr;
-    }
-
-    // However, for correct Forward Fill, we must start filling FROM THE BEGINNING of the asset history
-    // up to the requested end. We can't just start in the middle because we need the carry-over value.
-
-    // So: Generate fill from historyStart up to rangeEnd.
-    // Actually, simply returning the whole timeline is safest and not too expensive.
-
-    // Let's generate from historyStart to rangeEnd.
-    const effectiveEndForFill = rangeEnd > historyStart ? rangeEnd : historyStart;
-
-    const timeline = new Map<string, TimelineEntry>();
-    const fullRange = generateMonthRange(historyStart, effectiveEndForFill);
-
-    let lastKnownValue = 0;
-
-    fullRange.forEach(month => {
-        if (monthlyData.has(month)) {
-            const data = monthlyData.get(month)!;
-            timeline.set(month, { ...data, realDataExists: true });
-            lastKnownValue = data.value;
-        } else {
-            // Forward fill value, flow is 0
-            timeline.set(month, { value: lastKnownValue, flow: 0, realDataExists: false });
-        }
-    });
-
-    return timeline;
-};
-
-export const calculateHeatmapData = (asset: Asset): HeatmapYearRow[] => {
-    if (asset.valueHistory.length === 0) return [];
-
-    // Calculate timeline up to now
-    const now = new Date();
-    const currentMonthStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-    const timeline = getAssetTimeline(asset, currentMonthStr);
-
-    // Determine bounds for years loop logic (same as before)
-    // We sort keys to find start/end
-    const months = Array.from(timeline.keys()).sort();
-    if (months.length === 0) return [];
-
-    const startMonthStr = months[0];
-    const endMonthStr = months[months.length - 1];
-
-    const startYear = parseInt(startMonthStr.substring(0, 4));
-    const endYear = parseInt(endMonthStr.substring(0, 4));
-
+export function calculateHeatmapData(asset: Asset, today = reportDate()): HeatmapYearRow[] {
+    const start = asset.valueHistory.map(snapshot => snapshot.date.slice(0, 7)).sort()[0];
+    const end = today.slice(0, 7);
+    if (!start || start > end) return [];
     const years: HeatmapYearRow[] = [];
-
-    for (let year = endYear; year >= startYear; year--) {
-        const cells: (HeatmapCell | null)[] = [];
-        let hasDataInYear = false;
-
-        for (let month = 0; month < 12; month++) {
-            const monthStr = `${year}-${String(month + 1).padStart(2, '0')}`;
-
-            // If before inception or future relative to timeline end (which is clamped to now)
-            if (monthStr < startMonthStr || monthStr > endMonthStr) {
-                cells.push(null);
-                continue;
-            }
-
-            const currentData = timeline.get(monthStr) || {
-                value: 0,
-                flow: 0,
-                realDataExists: false,
-            };
-
-            // Previous value lookup
-            let prevValue = 0;
-            const date = new Date(year, month, 1);
-            date.setMonth(date.getMonth() - 1);
-            const prevMonthStr = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-
-            if (timeline.has(prevMonthStr)) {
-                prevValue = timeline.get(prevMonthStr)!.value;
-            }
-
-            const flow = currentData.flow;
-            const value = currentData.value;
-            const { change: changeValue, returnPercent: changePercent } = subPeriodReturn(
-                prevValue,
-                value,
-                flow
-            );
-
-            if (currentData.realDataExists) hasDataInYear = true;
-
-            cells.push({
-                month: monthStr,
-                value,
-                previousValue: prevValue,
-                changePercent,
-                changeValue,
-                hasData: currentData.realDataExists,
-            });
-        }
-
-        // Year Total Calculations
-        const yearStartPrevMonth = `${year - 1}-12`;
-        let yearStartValue = 0;
-        if (timeline.has(yearStartPrevMonth)) {
-            yearStartValue = timeline.get(yearStartPrevMonth)!.value;
-        }
-
-        // Last valid month logic
-        let lastMonthInYearIndex = 11;
-        // Optimization: if year is the endYear (current year), find the last non-null cell
-        // Or simply strict logic:
-        if (year === parseInt(currentMonthStr.substring(0, 4))) {
-            lastMonthInYearIndex = parseInt(currentMonthStr.substring(5, 7)) - 1;
-        }
-
-        const lastMonthStr = `${year}-${String(lastMonthInYearIndex + 1).padStart(2, '0')}`;
-        let yearEndValue = 0;
-        if (timeline.has(lastMonthStr)) {
-            yearEndValue = timeline.get(lastMonthStr)!.value;
-        }
-
-        let yearTotalFlow = 0;
-        for (let m = 0; m <= lastMonthInYearIndex; m++) {
-            const mStr = `${year}-${String(m + 1).padStart(2, '0')}`;
-            if (timeline.has(mStr)) {
-                yearTotalFlow += timeline.get(mStr)!.flow;
-            }
-        }
-
-        const { change: yearChange, returnPercent: yearTotalReturn } = subPeriodReturn(
-            yearStartValue,
-            yearEndValue,
-            yearTotalFlow
-        );
-
-        const hasHolding = yearStartValue > 0 || yearEndValue > 0 || yearTotalFlow !== 0;
-
-        if (hasHolding || hasDataInYear) {
-            years.push({
-                year,
-                cells,
-                totalReturn: yearTotalReturn,
-                startValue: yearStartValue,
-                endValue: yearEndValue,
-                totalChange: yearChange,
-            });
-        }
+    for (let year = Number(end.slice(0, 4)); year >= Number(start.slice(0, 4)); year--) {
+        const firstMonth = start > year + '-01' ? start : year + '-01';
+        const lastMonth = end < year + '-12' ? end : year + '-12';
+        const months = generateMonthRange(firstMonth, lastMonth);
+        const cells = Array.from({ length: 12 }, (_, index) => {
+            const month = year + '-' + String(index + 1).padStart(2, '0');
+            if (month < firstMonth || month > lastMonth) return null;
+            const cell = monthCell([asset], month, today);
+            return { ...cell, changeValue: cell.change };
+        });
+        const total = monthRangePerformance([asset], months, today);
+        if (
+            total.startValue === 0 &&
+            total.currentValue === 0 &&
+            !cells.some(cell => cell?.hasData)
+        )
+            continue;
+        years.push({
+            year,
+            cells,
+            totalReturn: total.gainPercent,
+            startValue: total.startValue,
+            endValue: total.currentValue,
+            totalChange: total.calculatedGain,
+            ...heatmapCoverage(total),
+        });
     }
-
     return years;
-};
+}

@@ -23,7 +23,7 @@ Dark | Light | High Contrast Themes
 - 📊 **Dashboard** - Visualize total worth and performance with interactive charts.
 - 🔀 **Performance / Total Worth Views** - Toggle the main chart between absolute portfolio value and period return (rebased to 0% at the start of the selected range); your choice is remembered.
 - 📈 **Sparklines** - Performance graphs on investment cards for trend analysis.
-- 📉 **Performance Metrics** - CAGR, Max Drawdown, and Volatility displayed below each chart, calculated net of cash flows.
+- 📉 **Performance Metrics** - Annualized Modified Dietz return estimates for adequately covered periods of at least a year, observed Monthly Max Drawdown and sample Monthly Volatility with coverage. [Calculation methodology and examples](docs/adr/0001-performance-view-shows-period-return.md).
 - 📊 **Insights** - See how net contributions and investment gains or losses changed Total Worth for a month, quarter or year. Compare periods, inspect the waterfall and rank assets by result or return.
 - 🗺️ **Heatmaps** - Open Heatmap in Trends for portfolio history or select an asset to see its monthly returns.
 - 🍰 **Asset Allocation** - View allocation by Category or Individual Investment.

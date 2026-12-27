@@ -1,3 +1,4 @@
+import { calculateLifetimeGain } from '../utils/performance';
 import { useState, useEffect, useRef, useLayoutEffect } from 'react';
 import { toast } from 'react-hot-toast';
 import type { Asset, AssetCategory, ValuationFrequency, Person } from '../types';
@@ -43,6 +44,7 @@ interface Progress {
     value: string;
     invested: string;
     date: string;
+    flowKind: 'opening' | 'external';
 }
 
 function loadProgress(): Partial<Progress> {
@@ -82,6 +84,9 @@ export default function OnboardingWizard({
     );
     const [value, setValue] = useState(saved.value ?? '');
     const [invested, setInvested] = useState(saved.invested ?? '');
+    const [flowKind, setFlowKind] = useState<'opening' | 'external'>(
+        saved.flowKind === 'external' ? 'external' : 'opening'
+    );
     const [date, setDate] = useState(saved.date ?? new Date().toISOString().slice(0, 10));
     const [createdAsset, setCreatedAsset] = useState(saved.createdAsset ?? null);
     const [submitting, setSubmitting] = useState(false);
@@ -92,12 +97,20 @@ export default function OnboardingWizard({
     const selectedCategory = categories.find(c => c.key === category) ?? categories[0];
     const currentValue = parseValue(value);
     const hasValidValue = /\d/.test(value) && Number.isFinite(currentValue);
+    const investedCapital = invested.trim()
+        ? parseValue(invested)
+        : flowKind === 'external'
+          ? currentValue
+          : null;
     const hasValidInvestment =
-        !invested.trim() || (/\d/.test(invested) && Number.isFinite(parseValue(invested)));
-    const investedCapital = invested.trim() ? parseValue(invested) : currentValue;
-    const rawGain = currentValue - investedCapital;
-    const gain = Math.abs(rawGain) < 0.0001 ? 0 : rawGain;
-    const gainPercent = investedCapital > 0 ? (gain / investedCapital) * 100 : null;
+        (!invested.trim() || (/\d/.test(invested) && Number.isFinite(parseValue(invested)))) &&
+        (flowKind === 'opening' || (investedCapital ?? 0) > 0);
+    const { lifetimeGain: rawGain, lifetimeReturn: gainPercent } = calculateLifetimeGain(
+        currentValue,
+        investedCapital ?? 0,
+        investedCapital !== null
+    );
+    const gain = rawGain === null || Math.abs(rawGain) < 0.0001 ? 0 : rawGain;
     const stepNumber = steps.indexOf(step) + 1;
 
     useLayoutEffect(() => {
@@ -127,6 +140,7 @@ export default function OnboardingWizard({
             value,
             invested,
             date,
+            flowKind,
         };
         try {
             localStorage.setItem(progressKey, JSON.stringify(progress));
@@ -145,6 +159,7 @@ export default function OnboardingWizard({
         value,
         invested,
         date,
+        flowKind,
     ]);
 
     if (!isOpen) return null;
@@ -237,6 +252,7 @@ export default function OnboardingWizard({
                             value,
                             invested,
                             date,
+                            flowKind,
                         })
                     );
                 } catch {
@@ -251,7 +267,10 @@ export default function OnboardingWizard({
             await ApiClient.addSnapshot(asset.id, {
                 value: currentValue,
                 date: new Date(date).toISOString(),
-                investmentChange: investedCapital,
+                investmentChange: flowKind === 'external' ? (investedCapital ?? 0) : 0,
+                flowKind,
+                ...(flowKind === 'opening' ? { openingCapital: investedCapital } : {}),
+                requestId: asset.id,
                 notes: '',
             });
             toast.dismiss();
@@ -532,9 +551,25 @@ export default function OnboardingWizard({
                     {step === 'value' && (
                         <form onSubmit={finish} className={styles.wizardForm}>
                             <p>
-                                Enter what your asset is worth and how much you have invested so
-                                far.
+                                Enter the first recorded value and how the asset entered your
+                                portfolio.
                             </p>
+                            <div className="form-group">
+                                <label className="form-label" htmlFor="onboarding-flow-kind">
+                                    First valuation type
+                                </label>
+                                <select
+                                    id="onboarding-flow-kind"
+                                    className="form-select"
+                                    value={flowKind}
+                                    onChange={event =>
+                                        setFlowKind(event.target.value as 'opening' | 'external')
+                                    }
+                                >
+                                    <option value="opening">Existing holding</option>
+                                    <option value="external">New funding on this date</option>
+                                </select>
+                            </div>
                             <div className="form-group">
                                 <label className="form-label" htmlFor="onboarding-value">
                                     Current value ({currency})
@@ -552,7 +587,10 @@ export default function OnboardingWizard({
                             </div>
                             <div className="form-group">
                                 <label className="form-label" htmlFor="onboarding-invested">
-                                    Invested Capital ({currency})
+                                    {flowKind === 'opening'
+                                        ? 'Invested Capital'
+                                        : 'Investment Change'}{' '}
+                                    ({currency})
                                 </label>
                                 <input
                                     id="onboarding-invested"
@@ -560,12 +598,17 @@ export default function OnboardingWizard({
                                     inputMode="decimal"
                                     value={invested}
                                     onChange={e => handleNumberInput(e.target.value, setInvested)}
-                                    placeholder="Same as current value"
+                                    placeholder={
+                                        flowKind === 'opening'
+                                            ? 'Unknown if empty'
+                                            : 'Same as current value'
+                                    }
                                     data-testid="onboarding-invested-input"
                                 />
                                 <small className="form-hint">
-                                    Leave empty to start with the current value as your Invested
-                                    Capital.
+                                    {flowKind === 'opening'
+                                        ? 'Historical capital may be unknown. It is not a new contribution on the valuation date.'
+                                        : 'Enter actual funding on the valuation date. Leave empty to use the current value.'}
                                 </small>
                             </div>
                             <div className="form-group">
@@ -610,7 +653,7 @@ export default function OnboardingWizard({
                     <div className={styles.previewLine}>
                         <span>Invested Capital</span>
                         <strong>
-                            {hasValidValue && hasValidInvestment
+                            {hasValidValue && hasValidInvestment && investedCapital !== null
                                 ? formatCurrency(investedCapital, currency, 2)
                                 : '—'}
                         </strong>
@@ -621,7 +664,7 @@ export default function OnboardingWizard({
                             className={gain > 0 ? styles.gain : gain < 0 ? styles.loss : undefined}
                             data-testid="onboarding-profit-preview"
                         >
-                            {hasValidValue && hasValidInvestment
+                            {hasValidValue && hasValidInvestment && investedCapital !== null
                                 ? (gain > 0 ? '+' : '') +
                                   formatCurrency(gain, currency, 2) +
                                   (gainPercent !== null

@@ -1,8 +1,10 @@
 import { useMemo } from 'react';
 import type { Asset, TimeRange } from '../types';
 import { computeAssetGain, type AssetGain } from '../utils/assetGain';
-import { getDateRangeFromTimeRange } from '../utils/dateUtils';
+import { portfolioRange } from '../utils/dateRange';
+import { useReportingDate } from './useReportingDate';
 import { calculatePerformance, type PerformanceStats } from '../utils/performance';
+import { calculateMonthlyRisk, type MonthlyRisk } from '../utils/performanceRisk';
 
 /** The active range (and follow-general flag) that performance is computed over. */
 export interface PerformanceWindow {
@@ -20,6 +22,7 @@ export interface PortfolioPerformance {
     getAssetGain: (asset: Asset) => AssetGain;
     /** Portfolio performance series over the active window, as the Total Worth chart plots it. */
     portfolio: PerformanceStats;
+    risk: MonthlyRisk;
 }
 
 /**
@@ -36,27 +39,38 @@ export function usePortfolioPerformance(
     window: PerformanceWindow
 ): PortfolioPerformance {
     const { assetsFollowGeneral, timeRange, customStartDate, customEndDate } = window;
+    const today = useReportingDate();
 
     return useMemo(() => {
-        const options = { assetsFollowGeneral, timeRange, customStartDate, customEndDate };
+        const range = portfolioRange(
+            assets,
+            timeRange ?? 'MAX',
+            customStartDate,
+            customEndDate,
+            today
+        );
+        const options = {
+            assetsFollowGeneral,
+            timeRange,
+            resolvedRange: range,
+            today,
+        };
 
         const gains = new Map<string, AssetGain>();
         for (const asset of assets) {
             gains.set(asset.id, computeAssetGain(asset, options));
         }
 
-        const { startDate, endDate } = getDateRangeFromTimeRange(
-            timeRange ?? 'MAX',
-            customStartDate,
-            customEndDate
-        );
-        const portfolio = calculatePerformance(assets, startDate, endDate, timeRange !== 'MAX');
+        const startDate = new Date(range.from);
+        const endDate = new Date(range.to);
+        const portfolio = calculatePerformance(assets, startDate, endDate);
 
         return {
             assetWindow:
                 assetsFollowGeneral && timeRange ? { timeRange, startDate, endDate } : null,
             getAssetGain: (asset: Asset) => gains.get(asset.id) ?? computeAssetGain(asset, options),
             portfolio,
+            risk: calculateMonthlyRisk(assets, portfolio),
         };
-    }, [assets, assetsFollowGeneral, timeRange, customStartDate, customEndDate]);
+    }, [assets, assetsFollowGeneral, timeRange, customStartDate, customEndDate, today]);
 }

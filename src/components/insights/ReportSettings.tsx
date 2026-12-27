@@ -6,9 +6,10 @@ import styles from './Insights.module.css';
 interface Props {
     preferences: Preferences;
     update: (changes: Preferences) => void;
+    openingOffsets: number[];
 }
 
-export default function ReportSettings({ preferences, update }: Props) {
+export default function ReportSettings({ preferences, update, openingOffsets }: Props) {
     const [feedback, setFeedback] = useState<{ message: string; preferences: Preferences }>();
     const { offset, unit, limit } = preferences;
 
@@ -39,13 +40,15 @@ export default function ReportSettings({ preferences, update }: Props) {
                             update({ ...preferences, offset: Number(event.target.value) })
                         }
                     >
-                        <option value={1}>Last completed</option>
-                        <option value={0}>Current</option>
-                        {offset > 1 && (
-                            <option value={offset}>
-                                {offset} {unit.toLowerCase()}s ago
+                        {openingOffsets.map(value => (
+                            <option key={value} value={value}>
+                                {value === 1
+                                    ? 'Last completed'
+                                    : value === 0
+                                      ? 'Current'
+                                      : `${value} ${unit.toLowerCase()}s ago`}
                             </option>
-                        )}
+                        ))}
                     </select>
                 </label>
                 <label className={styles.row}>

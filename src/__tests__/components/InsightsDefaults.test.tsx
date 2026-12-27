@@ -111,3 +111,81 @@ it('migrates an old saved range without resetting other report preferences', () 
     );
     expect(screen.getByRole('button', { name: 'Table' })).toHaveAttribute('aria-pressed', 'true');
 });
+
+it('keeps an active preset and restores its visible anchor independently of the opening period', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2025, 7, 15));
+    const first = open();
+    click('Next period');
+    click('Previous period');
+    click('1Y');
+    expect(screen.getByRole('button', { name: '1Y' })).toHaveAccessibleDescription(
+        'Sep 1, 2024 – Aug 31, 2025'
+    );
+    click('Report settings');
+    click('Save as default');
+    first.unmount();
+    vi.setSystemTime(new Date(2025, 8, 15));
+    open();
+    expect(screen.getByLabelText('Period')).toHaveValue('2025-08');
+    expect(screen.getByRole('button', { name: '1Y' })).toHaveAccessibleDescription(
+        'Oct 1, 2024 – Sep 30, 2025'
+    );
+});
+
+it('restores a fixed custom report range and only permits opening periods within it', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2025, 7, 15));
+    const first = open();
+    click('Custom');
+    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2024-01' } });
+    fireEvent.change(screen.getByLabelText('To'), { target: { value: '2024-03' } });
+    click('Apply range');
+    fireEvent.change(screen.getByLabelText('Period'), { target: { value: '2024-02' } });
+    click('Report settings');
+    expect(screen.getByLabelText('Opening period')).toHaveValue('18');
+    expect(screen.queryByRole('option', { name: 'Last completed' })).not.toBeInTheDocument();
+    click('Save as default');
+    first.unmount();
+    vi.setSystemTime(new Date(2025, 11, 15));
+    open();
+    expect(screen.getByLabelText('Period')).toHaveValue('2024-02');
+    expect(screen.getByRole('button', { name: 'Custom' })).toHaveAccessibleDescription(
+        'Jan 1, 2024 – Mar 31, 2024'
+    );
+    click('Quarter');
+    expect(screen.getByLabelText('Period')).toHaveValue('2024-01');
+    expect(screen.getByRole('button', { name: 'Custom' })).toHaveAccessibleDescription(
+        'Jan 1, 2024 – Mar 31, 2024'
+    );
+});
+
+it.each(['1Y', 'Custom'])(
+    'discards malformed stored Custom dates before switching units (%s)',
+    range => {
+        localStorage.setItem(
+            'fukuflow-insights-v1',
+            JSON.stringify({
+                unit: 'Month',
+                offset: 1,
+                display: 'Waterfall',
+                compare: false,
+                pinned: null,
+                view: 'Table',
+                metric: 'result',
+                pair: false,
+                range,
+                ranking: 'currency',
+                limit: 3,
+                customRange: { from: '2025-02-31', to: 'invalid' },
+            })
+        );
+        open();
+        click('Quarter');
+        expect(screen.getByRole('button', { name: '1Y' })).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.getByRole('button', { name: 'Waterfall' })).toHaveAttribute(
+            'aria-pressed',
+            'true'
+        );
+    }
+);

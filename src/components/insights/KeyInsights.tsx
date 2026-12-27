@@ -19,6 +19,8 @@ function historyBefore(report: Report, reportFor: Props['reportFor']) {
         period = previous;
         const prior = reportFor(period);
         if (!prior.closingStatus.expected) return history;
+        // An inception period with no opening exposure has no comparable return.
+        if (prior.openingStatus.expected === 0 && prior.periodReturn === null) return history;
         history.push(prior);
         if (prior.provisional) return history;
     }
@@ -30,7 +32,7 @@ function observations(
     money: (n: number) => string
 ): ReactNode[] {
     if (!report.assets.length) return ['Add a Snapshot to start tracking this period.'];
-    if (!report.measured && !report.provisional)
+    if (!report.measured)
         return ['No Snapshot in this period. Balances use the last known valuations.'];
     if (report.opening === null || report.result === null || report.change === null)
         return ['Add an opening valuation to calculate gains and returns.'];
@@ -38,7 +40,7 @@ function observations(
         return [
             report.ongoing
                 ? 'This period is still in progress. Insights will update after it closes.'
-                : 'Add the missing Snapshots to confirm the estimated result.',
+                : 'Review valuation dates and Investment Changes to confirm the estimated result.',
         ];
     }
     const notes: ReactNode[] = [];
@@ -71,7 +73,7 @@ function observations(
             </>
         );
     }
-    if (result > 0 && net >= 0) {
+    if (result > 0 && net !== null && net >= 0 && change > 0) {
         notes.push(
             <>
                 <strong>{Math.round((result / change) * 100)}%</strong> of growth came from
@@ -153,7 +155,7 @@ function observations(
                 </>
             );
     }
-    if (result > net && net > 0) {
+    if (net !== null && result > net && net > 0) {
         notes.push(
             <>
                 Gains exceeded net contributions by <strong>{money(result - net)}</strong>.

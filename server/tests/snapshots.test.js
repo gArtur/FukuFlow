@@ -210,6 +210,16 @@ describe('Snapshots routes', () => {
             expect(updated.currentValue).toBe(100);
         });
 
+        it('deleting the only snapshot clears the derived value and capital', async () => {
+            await request(app)
+                .post(`/api/assets/${invariantAssetId}/snapshot`)
+                .set(authHeader(token))
+                .send({ date: '2024-02-01', value: 150, flowKind: 'opening', openingCapital: 100 });
+            const asset = await fetchAsset(invariantAssetId);
+            expect(asset.currentValue).toBe(150);
+            await request(app).delete(`/api/snapshots/${asset.valueHistory[0].id}`).set(authHeader(token));
+            expect(await fetchAsset(invariantAssetId)).toMatchObject({ currentValue: 0, purchaseAmount: 0, valueHistory: [] });
+        });
         it('purchaseAmount stays equal to SUM(investmentChange) across add/update/delete', async () => {
             await snap(invariantAssetId, 1000, '2024-02-01', 1000);
             await snap(invariantAssetId, 1500, '2024-03-01', 400);

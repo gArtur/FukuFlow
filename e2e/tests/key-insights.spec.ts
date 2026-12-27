@@ -19,12 +19,14 @@ test('Key Insights uses the selected owner and retains percentages in Privacy', 
         await seedSnapshot(request, token, id, {
             date: '2024-12-31',
             value: 100,
-            investmentChange: 100,
+            flowKind: 'opening',
+            openingCapital: 100,
         });
         await seedSnapshot(request, token, id, {
             date: '2025-01-31',
             value: 120,
             investmentChange: 5,
+            flowKind: 'external',
         });
         await page.goto('/insights');
         await page.getByTestId('filter-person-' + ownerId).click();

@@ -58,3 +58,26 @@ it('includes the first trading day in both the Dashboard and Insights', () => {
         expect(dashboard.gainPercent).toBeCloseTo(21);
     }
 });
+
+it('uses the official weighted June fixture and recognizes an opening balance as measured baseline', () => {
+    const asset: Asset = {
+        ...fund,
+        valueHistory: [
+            { date: '2025-05-31', value: 100000, flowKind: 'opening', openingCapital: 90000 },
+            { date: '2025-06-06', value: 98000, investmentChange: -2000, flowKind: 'external' },
+            { date: '2025-06-11', value: 118000, investmentChange: 20000, flowKind: 'external' },
+            { date: '2025-06-30', value: 135000, flowKind: 'external' },
+        ],
+    };
+    const report = buildReport([asset], '2025-06', 'Month', '2025-07-01');
+    expect(report.result).toBe(17000);
+    expect(report.periodReturn).toBeCloseTo(15.30612244898, 9);
+    expect(report).toMatchObject({
+        quality: 'measured',
+        openingDate: '2025-05-31',
+        closingDate: '2025-06-30',
+    });
+    const gap = buildReport([asset], '2025-07', 'Month', '2025-08-01');
+    expect(gap.result).toBeNull();
+    expect(gap.periodReturn).toBeNull();
+});

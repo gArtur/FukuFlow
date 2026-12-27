@@ -1,12 +1,15 @@
 import type { EnhancedSnapshot } from '../hooks/useSnapshotHistory';
 import type { SortDirection } from './assetSort';
+import { compareSnapshots } from './snapshotOrder';
 
 export type { SortDirection } from './assetSort';
 
 export type SnapshotSortColumn = 'date' | 'value' | 'invested' | 'periodGL' | 'ytd' | 'cumulative';
 
-const ACCESSOR: Record<SnapshotSortColumn, (s: EnhancedSnapshot) => number> = {
-    date: s => new Date(s.date).getTime(),
+const ACCESSOR: Record<
+    Exclude<SnapshotSortColumn, 'date'>,
+    (s: EnhancedSnapshot) => number | null
+> = {
     value: s => s.value,
     invested: s => s.cumInvested,
     periodGL: s => s.periodGLPercent,
@@ -20,7 +23,13 @@ export function sortSnapshots(
     column: SnapshotSortColumn,
     direction: SortDirection
 ): EnhancedSnapshot[] {
-    const accessor = ACCESSOR[column];
     const factor = direction === 'asc' ? 1 : -1;
-    return [...rows].sort((a, b) => (accessor(a) - accessor(b)) * factor);
+    if (column === 'date') return [...rows].sort((a, b) => compareSnapshots(a, b) * factor);
+    const accessor = ACCESSOR[column];
+    return [...rows].sort((a, b) => {
+        const av = accessor(a);
+        const bv = accessor(b);
+        if (av === null || bv === null) return Number(av === null) - Number(bv === null);
+        return (av - bv) * factor;
+    });
 }

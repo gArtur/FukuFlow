@@ -1,7 +1,12 @@
 import { useMemo, useState } from 'react';
+import { useReportingDate } from '../../hooks/useReportingDate';
 import type { Asset } from '../../types';
 import {
     historyStart,
+    currentPeriod,
+    monthsPerUnit,
+    shiftPeriod,
+    type Unit,
     normalizeRange,
     periodEnd,
     periodStart,
@@ -9,14 +14,7 @@ import {
     type DateRange,
     type Preset,
 } from '../../utils/dateRange';
-import {
-    createReportLookup,
-    currentPeriod,
-    monthsPerUnit,
-    reportDate,
-    shiftPeriod,
-    type Unit,
-} from '../../utils/insights';
+import { createReportLookup } from '../../utils/insights';
 import { defaults, loadPreferences, type Preferences } from './preferences';
 
 function includesPeriod(range: DateRange, period: string) {
@@ -26,24 +24,37 @@ function includesPeriod(range: DateRange, period: string) {
 
 export function useReportNavigation(assets: Asset[], owner: string) {
     const [preferences, setPreferences] = useState(loadPreferences);
-    const [anchor, setAnchor] = useState<string | null>(null);
     const { unit, range, customRange, offset } = preferences;
-    const current = currentPeriod(unit);
-    const today = reportDate();
+    const today = useReportingDate();
+    const current = currentPeriod(unit, today);
 
     const periods = useMemo(() => {
         // Keep enough periods for navigation even before the first Snapshot.
+        const [year, month] = current.split('-').map(Number);
+        const maximumOffset = Math.floor((year * 12 + month - 1) / monthsPerUnit[unit]);
+        const validOffset = (value: number) => (value <= maximumOffset ? value : 1);
         const earliest = shiftPeriod(
             current,
-            -Math.max(60 / monthsPerUnit[unit], Math.min(offset, 120)),
+            -Math.max(
+                60 / monthsPerUnit[unit],
+                validOffset(offset),
+                validOffset(preferences.anchorOffset ?? 0)
+            ),
             unit
         );
-        const history = shiftPeriod(historyStart(assets).slice(0, 7), 0, unit);
-        const first = history < earliest ? history : earliest;
+        const history = shiftPeriod(historyStart(assets, today).slice(0, 7), 0, unit);
+        const first = [
+            earliest,
+            history,
+            customRange ? shiftPeriod(customRange.from.slice(0, 7), 0, unit) : current,
+        ].sort()[0];
         const list = [];
-        for (let p = current; p >= first; p = shiftPeriod(p, -1, unit)) list.push(p);
+        for (let p = current; p >= first; p = shiftPeriod(p, -1, unit)) {
+            list.push(p);
+            if (p === first) break;
+        }
         return list;
-    }, [assets, current, unit, offset]);
+    }, [assets, current, unit, offset, customRange, preferences.anchorOffset, today]);
 
     const fullBounds = {
         from: periods.at(-1)! + '-01',
@@ -53,24 +64,30 @@ export function useReportNavigation(assets: Asset[], owner: string) {
         range === 'Custom' && customRange
             ? normalizeRange(customRange, fullBounds, unit)
             : undefined;
-    const reportingPeriods = custom ? periods.filter(p => includesPeriod(custom, p)) : periods;
-    const preferredPeriod = periods[offset] ?? periods[1] ?? current;
-    const period = reportingPeriods.includes(preferredPeriod)
-        ? preferredPeriod
-        : reportingPeriods[0];
-
     const scopedAssets = useMemo(
         () => assets.filter(asset => owner === 'all' || asset.ownerId === owner),
         [assets, owner]
     );
-    const historyFrom = periodStart(historyStart(scopedAssets), unit);
+    const historyFrom = periodStart(historyStart(scopedAssets, today), unit);
     const maxBounds = {
-        from: historyFrom < period + '-01' ? historyFrom : period + '-01',
+        from: historyFrom,
         to: fullBounds.to,
     };
+    const fixedRange = custom ?? (range === 'MAX' ? maxBounds : undefined);
+    const reportingPeriods = fixedRange
+        ? periods.filter(p => includesPeriod(fixedRange, p))
+        : periods;
+    const preferredPeriod =
+        custom && preferences.customPeriod
+            ? preferences.customPeriod
+            : (periods[offset] ?? periods[1] ?? current);
+    const period = reportingPeriods.includes(preferredPeriod)
+        ? preferredPeriod
+        : reportingPeriods[0];
+
     const bounds = range === 'MAX' ? maxBounds : fullBounds;
     const preset = range === 'Custom' ? 'MAX' : range;
-    const storedAnchor = anchor && periods.includes(anchor) ? anchor : period;
+    const storedAnchor = periods[preferences.anchorOffset ?? offset] ?? period;
     const anchored = resolveRange(preset, bounds, unit, storedAnchor + '-01');
     const visibleAnchor = includesPeriod(anchored, period) ? storedAnchor : period;
     const selection =
@@ -97,34 +114,45 @@ export function useReportNavigation(assets: Asset[], owner: string) {
         setPreferences(previous => ({ ...previous, ...changes }));
     }
 
-    function keepWindowFor(value: string) {
+    function anchorFor(value: string) {
         // Keep the visible window when selecting one of its reports.
-        if (range !== 'Custom') setAnchor(includesPeriod(selection, value) ? visibleAnchor : value);
+        return periods.indexOf(includesPeriod(selection, value) ? visibleAnchor : value);
     }
 
     function selectPeriod(value: string) {
         if (!reportingPeriods.includes(value)) return;
-        keepWindowFor(value);
-        update({ offset: periods.indexOf(value) });
+        update({
+            offset: periods.indexOf(value),
+            ...(range === 'Custom' ? { customPeriod: value } : { anchorOffset: anchorFor(value) }),
+        });
     }
 
     function selectUnit(value: Unit) {
         if (value === unit) return;
-        setAnchor(null);
+        const normalized =
+            custom && normalizeRange(custom, { from: fullBounds.from, to: today }, value);
         update({
             unit: value,
             offset: 1,
             pinned: null,
-            customRange:
-                customRange &&
-                normalizeRange(customRange, { from: fullBounds.from, to: today }, value),
+            anchorOffset: undefined,
+            customRange: normalized,
+            // New units start at their last completed period when available in Custom;
+            // the derived reporting period falls back to the latest valid choice otherwise.
+            customPeriod: undefined,
             range: value === 'Year' && range === '6M' ? '1Y' : range,
         });
     }
 
     function selectPreset(value: Preset) {
-        setAnchor(period);
-        update({ range: value, customRange: undefined, offset: periods.indexOf(period) });
+        if (value === range) return;
+        update({
+            range: value,
+            customRange: undefined,
+            customPeriod: undefined,
+            offset: periods.indexOf(period),
+            anchorOffset: periods.indexOf(period),
+        });
     }
 
     function applyCustomRange(value: DateRange) {
@@ -132,26 +160,64 @@ export function useReportNavigation(assets: Asset[], owner: string) {
         const selected = includesPeriod(customRange, period)
             ? period
             : (periods.find(p => includesPeriod(customRange, p)) ?? period);
-        update({ range: 'Custom', customRange, offset: periods.indexOf(selected) });
+        update({
+            range: 'Custom',
+            customRange,
+            offset: periods.indexOf(selected),
+            customPeriod: selected,
+            anchorOffset: undefined,
+        });
     }
 
     function replacePreferences(value: Preferences) {
-        if (
-            value === defaults ||
-            value.unit !== unit ||
-            value.range !== range ||
-            value.customRange !== customRange
-        ) {
-            setAnchor(null);
-        } else if (value.offset !== offset) {
-            keepWindowFor(periods[value.offset] ?? periods[1] ?? current);
+        if (value === defaults) {
+            setPreferences(defaults);
+            return;
         }
-        setPreferences(value);
+        const selected = periods[value.offset];
+        if (!selected || !reportingPeriods.includes(selected)) return;
+        setPreferences({
+            ...value,
+            ...(range === 'Custom'
+                ? { customPeriod: selected }
+                : { anchorOffset: anchorFor(selected) }),
+        });
     }
 
     const periodIndex = reportingPeriods.indexOf(period);
-    return {
+    const effectiveOffset = periods.indexOf(period);
+    const effectiveAnchor = periods.indexOf(visibleAnchor);
+    const effectiveCustomFrom = custom?.from;
+    const effectiveCustomTo = custom?.to;
+    // Keep Settings and the saved record synchronized with the rendered report.
+    const effectivePreferences = useMemo(() => {
+        if (
+            range !== 'Custom' &&
+            preferences.offset === effectiveOffset &&
+            (preferences.anchorOffset ?? effectiveOffset) === effectiveAnchor
+        )
+            return preferences;
+        return {
+            ...preferences,
+            offset: effectiveOffset,
+            anchorOffset: range === 'Custom' ? undefined : effectiveAnchor,
+            customRange:
+                effectiveCustomFrom && effectiveCustomTo
+                    ? { from: effectiveCustomFrom, to: effectiveCustomTo }
+                    : undefined,
+            customPeriod: range === 'Custom' ? period : undefined,
+        };
+    }, [
         preferences,
+        effectiveOffset,
+        effectiveAnchor,
+        range,
+        period,
+        effectiveCustomFrom,
+        effectiveCustomTo,
+    ]);
+    return {
+        preferences: effectivePreferences,
         update: (
             changes: Partial<Omit<Preferences, 'unit' | 'offset' | 'range' | 'customRange'>>
         ) => update(changes),
@@ -172,7 +238,7 @@ export function useReportNavigation(assets: Asset[], owner: string) {
             selectPeriod,
             rangePicker: {
                 selection: { ...selection, preset: range },
-                bounds,
+                bounds: fullBounds,
                 unit,
                 previewPreset: (value: Preset) =>
                     resolveRange(

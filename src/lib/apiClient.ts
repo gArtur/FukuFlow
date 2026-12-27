@@ -1,11 +1,8 @@
+import type { SnapshotInput, TransferInput } from '../types';
+
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
 
-export interface SnapshotData {
-    value: number;
-    date?: string;
-    investmentChange?: number;
-    notes?: string;
-}
+export type SnapshotData = Pick<SnapshotInput, 'value'> & Partial<Omit<SnapshotInput, 'value'>>;
 
 /**
  * Get auth headers if token exists
@@ -274,13 +271,18 @@ export const ApiClient = {
         await request(`${API_URL}/snapshots/${id}`, { method: 'DELETE' });
     },
 
-    async updateSnapshot(
-        id: number,
-        data: { date: string; value: number; investmentChange: number; notes: string }
-    ) {
+    async updateSnapshot(id: number, data: SnapshotInput) {
         return request(`${API_URL}/snapshots/${id}`, {
             method: 'PUT',
             body: JSON.stringify(data),
         });
+    },
+
+    async saveTransfer(id: string, data: TransferInput) {
+        return request(`${API_URL}/transfers/${id}`, { method: 'PUT', body: JSON.stringify(data) });
+    },
+
+    async deleteTransfer(id: string) {
+        await request(`${API_URL}/transfers/${id}`, { method: 'DELETE' });
     },
 };

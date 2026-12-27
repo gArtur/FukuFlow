@@ -1,9 +1,6 @@
-export interface ParsedSnapshot {
-    date: string;
-    value: number;
-    investmentChange: number;
-    notes: string;
-}
+import type { SnapshotInput, ValueEntry } from '../types';
+
+export type ParsedSnapshot = SnapshotInput;
 
 /**
  * Build a UTC-anchored Date from Y/M/D parts, or null if the calendar date is
@@ -13,7 +10,7 @@ export interface ParsedSnapshot {
 function utcDate(year: string, month: string, day: string): Date | null {
     const iso = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}T00:00:00.000Z`;
     const date = new Date(iso);
-    return isNaN(date.getTime()) ? null : date;
+    return !Number.isFinite(date.getTime()) || date.toISOString() !== iso ? null : date;
 }
 
 /**
@@ -51,58 +48,67 @@ function parseDateFlexible(dateStr: string): Date | null {
  * Columns: Date, Value, Invested (investmentChange), Notes. An optional header
  * row is detected when the first line contains "date".
  *
- * Rows are intentionally dropped when:
- *   - the date is missing or unparseable, or
- *   - the value is <= 0 (a snapshot must record a positive total worth).
- * This drop is deliberate, not silent - see the `value > 0` test.
+ * Rows with unparseable dates or non-finite valuations are dropped. Zero and negative valuations are valid historical facts. Legacy fields remain unclassified.
  */
 export function parseSnapshotCsv(text: string): ParsedSnapshot[] {
-    const lines = text.split('\n');
-    // The first line is a header only when its first column is the literal
-    // "date" label - not merely any line containing the substring "date"
-    // (e.g. a notes field like "Monthly update").
-    const firstCell = lines[0]?.split(',')[0]?.trim().toLowerCase();
-    const hasHeader = firstCell === 'date';
-    const dataLines = hasHeader ? lines.slice(1) : lines;
-
-    return dataLines
-        .filter(line => {
-            const trimmed = line.trim();
-            // Skip empty lines or lines with only commas
-            return trimmed && trimmed.replace(/,/g, '').length > 0;
-        })
-        .map(line => {
-            // Handle quoted fields properly
-            const parts: string[] = [];
-            let current = '';
-            let inQuotes = false;
-
-            for (const char of line) {
-                if (char === '"') {
-                    inQuotes = !inQuotes;
-                } else if (char === ',' && !inQuotes) {
-                    parts.push(current.trim());
-                    current = '';
-                } else {
-                    current += char;
-                }
+    const records: string[][] = [];
+    let columns: string[] = [];
+    let value = '';
+    let quoted = false;
+    for (let index = 0; index < text.length; index++) {
+        const char = text[index];
+        if (char === '"') {
+            if (quoted && text[index + 1] === '"') {
+                value += '"';
+                index++;
+            } else quoted = !quoted;
+        } else if (char === ',' && !quoted) {
+            columns.push(value.trim());
+            value = '';
+        } else if (char === '\n' && !quoted) {
+            records.push([...columns, value.trim()]);
+            columns = [];
+            value = '';
+        } else value += char;
+    }
+    if (quoted) throw new Error('Unclosed quoted CSV field');
+    records.push([...columns, value.trim()]);
+    const hasHeader = records[0]?.[0].toLowerCase() === 'date';
+    const extended = hasHeader && records[0][4]?.toLowerCase() === 'flow kind';
+    const snapshots: SnapshotInput[] = [];
+    for (const row of hasHeader ? records.slice(1) : records) {
+        const [
+            dateStr,
+            valueStr,
+            investmentChangeStr,
+            notes,
+            flowKind,
+            openingCapital,
+            transferId,
+        ] = row;
+        const date = parseDateFlexible(dateStr);
+        const parsedValue = valueStr?.trim() ? Number(valueStr) : NaN;
+        if (!date || !Number.isFinite(parsedValue)) continue;
+        const flow = investmentChangeStr?.trim() ? Number(investmentChangeStr) : 0;
+        if (!Number.isFinite(flow)) throw new Error('Invalid Investment Change');
+        const snapshot: SnapshotInput = {
+            date: date.toISOString(),
+            value: parsedValue,
+            investmentChange: flow,
+            notes: extended ? (notes ?? '') : row.slice(3).join(','),
+        };
+        if (extended) {
+            if (flowKind && !['opening', 'external', 'transfer'].includes(flowKind))
+                throw new Error('Invalid Snapshot flow kind');
+            if (flowKind) snapshot.flowKind = flowKind as ValueEntry['flowKind'];
+            if (flowKind === 'opening') {
+                if (openingCapital && !Number.isFinite(Number(openingCapital)))
+                    throw new Error('Invalid opening capital');
+                snapshot.openingCapital = openingCapital ? Number(openingCapital) : null;
             }
-            parts.push(current.trim());
-
-            const [dateStr, valueStr, investmentChangeStr, ...notesParts] = parts;
-            const notes = notesParts.join(',').replace(/^"|"$/g, '').replace(/""/g, '"');
-
-            const parsedDate = parseDateFlexible(dateStr);
-
-            return {
-                date: parsedDate ? parsedDate.toISOString() : '',
-                value: parseFloat(valueStr) || 0,
-                investmentChange: parseFloat(investmentChangeStr) || 0,
-                notes: notes || '',
-            };
-        })
-        .filter(s => {
-            // Drop entries with invalid dates or a non-positive value.
-            return s.date && !isNaN(new Date(s.date).getTime()) && s.value > 0;
-        });
+            if (transferId) snapshot.transferId = transferId;
+        }
+        snapshots.push(snapshot);
+    }
+    return snapshots;
 }

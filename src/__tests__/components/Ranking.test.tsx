@@ -48,7 +48,9 @@ it('ranks signed monetary and percentage results and opens monthly asset history
     const names = () =>
         region()
             .getAllByRole('listitem')
-            .map(item => item.textContent?.replace(/Alex|Sam/g, ''));
+            .map(item =>
+                item.textContent?.replace(/Alex|Sam|Estimated|Valued \d{4}-\d{2}-\d{2}/g, '')
+            );
     expect(region().getByTitle('Owner: Sam')).toBeVisible();
     expect(names()).toEqual(['Large+50', 'Small+5', 'Flat0', 'Loss-80']);
     await user.click(region().getByRole('button', { name: '%' }));

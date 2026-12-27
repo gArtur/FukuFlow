@@ -6,7 +6,8 @@
 /**
  * Get CSS color class based on percentage change
  */
-export const getColorClass = (changePercent: number): string => {
+export const getColorClass = (changePercent: number | null): string => {
+    if (changePercent === null) return 'not-exists';
     if (changePercent >= 5) return 'gain-high';
     if (changePercent >= 2) return 'gain-medium';
     if (changePercent >= 0.5) return 'gain-low';
@@ -20,6 +21,7 @@ export const getColorClass = (changePercent: number): string => {
  * Format a value in compact notation (e.g., "15.2k" or "1.5M")
  */
 export const formatCompactValue = (value: number, isHidden: boolean): string => {
+    if (!Number.isFinite(value)) return '—';
     if (isHidden) return '***';
     if (Math.abs(value) >= 1_000_000) {
         return `${(value / 1_000_000).toFixed(1)}M`;
@@ -36,18 +38,6 @@ export const formatCompactValue = (value: number, isHidden: boolean): string => 
 export const isFirstMonthOfYear = (month: string, index: number): boolean => {
     if (index === 0) return false; // Don't show separator before first column
     return month.endsWith('-01');
-};
-
-/**
- * Calculate volatility (standard deviation of monthly returns)
- */
-export const calculateVolatility = (monthlyReturns: number[]): number => {
-    if (monthlyReturns.length === 0) return 0;
-    const mean = monthlyReturns.reduce((sum, val) => sum + val, 0) / monthlyReturns.length;
-    const variance =
-        monthlyReturns.reduce((sum, val) => sum + Math.pow(val - mean, 2), 0) /
-        monthlyReturns.length;
-    return Math.sqrt(variance);
 };
 
 const MONTH_ABBRS = [
@@ -93,8 +83,24 @@ export function formatCellChange(
 ) {
     if (!cell.hasData) return '—';
     if (cell.isInception) return 'START';
-    if (mode === 'percent') return signedValue(cell.changePercent, 1) + '%';
+    if (mode === 'percent')
+        return cell.changePercent === null ? '—' : signedValue(cell.changePercent, 1) + '%';
+    if (cell.change === null) return '—';
     if (hidden) return '••••';
     if (Math.abs(cell.change) >= 1000) return signedValue(cell.change / 1000, 2) + 'k';
     return signedValue(cell.change, Number.isInteger(cell.change) ? 0 : 2);
+}
+
+export function heatmapCoverageLabel(row: import('./types').HeatmapRow) {
+    return [
+        row.quality === 'measured'
+            ? 'Measured'
+            : row.quality === 'estimated'
+              ? 'Estimated'
+              : 'Unavailable',
+        row.openingValuationDate && 'Opening valuation ' + row.openingValuationDate,
+        row.closingValuationDate && 'Closing valuation ' + row.closingValuationDate,
+    ]
+        .filter(Boolean)
+        .join(' · ');
 }

@@ -8,11 +8,11 @@ import {
     useLocation,
     Navigate,
 } from 'react-router-dom';
-import { Toaster, toast } from 'react-hot-toast';
+import { Toaster } from 'react-hot-toast';
 import './index.css';
 import { usePortfolio } from './hooks/usePortfolio';
 import { usePersons } from './hooks/usePersons';
-import type { Asset, Person, ValueEntry, TimeRange } from './types';
+import type { Asset, Person, ValueEntry, TimeRange, SnapshotInput } from './types';
 import { PrivacyProvider, usePrivacy } from './contexts/PrivacyContext';
 import { SettingsProvider, useSettings } from './contexts/SettingsContext';
 import { PortfolioPerformanceProvider } from './contexts/PortfolioPerformanceContext';
@@ -28,12 +28,14 @@ import MyMovers from './components/MyMovers';
 import AddAssetModal from './components/AddAssetModal';
 import AddSnapshotModal from './components/AddSnapshotModal';
 import EditSnapshotModal from './components/EditSnapshotModal';
+import TransferModal from './components/TransferModal';
+import { newTransferId } from './utils/scopeFlows';
 import ImportCSVModal from './components/ImportCSVModal';
 import AssetDetail from './components/AssetDetail';
 import Settings from './components/Settings';
 import Insights from './components/insights/Insights';
 import PortfolioHeatmap from './components/PortfolioHeatmap';
-import { ApiClient } from './lib/apiClient';
+import { useSnapshotActions } from './hooks/useSnapshotActions';
 import MigrationTool from './components/MigrationTool';
 import SkeletonDashboard from './components/SkeletonDashboard';
 import LoginPage from './components/LoginPage';
@@ -88,6 +90,11 @@ function AppContent() {
     const [showSnapshotModal, setShowSnapshotModal] = useState(false);
     const [showEditSnapshotModal, setShowEditSnapshotModal] = useState(false);
     const [showImportModal, setShowImportModal] = useState(false);
+    const [transfer, setTransfer] = useState<{
+        id: string;
+        sourceAssetId?: string;
+        editing?: boolean;
+    } | null>(null);
     const [editAsset, setEditAsset] = useState<Asset | null>(null);
     const [snapshotAsset, setSnapshotAsset] = useState<Asset | null>(null);
     const [editingSnapshot, setEditingSnapshot] = useState<(ValueEntry & { id: number }) | null>(
@@ -96,6 +103,19 @@ function AppContent() {
     const [showOnboarding, setShowOnboarding] = useState(false);
     const [showRestore, setShowRestore] = useState(false);
 
+    const {
+        handleSubmitSnapshot,
+        handleUpdateSnapshot,
+        handleDeleteSnapshot,
+        handleImportSnapshots,
+        handleSaveTransfer,
+        handleDeleteTransfer,
+    } = useSnapshotActions({
+        assets: allAssets,
+        refreshAssets,
+        closeSnapshotModal: () => setShowSnapshotModal(false),
+        closeEditSnapshotModal: () => setShowEditSnapshotModal(false),
+    });
     // Time range state lifted from TotalWorthChart for sharing with Asset Cards
     const [timeRange, setTimeRange] = useState<TimeRange>(defaultDateRange || '1Y');
     const [customStartDate, setCustomStartDate] = useState<string>('');
@@ -139,68 +159,13 @@ function AppContent() {
         setShowSnapshotModal(true);
     };
 
-    const handleSubmitSnapshot = async (
-        assetId: string,
-        snapshot: { value: number; date: string; investmentChange: number; notes: string }
-    ) => {
-        try {
-            await ApiClient.addSnapshot(assetId, snapshot);
-            await refreshAssets();
-            setShowSnapshotModal(false);
-            toast.success('Snapshot added successfully');
-        } catch (error) {
-            console.error('Failed to add snapshot:', error);
-            toast.error('Failed to add snapshot');
-        }
-    };
-
     const handleEditSnapshot = (snapshot: ValueEntry & { id: number }) => {
+        if (snapshot.transferId) {
+            setTransfer({ id: snapshot.transferId, editing: true });
+            return;
+        }
         setEditingSnapshot(snapshot);
         setShowEditSnapshotModal(true);
-    };
-
-    const handleUpdateSnapshot = async (
-        id: number,
-        data: { date: string; value: number; investmentChange: number; notes: string }
-    ) => {
-        try {
-            await ApiClient.updateSnapshot(id, data);
-            await refreshAssets();
-            setShowEditSnapshotModal(false);
-            toast.success('Snapshot updated successfully');
-        } catch (error) {
-            console.error('Failed to update snapshot:', error);
-            toast.error('Failed to update snapshot');
-        }
-    };
-
-    const handleDeleteSnapshot = async (id: number) => {
-        try {
-            await ApiClient.deleteSnapshot(id);
-            await refreshAssets();
-            setShowEditSnapshotModal(false);
-            toast.success('Snapshot deleted');
-        } catch (error) {
-            console.error('Failed to delete snapshot:', error);
-            toast.error('Failed to delete snapshot');
-        }
-    };
-
-    const handleImportSnapshots = async (
-        assetId: string,
-        snapshots: { date: string; value: number; investmentChange: number; notes: string }[]
-    ): Promise<{ success: number; failed: number; errors: string[] }> => {
-        // All-or-nothing bulk import: a single request, then one refresh.
-        try {
-            const { inserted } = await ApiClient.bulkAddSnapshots(assetId, snapshots);
-            await refreshAssets();
-            toast.success(`Successfully imported ${inserted} snapshots`);
-            return { success: inserted, failed: 0, errors: [] };
-        } catch (error) {
-            const message = error instanceof Error ? error.message : 'Failed to import snapshots';
-            toast.error(message);
-            return { success: 0, failed: snapshots.length, errors: [message] };
-        }
     };
 
     const handleCloseAddModal = () => {
@@ -333,9 +298,10 @@ function AppContent() {
                                             selected={selectedOwner}
                                             onSelect={setSelectedOwner}
                                         />
-                                        {filteredHasHistory && (
+                                        {(filteredHasHistory || timeRange === 'Custom') && (
                                             <PortfolioDateRange
                                                 assets={filteredAssets}
+                                                calendarAssets={allAssets}
                                                 {...{
                                                     timeRange,
                                                     setTimeRange,
@@ -373,7 +339,7 @@ function AppContent() {
                                         <PortfolioPerformanceProvider
                                             assets={filteredAssets}
                                             window={
-                                                filteredHasHistory
+                                                filteredHasHistory || timeRange === 'Custom'
                                                     ? {
                                                           assetsFollowGeneral,
                                                           timeRange,
@@ -384,7 +350,7 @@ function AppContent() {
                                             }
                                         >
                                             <div className="charts-row">
-                                                {filteredHasHistory ? (
+                                                {filteredHasHistory || timeRange === 'Custom' ? (
                                                     <TotalWorthChart />
                                                 ) : (
                                                     <InitialPortfolioOverview
@@ -558,7 +524,22 @@ function AppContent() {
                 assets={allAssets}
                 persons={persons}
                 onSubmit={handleSubmitSnapshot}
+                onTransfer={sourceAssetId => {
+                    setShowSnapshotModal(false);
+                    setTransfer({ id: newTransferId(), sourceAssetId });
+                }}
             />
+            {transfer && !isHidden && (
+                <TransferModal
+                    key={transfer.id}
+                    {...transfer}
+                    assets={allAssets}
+                    persons={persons}
+                    onClose={() => setTransfer(null)}
+                    onSave={handleSaveTransfer}
+                    onDelete={handleDeleteTransfer}
+                />
+            )}
         </>
     );
 }
@@ -574,15 +555,12 @@ interface AssetDetailViewProps {
     showEditSnapshotModal: boolean;
     setShowEditSnapshotModal: (show: boolean) => void;
     editingSnapshot: (ValueEntry & { id: number }) | null;
-    handleUpdateSnapshot: (
-        id: number,
-        data: { value: number; date: string; investmentChange: number; notes: string }
-    ) => void;
+    handleUpdateSnapshot: (id: number, data: SnapshotInput) => void | Promise<void>;
     handleDeleteSnapshot: (id: number) => void;
     showImportModal: boolean;
     onImport: (
         assetId: string,
-        snapshots: { date: string; value: number; investmentChange: number; notes: string }[]
+        snapshots: SnapshotInput[]
     ) => Promise<{ success: number; failed: number; errors: string[] }>;
     showAddModal: boolean;
     onCloseAddModal: () => void;
@@ -649,6 +627,14 @@ function AssetDetailView({
                 isOpen={showEditSnapshotModal}
                 onClose={() => setShowEditSnapshotModal(false)}
                 snapshot={editingSnapshot}
+                isFirst={
+                    asset.valueHistory.length > 0 &&
+                    [...asset.valueHistory].sort(
+                        (a, b) =>
+                            a.date.slice(0, 10).localeCompare(b.date.slice(0, 10)) ||
+                            (a.id ?? 0) - (b.id ?? 0)
+                    )[0].id === editingSnapshot?.id
+                }
                 onSubmit={handleUpdateSnapshot}
                 onDelete={handleDeleteSnapshot}
             />

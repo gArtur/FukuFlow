@@ -1,12 +1,24 @@
 import type { Asset, TimeRange } from '../types';
-import { getDateRangeFromTimeRange } from './dateUtils';
-import { calculatePerformance } from './performance';
+import { portfolioRange, type DateRange } from './dateRange';
+import {
+    calculatePerformance,
+    calculateLifetimeGain,
+    type PerformanceQuality,
+    type PerformanceReason,
+} from './performance';
+import { hasRecordedCapital } from './scopeFlows';
+import { orderedSnapshots } from './snapshotOrder';
 
 /** Legacy assets may have an imported current value before their first snapshot. */
 export function hasKnownAssetValue(asset: Asset): boolean {
     return asset.valueHistory.length > 0 || asset.currentValue !== 0 || asset.purchaseAmount !== 0;
 }
 
+/** Historical opening capital is distinct from an initially unknown balance. */
+export function hasKnownAssetCapital(asset: Asset): boolean {
+    const first = orderedSnapshots(asset.valueHistory)[0];
+    return first ? hasRecordedCapital(first) : asset.purchaseAmount !== 0;
+}
 /** Measured changes require valuations on distinct dates. */
 export function hasValuationHistory(asset: Asset): boolean {
     return new Set(asset.valueHistory.map(entry => entry.date.slice(0, 10))).size > 1;
@@ -18,14 +30,18 @@ export interface AssetGainOptions {
     timeRange?: TimeRange;
     customStartDate?: string;
     customEndDate?: string;
+    today?: string;
+    resolvedRange?: DateRange;
 }
 
 export interface AssetGain {
     /** Absolute gain in currency. */
     gain: number | null;
-    /** Gain as a percentage (0 when the capital basis is non-positive). */
+    /** Gain as a percentage, unavailable for non-positive capital. */
     gainPercent: number | null;
     isPositive: boolean;
+    quality: PerformanceQuality;
+    reasons: PerformanceReason[];
     /** Value series for the sparkline (date + value), matching the active window. */
     history: { date: string; value: number }[];
 }
@@ -34,31 +50,40 @@ export interface AssetGain {
  * Single source of truth for an asset's gain/loss, shared by the cards and the table.
  *
  * Defaults to all-time gain (currentValue − purchaseAmount). When `assetsFollowGeneral`
- * is set and a bounded time range is active (anything other than 'MAX'), the gain is
+ * is set, the gain is
  * rebased to that window using the same money-weighted calculation as the portfolio chart.
  */
 export function computeAssetGain(asset: Asset, options: AssetGainOptions = {}): AssetGain {
     const { assetsFollowGeneral, timeRange, customStartDate, customEndDate } = options;
 
-    let gain: number | null = asset.currentValue - asset.purchaseAmount;
-    let gainPercent: number | null =
-        asset.purchaseAmount > 0 ? (gain / asset.purchaseAmount) * 100 : 0;
+    const capitalKnown = hasKnownAssetCapital(asset);
+    let { lifetimeGain: gain, lifetimeReturn: gainPercent } = calculateLifetimeGain(
+        asset.currentValue,
+        asset.purchaseAmount,
+        capitalKnown
+    );
+    let quality: PerformanceQuality =
+        gainPercent === null ? 'unavailable' : asset.valueHistory.length ? 'measured' : 'estimated';
+    let reasons: PerformanceReason[] =
+        gain === null ? ['missing-opening'] : gainPercent === null ? ['non-positive-basis'] : [];
     let history: { date: string; value: number }[] = (asset.valueHistory || []).map(h => ({
         date: h.date,
         value: h.value,
     }));
 
-    if (assetsFollowGeneral && timeRange && timeRange !== 'MAX') {
-        const { startDate, endDate } = getDateRangeFromTimeRange(
-            timeRange,
-            customStartDate,
-            customEndDate
-        );
-        const perf = calculatePerformance([asset], startDate, endDate, true);
+    if (assetsFollowGeneral && timeRange) {
+        const range =
+            options.resolvedRange ??
+            portfolioRange([asset], timeRange, customStartDate, customEndDate, options.today);
+        const perf = calculatePerformance([asset], new Date(range.from), new Date(range.to));
         gain = perf.calculatedGain;
         gainPercent = perf.gainPercent;
-        history = perf.history.map(h => ({ date: h.date, value: h.value }));
+        quality = perf.quality;
+        reasons = perf.reasons;
+        history = perf.history
+            .filter(point => point.valuationDate)
+            .map(h => ({ date: h.date, value: h.value }));
     }
 
-    return { gain, gainPercent, isPositive: gain === null || gain >= 0, history };
+    return { gain, gainPercent, isPositive: gain === null || gain >= 0, quality, reasons, history };
 }

@@ -35,9 +35,9 @@ describe('computeAssetGain - all-time (no time range)', () => {
         expect(result.isPositive).toBe(false);
     });
 
-    it('gainPercent is 0 when purchaseAmount is 0 (no divide-by-zero)', () => {
+    it('gainPercent is unavailable when purchaseAmount is zero', () => {
         const result = computeAssetGain(makeAsset({ currentValue: 500, purchaseAmount: 0 }));
-        expect(result.gainPercent).toBe(0);
+        expect(result.gainPercent).toBeNull();
     });
 
     it('exposes the asset value history for the sparkline', () => {
@@ -74,12 +74,12 @@ describe('computeAssetGain - time-range behaviour', () => {
         expect(result.gain).toBe(800); // 1800 - 1000, ignores the window
     });
 
-    it('uses all-time gain for the MAX range', () => {
+    it('uses measured period gain for MAX when following Dashboard', () => {
         const result = computeAssetGain(periodAsset(), {
             assetsFollowGeneral: true,
             timeRange: 'MAX',
         });
-        expect(result.gain).toBe(800);
+        expect(result.gain).toBe(400);
     });
 
     it('rebases to the window via calculatePerformance for a bounded range (chart invariant)', () => {
@@ -89,7 +89,7 @@ describe('computeAssetGain - time-range behaviour', () => {
             '2024-01-01',
             '2024-12-31'
         );
-        const expected = calculatePerformance([asset], startDate, endDate, true);
+        const expected = calculatePerformance([asset], startDate, endDate);
         const result = computeAssetGain(asset, {
             assetsFollowGeneral: true,
             timeRange: 'Custom',

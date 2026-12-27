@@ -137,7 +137,7 @@ test.describe('04 - Dashboard display', () => {
         const metricsRow = dashboard.page.getByTestId('chart-metrics-row');
         await expect(metricsRow).toBeVisible();
         const text = await metricsRow.textContent();
-        expect(text).toContain('CAGR');
+        expect(text).toContain('Annualized Return');
         expect(text).toContain('Max Drawdown');
         expect(text).toContain('Volatility');
     });
@@ -180,11 +180,9 @@ test('Dashboard labels the range and matches Period Return at the chart endpoint
     await dashboard.selectTimeRange('Custom');
     await page.getByLabel('From', { exact: true }).fill('2024-06-01');
     await page.getByRole('button', { name: 'Apply range' }).click();
-    await expect(chart).toContainText('Gain/Loss—');
-    await expect(chart).toContainText('Period Return—');
-    await expect(
-        chart.getByText('Add an opening valuation to calculate performance.')
-    ).toBeVisible();
+    await expect(chart).toContainText('Gain/Loss-$1,000');
+    await expect(chart).toContainText('Period Return-12.50%');
+    await expect(chart.getByText(/Measurement begins with the first recorded opening valuation/)).toBeVisible();
     await dashboard.selectTimeRange('Custom');
     await page.getByLabel('From', { exact: true }).fill('2024-06-02');
     await page.getByRole('button', { name: 'Apply range' }).click();
@@ -280,18 +278,18 @@ test('My Assets labels its effective Gain/Loss range in Cards and Table', async 
     const assets = page.getByRole('region', { name: 'My Assets' });
     const dates = 'Jun 2, 2024 – Sep 1, 2024';
     await expect(page.getByTestId('time-range-Custom')).toHaveAttribute('aria-description', dates);
-    await expect(assets).not.toContainText('Dashboard range');
+    await expect(assets).toContainText('Dashboard range');
     await expect(dashboard.assetCard('Dashboard ETF')).toContainText('+$500');
     await assets.getByRole('button', { name: 'Table' }).click();
     await expect(page.getByTestId('time-range-Custom')).toHaveAttribute('aria-description', dates);
-    await expect(assets).not.toContainText('Dashboard range');
+    await expect(assets).toContainText('Dashboard range');
     const value = assets.getByRole('button', { name: /^Value/ });
     await value.click();
     await expect(assets.getByTestId('asset-row').first()).toContainText('Dashboard ETF');
     await value.click();
     await expect(assets.getByTestId('asset-row').first()).toContainText('Dashboard Crypto');
     await dashboard.selectTimeRange('MAX');
-    await expect(assets).not.toContainText('Dashboard range');
+    await expect(assets).toContainText('Dashboard range');
     follow = false;
     await page.reload();
     await dashboard.selectTimeRange('YTD');

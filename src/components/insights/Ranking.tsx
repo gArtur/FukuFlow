@@ -63,7 +63,7 @@ export default function Ranking({ showOwner, report, persons, ranking, setRankin
                         onSelect={v => setRanking(v === '%' ? 'percent' : 'currency')}
                     />
                 </div>
-                {!rows.length ? (
+                {!rows.length && !report.missingAssets.length ? (
                     <p>No assets in this period.</p>
                 ) : (
                     <>
@@ -72,56 +72,82 @@ export default function Ranking({ showOwner, report, persons, ranking, setRankin
                             lowest
                         </small>
                         <ol className={styles.list}>
-                            {visibleRows.map(({ asset, estimated, amount, result }) => {
-                                const category = categories.find(c => c.key === asset.category);
-                                const owner = persons.find(person => person.id === asset.ownerId);
-                                const value = amount ?? 0;
+                            {visibleRows.map(
+                                ({ asset, estimated, amount, result, quality, coverage }) => {
+                                    const category = categories.find(c => c.key === asset.category);
+                                    const owner = persons.find(
+                                        person => person.id === asset.ownerId
+                                    );
+                                    const value = amount ?? 0;
 
-                                return (
-                                    <li key={asset.id}>
-                                        <button
-                                            className={styles.asset}
-                                            aria-expanded={assetId === asset.id}
-                                            onClick={event => {
-                                                trigger.current = event.currentTarget;
-                                                pendingFocus.current = assetId !== asset.id;
-                                                setAssetId(asset.id === assetId ? null : asset.id);
-                                            }}
-                                        >
-                                            <span>
-                                                <span
-                                                    className={styles.dot}
-                                                    title={category?.label ?? asset.category}
-                                                    style={{ backgroundColor: category?.color }}
-                                                />
-                                                <span className={styles.name}>{asset.name}</span>
-                                                {showOwner && owner && (
-                                                    <span className={styles.owner}>
-                                                        <PersonBadge name={owner.name} />
+                                    return (
+                                        <li key={asset.id}>
+                                            <button
+                                                className={styles.asset}
+                                                aria-expanded={assetId === asset.id}
+                                                onClick={event => {
+                                                    trigger.current = event.currentTarget;
+                                                    pendingFocus.current = assetId !== asset.id;
+                                                    setAssetId(
+                                                        asset.id === assetId ? null : asset.id
+                                                    );
+                                                }}
+                                            >
+                                                <span>
+                                                    <span
+                                                        className={styles.dot}
+                                                        title={category?.label ?? asset.category}
+                                                        style={{ backgroundColor: category?.color }}
+                                                    />
+                                                    <span className={styles.name}>
+                                                        {asset.name}
                                                     </span>
-                                                )}
-                                                {estimated && <small>Estimated</small>}
-                                            </span>
-                                            <span className={styles.axis} aria-hidden="true">
-                                                <span
-                                                    style={{
-                                                        width: (Math.abs(value) / max) * 50 + '%',
-                                                        left: value >= 0 ? '50%' : undefined,
-                                                        right: value < 0 ? '50%' : undefined,
-                                                        backgroundColor:
-                                                            value < 0
-                                                                ? 'var(--text-loss)'
-                                                                : 'var(--accent-green)',
-                                                    }}
-                                                />
-                                            </span>
-                                            <strong className={tone(value)}>
-                                                {monetary ? money(result, true) : percent(amount)}
-                                            </strong>
-                                        </button>
-                                    </li>
-                                );
-                            })}
+                                                    {showOwner && owner && (
+                                                        <span className={styles.owner}>
+                                                            <PersonBadge name={owner.name} />
+                                                        </span>
+                                                    )}
+                                                    {quality === 'unavailable' ? (
+                                                        <small>Unavailable</small>
+                                                    ) : (
+                                                        estimated && <small>Estimated</small>
+                                                    )}
+                                                    {coverage[0]?.closingValuationDate && (
+                                                        <small>
+                                                            Valued{' '}
+                                                            {coverage[0].closingValuationDate}
+                                                        </small>
+                                                    )}
+                                                </span>
+                                                <span className={styles.axis} aria-hidden="true">
+                                                    <span
+                                                        style={{
+                                                            width:
+                                                                (Math.abs(value) / max) * 50 + '%',
+                                                            left: value >= 0 ? '50%' : undefined,
+                                                            right: value < 0 ? '50%' : undefined,
+                                                            backgroundColor:
+                                                                value < 0
+                                                                    ? 'var(--text-loss)'
+                                                                    : 'var(--accent-green)',
+                                                        }}
+                                                    />
+                                                </span>
+                                                <strong className={tone(value)}>
+                                                    {monetary
+                                                        ? money(result, true)
+                                                        : percent(amount)}
+                                                </strong>
+                                            </button>
+                                        </li>
+                                    );
+                                }
+                            )}
+                            {report.missingAssets.map(asset => (
+                                <li key={asset.id}>
+                                    <span>{asset.name} · Unavailable (no valuation)</span>
+                                </li>
+                            ))}
                         </ol>
                         {rows.length > previewCount && (
                             <button
