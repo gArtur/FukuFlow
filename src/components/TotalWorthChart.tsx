@@ -67,9 +67,6 @@ export default function TotalWorthChart() {
     // per (assets, window) and reused by the cards, the table, and this chart.
     const { history, currentValue, calculatedGain, gainPercent: calculatedGainPercent } = portfolio;
     const closingPoint = history.at(-1);
-    const closingEstimate =
-        closingPoint?.earliestValuationDate &&
-        closingPoint.earliestValuationDate < closingPoint.date;
     const noValuation = !closingPoint?.valuationDate || !Number.isFinite(currentValue);
 
     // Header gain/% come from the same snapshot-history computation the chart plots,
@@ -129,6 +126,22 @@ export default function TotalWorthChart() {
         const period = line('Period Gain/Loss', item.periodGain, item.periodReturn);
         if (isPerformance) return period;
         return period + '\n' + line('Lifetime Gain/Loss', item.lifetimeGain, item.lifetimeReturn);
+    }
+    function pointValuationDetails(index: number) {
+        const item = history[index];
+        if (!item) return [];
+        const details = [];
+        if (
+            item.earliestValuationDate &&
+            item.valuationDate &&
+            item.earliestValuationDate < item.date
+        ) {
+            const first = chartDate.format(new Date(item.earliestValuationDate));
+            const last = chartDate.format(new Date(item.valuationDate));
+            details.push('Valuations as of ' + (first === last ? first : first + ' – ' + last));
+        }
+        details.push(...(item.reasons ?? []).map(reason => performanceReasonLabels[reason]));
+        return details;
     }
     const data = {
         labels: history.map(h => chartDate.format(new Date(h.date))),
@@ -256,10 +269,9 @@ export default function TotalWorthChart() {
                     footer: (tooltipItems: any) => {
                         if (!tooltipItems || !tooltipItems.length) return '';
                         const index = tooltipItems[0].dataIndex;
-                        const reasons = history[index]?.reasons ?? [];
                         return [
                             pointGain(index, tooltipItems[0].chart.width < 400),
-                            ...reasons.map(reason => performanceReasonLabels[reason]),
+                            ...pointValuationDetails(index),
                         ].join('\n');
                     },
                 },
@@ -346,28 +358,6 @@ export default function TotalWorthChart() {
                     </dd>
                 </div>
             </dl>
-            {noValuation ? (
-                <p role="status">No Snapshot history for this period.</p>
-            ) : closingEstimate && closingPoint ? (
-                <p role="status">
-                    Estimated closing value on {chartDate.format(new Date(closingPoint.date))}.{' '}
-                    Valuations as of{' '}
-                    {chartDate.format(new Date(closingPoint.earliestValuationDate!))}
-                    {closingPoint.valuationDate !== closingPoint.earliestValuationDate &&
-                        ' – ' + chartDate.format(new Date(closingPoint.valuationDate!))}
-                    .
-                </p>
-            ) : null}
-            {portfolio.reasons.length > 0 && (
-                <p role="status">
-                    {portfolio.quality === 'estimated'
-                        ? 'Estimated period result. '
-                        : portfolio.quality === 'unavailable'
-                          ? 'Period return unavailable. '
-                          : ''}
-                    {portfolio.reasons.map(reason => performanceReasonLabels[reason]).join('; ')}.
-                </p>
-            )}
             <div
                 className="line-chart-container"
                 onMouseLeave={() => {
@@ -379,7 +369,7 @@ export default function TotalWorthChart() {
                 }}
             >
                 {noValuation ? (
-                    <div className="empty-state">
+                    <div className="empty-state" role="status">
                         No valuation available by the selected closing day.
                     </div>
                 ) : history.length > 1 ? (
@@ -388,7 +378,11 @@ export default function TotalWorthChart() {
                         data={data}
                         options={options}
                         role="img"
-                        aria-label={`${seriesLabel}, from ${formatPoint(valueData[0])} to ${formatPoint(valueData[valueData.length - 1])} ${pointGain(history.length - 1)}`}
+                        aria-label={[
+                            `${seriesLabel}, from ${formatPoint(valueData[0])} to ${formatPoint(valueData[valueData.length - 1])}`,
+                            pointGain(history.length - 1),
+                            ...pointValuationDetails(history.length - 1),
+                        ].join('\n')}
                     />
                 ) : (
                     <div className="empty-state">

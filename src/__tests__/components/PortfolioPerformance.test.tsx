@@ -114,13 +114,20 @@ describe('Dashboard and My Assets financial agreement', () => {
         const chart = screen.getByTestId('total-worth-chart');
         expect(within(chart).getByText('+$50')).toBeInTheDocument();
         expect(
-            within(chart).getByText(/Weighted capital is non-positive/, { selector: 'p' })
-        ).toBeInTheDocument();
+            within(chart).queryByText(/Weighted capital is non-positive/, { selector: 'p' })
+        ).not.toBeInTheDocument();
         await userEvent.click(within(chart).getByRole('button', { name: 'Performance' }));
         expect(within(chart).getByTestId('plot-last')).toHaveTextContent('null');
         expect(within(chart).getByTestId('plot-tooltip')).toHaveTextContent(
             'Period Gain/Loss: +$50 (—)'
         );
+        expect(within(chart).getByTestId('plot-tooltip')).toHaveTextContent(
+            'Weighted capital is non-positive'
+        );
+        expect(within(chart).getByTestId('plot-tooltip')).toHaveTextContent(
+            'Valuations as of Jun 1, 2025'
+        );
+        expect(within(chart).getByRole('img')).toHaveAccessibleName(/Valuations as of Jun 1, 2025/);
         expect(screen.getByTestId('asset-card')).toHaveTextContent('+$50');
         expect(screen.getByTestId('asset-card')).not.toHaveTextContent('undefined');
     });
