@@ -2,6 +2,7 @@ import ModalBase from './ModalBase';
 import Icon from './Icon';
 import { useState, useRef, useCallback } from 'react';
 import PersonBadge from './PersonBadge';
+import { useSettings } from '../contexts/SettingsContext';
 import { parseSnapshotCsv } from '../utils/parseSnapshotCsv';
 import type { SnapshotInput } from '../types';
 
@@ -26,6 +27,7 @@ export default function ImportCSVModal({
     ownerName,
     onImport,
 }: ImportCSVModalProps) {
+    const { currency } = useSettings();
     const [isDragging, setIsDragging] = useState(false);
     const [isProcessing, setIsProcessing] = useState(false);
     const [result, setResult] = useState<ImportResult | null>(null);
@@ -121,7 +123,10 @@ export default function ImportCSVModal({
                     <>
                         <div className="import-instructions">
                             <h4>CSV File Format</h4>
-                            <p>Your CSV file should have the following columns:</p>
+                            <p>
+                                Your CSV file should have the following columns. Enter Value and
+                                Invested in {currency}, without currency symbols.
+                            </p>
                             <div className="csv-example">
                                 <code>Date,Value,Invested,Notes</code>
                                 <code>2024-01-15,10000,5000,"Initial deposit"</code>

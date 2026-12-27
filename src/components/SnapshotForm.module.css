@@ -59,6 +59,7 @@
 .currencyInput {
     position: relative;
 }
+.currencyInput input,
 :global(.native-modal) .currencyInput input {
     padding-inline-end: 52px;
 }
