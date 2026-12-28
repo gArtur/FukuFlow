@@ -6,8 +6,9 @@ import {
     type PerformanceReason,
 } from '../utils/performance';
 import { orderedSnapshots } from '../utils/snapshotOrder';
+import { calculateSnapshotPeriod } from '../utils/previewSnapshot';
 
-/** Snapshot display values use the same financial result as its period chart. */
+/** Snapshot display values use the shared snapshot period and calendar performance results. */
 export interface EnhancedSnapshot extends ValueEntry {
     cumInvested: number | null;
     periodGL: number | null;
@@ -31,37 +32,25 @@ export function useSnapshotHistory(
     return useMemo(() => {
         if (!valueHistory?.length) return [];
         const history = orderedSnapshots(valueHistory);
-        let previousDistinctDay: string | undefined;
         const enhanced = history.map((entry, index) => {
             const day = entry.date.slice(0, 10);
             const earlierSameDay = history[index + 1]?.date.slice(0, 10) === day;
-            const previousDay = history[index - 1]?.date.slice(0, 10);
-            if (previousDay && previousDay !== day) previousDistinctDay = previousDay;
-            // Same-day records share the preceding close. The prefix retains each
-            // movement up to this record and excludes any later same-day record.
-            const scope = [
-                {
-                    id: 'asset',
-                    purchaseDate: purchaseDate ?? history[0].date,
-                    valueHistory: history.slice(0, index + 1),
-                },
-            ];
+            const asset = { id: 'asset', purchaseDate: purchaseDate ?? history[0].date };
+            const preceding = history.slice(0, index);
+            const scope = [{ ...asset, valueHistory: [...preceding, entry] }];
             const end = new Date(day);
-            const start = previousDistinctDay
-                ? new Date(Date.parse(previousDistinctDay) + 86400000)
-                : end;
-            const period = calculatePerformance(scope, start, end);
+            const period = calculateSnapshotPeriod(asset, preceding, entry);
             const ytd = calculatePerformance(scope, new Date(day.slice(0, 4) + '-01-01'), end);
             return {
                 ...entry,
-                cumInvested: period.lifetimeGain === null ? null : period.currentInvested,
+                cumInvested: ytd.lifetimeGain === null ? null : ytd.currentInvested,
                 periodGL: period.calculatedGain,
                 periodGLPercent: period.gainPercent,
                 periodQuality:
                     earlierSameDay && period.quality === 'measured' ? 'estimated' : period.quality,
                 periodReasons: period.reasons,
-                cumGL: period.lifetimeGain,
-                roi: period.lifetimeReturn,
+                cumGL: ytd.lifetimeGain,
+                roi: ytd.lifetimeReturn,
                 ytdGL: ytd.calculatedGain,
                 ytdROI: ytd.gainPercent,
                 ytdQuality:

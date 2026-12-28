@@ -2,7 +2,7 @@ import { useSettings } from '../contexts/SettingsContext';
 import { usePrivacy } from '../contexts/PrivacyContext';
 import { formatCurrency, formatPercent } from '../utils';
 import { performanceReasonLabels } from '../utils/performance';
-import type { SnapshotPerformancePreview } from '../utils/previewSnapshot';
+import type { SnapshotPeriodResult } from '../utils/previewSnapshot';
 import styles from './SnapshotForm.module.css';
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', {
@@ -12,7 +12,7 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'UTC',
 });
 
-export default function SnapshotPreview({ preview }: { preview: SnapshotPerformancePreview }) {
+export default function SnapshotPreview({ preview }: { preview: SnapshotPeriodResult }) {
     const { currency } = useSettings();
     const { isHidden } = usePrivacy();
     const { calculatedGain: gain, gainPercent: rate } = preview;
@@ -55,15 +55,10 @@ export default function SnapshotPreview({ preview }: { preview: SnapshotPerforma
                 </span>
             </div>
             <p className={styles.previewDate}>{range}</p>
-            {(preview.sameDay || preview.reasons.length > 0) && (
+            {preview.reasons.length > 0 && (
                 <ul className={styles.previewReasons}>
-                    {preview.sameDay && <li>Compared with the previous valuation on this date</li>}
                     {preview.reasons.map(reason => (
-                        <li key={reason}>
-                            {preview.sameDay && reason === 'non-positive-basis'
-                                ? 'The previous valuation must be positive to calculate a return'
-                                : performanceReasonLabels[reason]}
-                        </li>
+                        <li key={reason}>{performanceReasonLabels[reason]}</li>
                     ))}
                 </ul>
             )}

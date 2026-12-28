@@ -24,7 +24,12 @@ export default function SnapshotResult({
     stacked,
 }: Props) {
     const tone = amount === null ? undefined : amount >= 0 ? 'text-green' : 'text-red';
-    const status = quality === 'unavailable' || rate === null ? 'Return unavailable' : undefined;
+    const status =
+        quality === 'unavailable' || rate === null
+            ? 'Return unavailable'
+            : quality === 'estimated' && reasons?.includes('same-day-valuation')
+              ? 'Estimated return'
+              : undefined;
     const description = describeReturnQuality(rate === null ? 'unavailable' : quality, reasons);
     return (
         <span

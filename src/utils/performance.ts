@@ -21,6 +21,8 @@ export type PerformanceReason =
     | 'shortened-period'
     | 'no-exposure'
     | 'non-positive-basis'
+    | 'same-day-valuation'
+    | 'non-positive-previous-valuation'
     | 'invalid-data';
 
 export const performanceReasonLabels: Record<PerformanceReason, string> = {
@@ -33,6 +35,9 @@ export const performanceReasonLabels: Record<PerformanceReason, string> = {
     'shortened-period': 'Return is calculated from the first recorded valuation',
     'no-exposure': 'No capital at work during this period',
     'non-positive-basis': 'There is not enough invested capital to calculate a return',
+    'same-day-valuation': 'Compared with the previous valuation on this date',
+    'non-positive-previous-valuation':
+        'The previous valuation must be positive to calculate a return',
     'invalid-data': 'Some recorded values are invalid',
 };
 

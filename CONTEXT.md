@@ -65,6 +65,8 @@ _Avoid_: list view, grid.
 A recorded value of an asset on a given date, optionally carrying an investment change.
 _Avoid_: entry, update, transaction, reading.
 
+For consecutive Snapshots on the same calendar day, the preview and Snapshot History Period Gain/Loss use the preceding Snapshot as an estimated opening valuation, with the new Investment Change deducted and a positive preceding value required for a return. YTD, Lifetime Gain/Loss and calendar-period chart results retain their canonical methodologies.
+
 **Investment Change**:
 The net cash flow into or out of an asset recorded on a snapshot (deposit positive, withdrawal negative). Summed with recorded historical opening capital it produces Invested Capital.
 _Avoid_: flow, contribution, deposit (as the field name).

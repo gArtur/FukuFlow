@@ -200,6 +200,86 @@ describe('useSnapshotHistory', () => {
         expect(result.current[0]).toMatchObject({ periodGL: 20, cumGL: 70 });
     });
 
+    it('estimates period return between same-day snapshots while retaining calendar YTD and lifetime results', () => {
+        const history: ValueEntry[] = [
+            { id: 1, date: '2026-12-28', value: 24000, flowKind: 'opening', openingCapital: 23000 },
+            { id: 2, date: '2026-12-28', value: 24050, flowKind: 'external', investmentChange: 5 },
+        ];
+        const { result } = renderHook(() => useSnapshotHistory(history));
+        const [latest, opening] = result.current;
+        expect(latest).toMatchObject({
+            periodGL: 45,
+            periodQuality: 'estimated',
+            ytdGL: 45,
+            ytdROI: null,
+            cumInvested: 23005,
+            cumGL: 1045,
+        });
+        expect(latest.periodGLPercent).toBeCloseTo(0.1875, 6);
+        expect(latest.roi).toBeCloseTo(4.54249, 5);
+        expect(opening).toMatchObject({ periodGL: null, periodGLPercent: null, cumGL: 1000 });
+    });
+
+    it('compares each same-day entry with exactly its predecessor while YTD includes all dated movements', () => {
+        const history: ValueEntry[] = [
+            {
+                id: 4,
+                date: '2025-06-30T06:00:00Z',
+                value: 1000,
+                flowKind: 'external',
+                investmentChange: -200,
+            },
+            { id: 1, date: '2025-05-31', value: 1000, flowKind: 'opening', openingCapital: 1000 },
+            {
+                id: 3,
+                date: '2025-06-30T07:00:00Z',
+                value: 1250,
+                flowKind: 'external',
+                investmentChange: 100,
+            },
+            {
+                id: 2,
+                date: '2025-06-30T08:00:00Z',
+                value: 1100,
+                flowKind: 'external',
+                investmentChange: 0,
+            },
+        ];
+        const { result } = renderHook(() => useSnapshotHistory(history));
+        const [latest, funded, firstThatDay] = result.current;
+        expect(latest).toMatchObject({
+            id: 4,
+            periodGL: -50,
+            periodGLPercent: -4,
+            periodQuality: 'estimated',
+            ytdGL: 100,
+            ytdROI: 10,
+            cumInvested: 900,
+        });
+        expect(funded).toMatchObject({
+            id: 3,
+            periodGL: 50,
+            periodQuality: 'estimated',
+            ytdGL: 150,
+        });
+        expect(funded.periodGLPercent).toBeCloseTo(4.54545, 5);
+        expect(firstThatDay).toMatchObject({ id: 2, periodGL: 100, periodGLPercent: 10 });
+    });
+
+    it('retains the same-day amount when there is no positive prior value for a return', () => {
+        const history: ValueEntry[] = [
+            { id: 1, date: '2025-06-30', value: 0, flowKind: 'opening', openingCapital: 0 },
+            { id: 2, date: '2025-06-30', value: 100, flowKind: 'external', investmentChange: 50 },
+        ];
+        const { result } = renderHook(() => useSnapshotHistory(history));
+        expect(result.current[0]).toMatchObject({
+            periodGL: 50,
+            periodGLPercent: null,
+            periodQuality: 'unavailable',
+        });
+        expect(result.current[0].periodReasons).toContain('non-positive-previous-valuation');
+    });
+
     it('orders same-day snapshots by id regardless of timestamp', () => {
         const history: ValueEntry[] = [
             { id: 1, date: '2025-06-30T12:00:00Z', value: 100 },
