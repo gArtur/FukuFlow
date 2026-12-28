@@ -35,10 +35,10 @@ test('a fresh Snapshot replaces an estimated valuation for the selected owner', 
         await expect(valuationDetails).toBeHidden();
         await expect(chart.getByTestId('risk-coverage')).toBeHidden();
         await page.setViewportSize({ width: 390, height: 844 });
-        await chart.getByLabel('Performance and risk information').click();
+        await chart.getByRole('button', { name: 'Metric details' }).click();
         await expect(chart.getByTestId('risk-coverage')).toBeVisible();
         await expect(valuationDetails).toBeVisible();
-        await chart.getByLabel('Performance and risk information').click();
+        await chart.getByRole('button', { name: 'Metric details' }).click();
         await expect(chart.getByTestId('risk-coverage')).toBeHidden();
         await page.setViewportSize({ width: 1280, height: 720 });
         const january = async () => {
@@ -50,13 +50,13 @@ test('a fresh Snapshot replaces an estimated valuation for the selected owner', 
         const status = page.getByLabel('Valuation status', { exact: true });
         await status.locator('summary').click();
         await expect(status).toContainText('Monthly fund');
-        await expect(status).toContainText('Opening 1/1');
-        await expect(status).toContainText('Closing 0/1');
-        await expect(status).toContainText('Estimated');
+        await expect(status).toContainText('at start 1/1');
+        await expect(status).toContainText('At end 0/1');
+        await expect(status).toContainText('Return unavailable');
         const dates = status.getByRole('table', { name: 'Asset valuation dates' });
         await expect(dates).toBeVisible();
         await expect(
-            dates.getByRole('rowheader', { name: /Monthly fund.*Check valuation/ })
+            dates.getByRole('rowheader', { name: /Monthly fund.*Update closing value/ })
         ).toBeVisible();
         await page.setViewportSize({ width: 390, height: 844 });
         await expect(dates).toBeVisible();
@@ -64,13 +64,13 @@ test('a fresh Snapshot replaces an estimated valuation for the selected owner', 
         await page.setViewportSize({ width: 1280, height: 720 });
         await seedSnapshot(request, token, id, { date: '2025-01-15', value: 100 });
         await january();
-        await expect(status).toContainText('Closing 1/1');
+        await expect(status).toContainText('At end 1/1');
         await expect(status).toContainText('Estimated');
         await status.locator('summary').click();
         await expect(
             dates.getByRole('rowheader', { name: 'Monthly fund', exact: true })
         ).toBeVisible();
-        await expect(dates.getByText('Check valuation')).toHaveCount(0);
+        await expect(dates.getByText('Update closing value')).toHaveCount(0);
     } finally {
         await deleteAsset(request, token, id);
         await deletePerson(request, token, ownerId);

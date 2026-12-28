@@ -71,7 +71,7 @@ export function parseSnapshotCsv(text: string): ParsedSnapshot[] {
             value = '';
         } else value += char;
     }
-    if (quoted) throw new Error('Unclosed quoted CSV field');
+    if (quoted) throw new Error('Check the CSV file for a missing closing quotation mark');
     records.push([...columns, value.trim()]);
     const hasHeader = records[0]?.[0].toLowerCase() === 'date';
     const extended = hasHeader && records[0][4]?.toLowerCase() === 'flow kind';
@@ -99,7 +99,9 @@ export function parseSnapshotCsv(text: string): ParsedSnapshot[] {
         };
         if (extended) {
             if (flowKind && !['opening', 'external', 'transfer'].includes(flowKind))
-                throw new Error('Invalid Snapshot flow kind');
+                throw new Error(
+                    'Check the Snapshot type in the CSV file. Use opening balance (opening), investment change (external), or transfer.'
+                );
             if (flowKind) snapshot.flowKind = flowKind as ValueEntry['flowKind'];
             if (flowKind === 'opening') {
                 if (openingCapital && !Number.isFinite(Number(openingCapital)))

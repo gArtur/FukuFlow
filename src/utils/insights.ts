@@ -38,6 +38,8 @@ export interface AssetResult extends Metrics {
     closingSnapshot: ValueEntry;
     estimated: boolean;
     valuationOverdue: boolean;
+    openingValuationOverdue: boolean;
+    closingValuationOverdue: boolean;
 }
 export interface Report extends Metrics {
     measured: boolean;
@@ -180,16 +182,21 @@ export function buildReport(
             missingAssets.push(asset);
             continue;
         }
-        const values = metrics(calculatePerformance([asset], from, to));
+        const performance = calculatePerformance([asset], from, to);
+        const values = metrics(performance);
+        const inactive = performance.coverage[0].inactive;
         const first = history[0];
         const knownFunding = first.flowKind === 'external' && (first.investmentChange ?? 0) > 0;
         const missingOpening =
             !openingSnapshot && asset.purchaseDate.slice(0, 10) < start && !knownFunding;
         if (missingOpening) openingStatus.expected++;
-        const openingFresh = openingSnapshot
-            ? countValuation(openingStatus, openingMonth, asset, openingSnapshot)
-            : !missingOpening;
-        const closingFresh = countValuation(closingStatus, closingMonth, asset, closingSnapshot);
+        const openingFresh =
+            inactive ||
+            (openingSnapshot
+                ? countValuation(openingStatus, openingMonth, asset, openingSnapshot)
+                : !missingOpening);
+        const closingFresh =
+            inactive || countValuation(closingStatus, closingMonth, asset, closingSnapshot);
         rows.push({
             asset,
             openingSnapshot,
@@ -197,16 +204,28 @@ export function buildReport(
             ...values,
             estimated: !openingFresh || !closingFresh || values.quality !== 'measured',
             valuationOverdue: !openingFresh || !closingFresh,
+            openingValuationOverdue: !openingFresh,
+            closingValuationOverdue: !closingFresh,
         });
     }
     const values = metrics(calculatePerformance(assets, from, to));
-    const measured = rows.some(row => row.closingSnapshot.date.slice(0, 10) >= start);
+    const allInactive =
+        values.opening === 0 &&
+        values.closing === 0 &&
+        rows.length > 0 &&
+        missingAssets.length === 0 &&
+        rows.every(row => row.coverage[0].inactive);
+    const measured =
+        allInactive ||
+        rows.some(
+            row => row.closingSnapshot.date.slice(0, 10) >= start && !row.coverage[0].inactive
+        );
     const provisional =
         ongoing ||
         !rows.length ||
         openingStatus.updated < openingStatus.expected ||
         closingStatus.updated < closingStatus.expected ||
-        (measured && values.quality !== 'measured');
+        (measured && !allInactive && values.quality !== 'measured');
     return {
         measured,
         missingAssets,

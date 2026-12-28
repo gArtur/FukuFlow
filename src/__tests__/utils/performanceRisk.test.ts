@@ -53,6 +53,48 @@ describe('annualized Modified Dietz estimate', () => {
         ).toBeNull();
     });
 
+    it.each([false, true])(
+        'does not require a new valuation for an asset withdrawn before the measured year (zero confirmation: %s)',
+        confirmZero => {
+            const active = asset([opening('2023-12-15', 100), close('2024-12-18', 125)]);
+            const closed = {
+                ...asset([
+                    opening('2023-10-01', 100),
+                    close('2023-11-15', 0, -100),
+                    ...(confirmZero ? [close('2024-01-15', 0)] : []),
+                ]),
+                id: 'closed',
+            };
+            const result = calculatePerformance(
+                [active, closed],
+                new Date('2024-01-01'),
+                new Date('2024-12-31')
+            );
+            expect(annualizedModifiedDietz(result)).toBe(25);
+            expect(result.reasons).toEqual(['carried-valuation']);
+        }
+    );
+
+    it('does not exempt an asset with an intervening nonzero valuation', () => {
+        const active = asset([opening('2023-12-15', 100), close('2024-12-18', 125)]);
+        const reopened = {
+            ...asset([
+                opening('2023-10-01', 100),
+                close('2023-11-15', 0, -100),
+                close('2024-06-15', 10),
+                close('2024-07-15', 0),
+            ]),
+            id: 'reopened',
+        };
+        const result = calculatePerformance(
+            [active, reopened],
+            new Date('2024-01-01'),
+            new Date('2024-12-31')
+        );
+        expect(result.coverage.find(item => item.assetId === 'reopened')?.inactive).toBe(false);
+        expect(annualizedModifiedDietz(result)).toBeNull();
+    });
+
     it('requires both boundaries to be current for every asset in a mixed-frequency portfolio', () => {
         const quarterly = {
             ...asset([opening('2023-10-15', 100), close('2024-10-18', 125)]),

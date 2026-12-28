@@ -39,7 +39,7 @@ function observations(
 ): ReactNode[] {
     if (!report.assets.length) return ['Add a Snapshot to start tracking this period.'];
     if (!report.measured)
-        return ['No Snapshot in this period. Balances use the last known valuations.'];
+        return ['No new valuations in this period. Using values from the latest Snapshots.'];
     if (report.opening === null || report.result === null || report.change === null)
         return ['Add an opening valuation to calculate gains and returns.'];
     const notes: ReactNode[] = [];

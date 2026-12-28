@@ -1,6 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { cx } from '../../utils';
+import {
+    isPasswordValid,
+    PASSWORD_MIN_LENGTH,
+    PASSWORD_MAX_LENGTH,
+} from '../../utils/passwordPolicy';
 import styles from './Settings.module.css';
 
 export function SecuritySettings() {
@@ -23,8 +28,10 @@ export function SecuritySettings() {
             return;
         }
 
-        if (newPassword.length < 4) {
-            setError('New password must be at least 4 characters');
+        if (!isPasswordValid(newPassword)) {
+            setError(
+                `Use ${PASSWORD_MIN_LENGTH}–${PASSWORD_MAX_LENGTH} characters, including an uppercase letter, a lowercase letter and a number.`
+            );
             return;
         }
 
@@ -143,7 +150,8 @@ export function SecuritySettings() {
                                 value={newPassword}
                                 onChange={e => setNewPassword(e.target.value)}
                                 required
-                                minLength={4}
+                                minLength={PASSWORD_MIN_LENGTH}
+                                maxLength={PASSWORD_MAX_LENGTH}
                                 disabled={isLoading}
                                 data-testid="new-password-input"
                             />

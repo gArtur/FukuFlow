@@ -14,8 +14,10 @@ export default function Waterfall({ report }: { report: Balances }) {
     if (opening === null || result === null || net === null)
         return (
             <p>
-                {opening === null ? 'Opening valuation unavailable.' : 'Gain/Loss unavailable.'} Net
-                Investment Changes {money(net, true)} · Closing {money(closing)}
+                {opening === null
+                    ? 'Add an opening valuation to calculate this period.'
+                    : 'Gain/Loss cannot be calculated from the recorded values.'}{' '}
+                Net Investment Changes {money(net, true)} · Closing {money(closing)}
             </p>
         );
     const middle = opening + net;

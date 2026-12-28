@@ -99,3 +99,16 @@
 .comparison tbody td:last-child {
     font-weight: 600;
 }
+.notice,
+.valuationDetails {
+    color: var(--text-secondary);
+    line-height: 1.5;
+    margin-top: var(--space-sm);
+}
+.valuationDetails summary {
+    cursor: pointer;
+}
+.valuationDetails ul {
+    margin: 4px 0 0;
+    padding-inline-start: 20px;
+}

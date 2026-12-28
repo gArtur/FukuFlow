@@ -70,28 +70,69 @@
 }
 .metricInformation {
     margin-top: var(--space-sm);
-}
-.metricLabelWithInfo {
-    display: flex;
-    align-items: center;
-    gap: 2px;
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.5;
 }
 .metricInfoButton {
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    width: 24px;
-    height: 24px;
-    margin-block: -3px;
-    padding: 0;
+    gap: 4px;
+    min-height: 28px;
+    margin: 4px auto 0;
+    padding: 4px 8px;
     border: 0;
     background: transparent;
     border-radius: var(--radius-sm);
     color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 400;
     cursor: pointer;
 }
 .metricInfoButton:hover,
+.metricInfoButton:focus-visible,
 .metricInfoButton[aria-expanded='true'] {
     color: var(--text-primary);
+}
+.metricExplanations {
+    display: grid;
+    gap: var(--space-md);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.metricExplanations dt,
+.metricInformation h3 {
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--text-primary);
+}
+.metricExplanations dd {
+    margin: 4px 0 0;
+}
+.metricInformation h3 {
+    margin: 16px 0 4px;
+}
+.metricInformation > p {
+    text-align: left;
+    font-size: inherit;
+    margin: 0;
+}
+.coverageList {
+    margin: 4px 0 0;
+    padding-inline-start: 20px;
+}
+.methodology {
+    margin-top: 12px;
+}
+.methodology summary {
+    cursor: pointer;
+}
+.methodology p {
+    margin-top: 6px;
+}
+@media (max-width: 640px) {
+    .metricExplanations {
+        grid-template-columns: 1fr;
+    }
 }
