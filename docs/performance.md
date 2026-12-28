@@ -17,6 +17,8 @@ FukuFlow uses one calculation model for Dashboard, My Assets, Asset Detail, Insi
 - **Monthly Max Drawdown** is the largest observed monthly peak-to-trough decline within linked comparable monthly return segments.
 - **Monthly Volatility** is sample standard deviation of comparable monthly returns in the longest contiguous valid segment, with the most recent segment preferred on ties. The app shows monthly observation counts and partial coverage.
 
+Snapshot preview and individual Snapshot History entries compare with the preceding recorded valuation. For consecutive valuations on the same calendar day, Gain/Loss and return use the preceding valuation and subsequent Investment Change, with the return explicitly labeled as an estimate when the basis is positive. Calendar YTD, monthly risk and annualization use calendar evidence. A selected-period view of a single asset with only same-day observations can also display an estimated first-to-last return.
+
 Lifetime Gain/Loss uses known historical Invested Capital. The Dashboard's Metric details button below the metrics explains each figure, identifies months with missing data, and provides the calculation methodology. Per-asset opening and closing dates and overdue valuations are available in the expandable Insights status.
 
 ## Reading Insights

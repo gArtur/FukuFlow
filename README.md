@@ -59,15 +59,15 @@ Explore comparable monthly returns for your portfolio and individual investments
 
 ### Household and asset management
 
-Track investments across household members, record opening balances and dated valuations, set valuation schedules, and import existing snapshot history from CSV. Preview Gain/Loss when recording or editing a Snapshot. Record linked transfers between assets with calculated post-transfer values, editable estimates and separate departure and arrival dates.
+Track investments across household members, add assets with optional initial valuations, record opening balances and dated Snapshots, and import existing history from CSV. Preview Gain/Loss when recording or editing a Snapshot, including clearly labeled same-day return estimates. Record linked transfers between assets with calculated post-transfer values, editable estimates and separate departure and arrival dates.
 
 <a href="assets/readme/transfer.png"><img src="assets/readme/transfer.png" alt="Linked asset transfer with calculated balances and editable post-transfer values" width="100%" /></a>
 
 ### Guided setup
 
-Set up a portfolio in three guided steps: choose the currency and owner, add the first asset, and record its first valuation. Preview Total Worth, Invested Capital and Gain/Loss as you enter data, then resume setup later or restore an existing backup.
+Build your portfolio in four guided steps: set preferences, add people, add assets, and review the household overview. Record optional initial valuations when adding assets or enter them later. Preview Total Worth, Invested Capital and Gain/Loss, save progress as you go, and resume setup from Dashboard or Settings.
 
-<a href="assets/readme/onboarding.png"><img src="assets/readme/onboarding.png" alt="Three-step onboarding wizard with first valuation and live portfolio preview" width="100%" /></a>
+<a href="assets/readme/onboarding.png"><img src="assets/readme/onboarding.png" alt="Four-step onboarding wizard with grouped household portfolio review" width="100%" /></a>
 
 ### Privacy, flexibility, and accessibility
 
@@ -83,6 +83,14 @@ Mask monetary amounts with Privacy mode, keep trends visible, export and restore
 
 <details>
 <summary>More screenshots</summary>
+
+**Optional initial valuation**
+
+![Add Asset with optional first valuation](assets/readme/add-asset.png)
+
+**Onboarding asset setup**
+
+![Onboarding assets with optional valuation and portfolio preview](assets/readme/onboarding-assets.png)
 
 **Snapshot preview**
 

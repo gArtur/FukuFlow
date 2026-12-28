@@ -24,9 +24,11 @@ Authenticated portfolio routes require an `Authorization: Bearer <token>` header
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | GET | `/api/assets` | List all assets with history |
-| POST | `/api/assets` | Add a new asset |
+| POST | `/api/assets` | Add an asset with an optional initial valuation |
 | PUT | `/api/assets/:id` | Update an asset |
 | DELETE | `/api/assets/:id` | Delete an asset |
+
+Asset creation accepts an optional `initialValuation` payload with the first Snapshot date, value, Investment Change or opening capital, and funding classification. The asset and first valuation are saved atomically. Assets can also be created without a Snapshot.
 
 ## Snapshots
 | Method | Endpoint | Description |
