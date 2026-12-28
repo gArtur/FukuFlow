@@ -301,6 +301,27 @@ test('My Assets labels its effective Gain/Loss range in Cards and Table', async 
     await expect(assets).not.toContainText('YTD');
 });
 
+test('copies an asset value when the Clipboard API is unavailable', async ({ dashboard }) => {
+    await dashboard.goto();
+    const { page } = dashboard;
+    const card = dashboard.assetCard('Dashboard ETF');
+    await page.context().grantPermissions(['clipboard-write', 'clipboard-read']);
+    await page.evaluate(async () => {
+        await navigator.clipboard.writeText('previous clipboard contents');
+        Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
+    });
+
+    await card.getByRole('button', { name: /Copy value for Dashboard ETF/ }).click();
+    await expect(card.getByRole('status')).toHaveText('Copied!');
+    await expect(page).toHaveURL('/');
+
+    const copiedValue = await page.evaluate(() => {
+        Reflect.deleteProperty(navigator, 'clipboard');
+        return navigator.clipboard.readText();
+    });
+    expect(copiedValue).toBe('10000');
+});
+
 test('five alphabetical cards fit the desktop and retain distinct keyboard actions at 320px', async ({
     dashboard,
     request,
