@@ -8,7 +8,7 @@ const {
     validateSnapshotBulk,
     validateUuidParam,
 } = require('../validation/schemas');
-const { insertAsset, addSnapshots, SnapshotConflict } = require('../db-helpers');
+const { insertAsset, createAssetWithValuation, addSnapshots, SnapshotConflict } = require('../db-helpers');
 const { completeTransferIds } = require('../transfers');
 
 const ALLOWED_ASSET_UPDATE_FIELDS = Object.freeze(
@@ -74,9 +74,17 @@ router.get('/', (req, res) => {
 // POST create asset
 router.post('/', validateAsset, (req, res) => {
     const db = req.app.locals.db;
-    const asset = req.body;
+    const { initialValuation, ...asset } = req.body;
     const id = asset.id || randomUUID();
     try {
+        if (initialValuation) {
+            const created = createAssetWithValuation(
+                db,
+                { ...asset, id, purchaseDate: initialValuation.date },
+                initialValuation
+            );
+            return res.status(201).json(created);
+        }
         insertAsset(db, { ...asset, id });
         res.status(201).json({ ...asset, id, valueHistory: [] });
     } catch {

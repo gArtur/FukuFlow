@@ -1,0 +1,62 @@
+.fields {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+.fields.fields :global(.form-group) {
+    margin: 0;
+}
+.fields :global(.form-label) {
+    text-transform: none;
+    letter-spacing: normal;
+}
+
+.optional {
+    border-top: 1px solid var(--border-color);
+    padding-top: 12px;
+    margin-top: 16px;
+}
+.toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    background: none;
+    border: 0;
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+    padding: 8px 0;
+    color: var(--text-primary);
+    font-weight: 600;
+    font-size: 14px;
+}
+.toggle[aria-expanded='true'] {
+    margin-bottom: 12px;
+}
+
+.toggle::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: rotate(-45deg);
+    margin: 0 4px;
+}
+.toggle[aria-expanded='true']::before {
+    transform: rotate(45deg);
+}
+
+@media (max-width: 767px) {
+    .actions.actions :global(.btn-primary),
+    .actions.actions :global(.btn-secondary) {
+        flex: 1 1 0;
+        max-width: none;
+        white-space: nowrap;
+    }
+}

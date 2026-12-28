@@ -33,6 +33,22 @@ const schemas = {
         currentValue: Joi.number().min(0).default(0),
         valuationFrequency: valuationFrequency.default('monthly'),
         symbol: Joi.string().max(20).allow('', null).optional(),
+        initialValuation: Joi.object({
+            value: Joi.number().min(0).required(),
+            date: Joi.string().isoDate().required(),
+            flowKind: Joi.string().valid('opening', 'external').required(),
+            investmentChange: Joi.when('flowKind', {
+                is: 'external',
+                then: Joi.number().positive().required(),
+                otherwise: Joi.number().valid(0).default(0),
+            }),
+            openingCapital: Joi.when('flowKind', {
+                is: 'opening',
+                then: Joi.number().min(0).allow(null).default(null),
+                otherwise: Joi.forbidden(),
+            }),
+            notes: Joi.string().max(1000).allow('').default(''),
+        }),
     }),
 
     assetUpdate: Joi.object({

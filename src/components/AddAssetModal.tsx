@@ -1,14 +1,17 @@
 import ModalBase from './ModalBase';
 import Icon from './Icon';
 import ValuationFrequencyField from './ValuationFrequencyField';
+import InitialValuationFields from './InitialValuationFields';
+import { evaluateInitialValuation, newInitialValuation } from '../utils/initialValuation';
+import styles from './InitialValuationFields.module.css';
 import { useState } from 'react';
-import type { Asset, AssetCategory, Person, ValuationFrequency } from '../types';
+import type { Asset, AssetCategory, Person, ValuationFrequency, CreateAssetInput } from '../types';
 import { useSettings } from '../contexts/SettingsContext';
 
 interface AddAssetModalProps {
     isOpen: boolean;
     onClose: () => void;
-    onSubmit: (asset: Omit<Asset, 'id' | 'valueHistory'>) => void;
+    onSubmit: (asset: CreateAssetInput) => Promise<Asset | undefined>;
     editAsset?: Asset | null;
     onUpdate?: (id: string, updates: Partial<Omit<Asset, 'id' | 'valueHistory'>>) => void;
     persons: Person[];
@@ -29,6 +32,13 @@ export default function AddAssetModal({
         persons.find(person => person.id === defaultOwnerId)?.id ?? persons[0]?.id ?? '';
     const [prevEditAssetId, setPrevEditAssetId] = useState(editAsset?.id);
 
+    const [prevOpen, setPrevOpen] = useState(isOpen);
+    const [showValuation, setShowValuation] = useState(false);
+    const [draft, setDraft] = useState(newInitialValuation);
+    const [submitting, setSubmitting] = useState(false);
+    const [error, setError] = useState('');
+    const { snapshot } = evaluateInitialValuation(draft);
+
     // Initialize state (logic handled in useState or prop change check)
     const [name, setName] = useState(editAsset?.name || '');
     const [category, setCategory] = useState<AssetCategory>(
@@ -37,7 +47,11 @@ export default function AddAssetModal({
     const [ownerId, setOwnerId] = useState(editAsset?.ownerId || preferredOwner);
 
     // Detect changes in editAsset prop (e.g. switching assets or switching between Add/Edit mode)
-    if (editAsset?.id !== prevEditAssetId) {
+    if (editAsset?.id !== prevEditAssetId || isOpen !== prevOpen) {
+        setPrevOpen(isOpen);
+        setShowValuation(false);
+        setDraft(newInitialValuation());
+        setError('');
         setPrevEditAssetId(editAsset?.id);
         if (editAsset) {
             setName(editAsset.name);
@@ -51,8 +65,9 @@ export default function AddAssetModal({
         }
     }
 
-    const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
+        if (submitting || (!editAsset && showValuation && !snapshot)) return;
         const valuationFrequency = new FormData(e.currentTarget).get(
             'valuationFrequency'
         ) as ValuationFrequency;
@@ -72,11 +87,27 @@ export default function AddAssetModal({
                 category,
                 ownerId,
                 valuationFrequency,
-                purchaseDate: new Date().toISOString().split('T')[0],
+                purchaseDate:
+                    showValuation && snapshot
+                        ? snapshot.date
+                        : new Date().toISOString().split('T')[0],
+                ...(showValuation && snapshot ? { initialValuation: snapshot } : {}),
                 purchaseAmount: 0,
                 currentValue: 0,
             };
-            onSubmit(assetData);
+            setSubmitting(true);
+            setError('');
+            try {
+                if (!(await onSubmit(assetData))) {
+                    setError('Could not create your asset. Try again.');
+                    return;
+                }
+            } catch {
+                setError('Could not create your asset. Try again.');
+                return;
+            } finally {
+                setSubmitting(false);
+            }
         }
 
         onClose();
@@ -92,6 +123,7 @@ export default function AddAssetModal({
             onClose={onClose}
             title={editAsset ? 'Edit Asset' : 'Add Asset'}
             testId="add-asset-modal"
+            busy={submitting}
         >
             {hasNoPersons && !editAsset ? (
                 <div className="modal-body">
@@ -175,20 +207,52 @@ export default function AddAssetModal({
                         </div>
 
                         <ValuationFrequencyField
-                            key={editAsset?.id}
+                            key={`${editAsset?.id ?? 'new'}-${isOpen}`}
                             initial={editAsset?.valuationFrequency}
                         />
+                        {!editAsset && (
+                            <section className={styles.optional}>
+                                <button
+                                    type="button"
+                                    className={styles.toggle}
+                                    onClick={() => setShowValuation(previous => !previous)}
+                                    aria-expanded={showValuation}
+                                    disabled={submitting}
+                                >
+                                    Add initial valuation (optional)
+                                </button>
+                                {showValuation && (
+                                    <InitialValuationFields
+                                        draft={draft}
+                                        onChange={setDraft}
+                                        prefix="asset-initial"
+                                        disabled={submitting}
+                                    />
+                                )}
+                            </section>
+                        )}
+                        {error && (
+                            <p role="alert" className="modal-error">
+                                {error}
+                            </p>
+                        )}
                     </div>
-                    <div className="modal-actions">
-                        <button type="button" className="btn-secondary" onClick={onClose}>
+                    <div className={`modal-actions ${styles.actions}`}>
+                        <button
+                            type="button"
+                            className="btn-secondary"
+                            onClick={onClose}
+                            disabled={submitting}
+                        >
                             Cancel
                         </button>
                         <button
                             type="submit"
                             className="btn-primary"
+                            disabled={submitting || (!editAsset && showValuation && !snapshot)}
                             data-testid="add-asset-submit"
                         >
-                            {editAsset ? 'Save Changes' : 'Add Asset'}
+                            {submitting ? 'Saving…' : editAsset ? 'Save Changes' : 'Add Asset'}
                         </button>
                     </div>
                 </form>

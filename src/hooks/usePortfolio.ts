@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { toast } from 'react-hot-toast';
-import type { Asset } from '../types';
+import type { Asset, CreateAssetInput } from '../types';
 import { ApiClient } from '../lib/apiClient';
 import { computePortfolioStats } from '../utils/portfolioStats';
 
@@ -35,21 +35,18 @@ export function usePortfolio() {
     const filteredAssets =
         selectedOwner === 'all' ? assets : assets.filter(a => a.ownerId === selectedOwner);
 
-    const addAsset = useCallback(
-        async (asset: Omit<Asset, 'id' | 'valueHistory'>): Promise<Asset | undefined> => {
-            try {
-                const newAsset = await ApiClient.addAsset(asset);
-                setAssets(prev => [...prev, newAsset]);
-                toast.success('Asset added successfully');
-                return newAsset;
-            } catch (error) {
-                console.error('Failed to add asset:', error);
-                toast.error('Failed to add asset');
-                return undefined;
-            }
-        },
-        []
-    );
+    const addAsset = useCallback(async (asset: CreateAssetInput): Promise<Asset | undefined> => {
+        try {
+            const newAsset = await ApiClient.addAsset(asset);
+            setAssets(prev => [...prev, newAsset]);
+            toast.success('Asset added successfully');
+            return newAsset;
+        } catch (error) {
+            console.error('Failed to add asset:', error);
+            toast.error('Failed to add asset');
+            return undefined;
+        }
+    }, []);
 
     const deleteAsset = useCallback(async (id: string) => {
         try {

@@ -1,13 +1,18 @@
 import { calculateLifetimeGain } from '../utils/performance';
 import { useState, useEffect, useRef, useLayoutEffect } from 'react';
 import { toast } from 'react-hot-toast';
-import type { Asset, AssetCategory, ValuationFrequency, Person } from '../types';
+import type { Asset, AssetCategory, ValuationFrequency, Person, CreateAssetInput } from '../types';
 import { useSettings } from '../contexts/SettingsContext';
 import { ApiClient } from '../lib/apiClient';
-import { parseValue, handleNumberInput, formatCurrency } from '../utils';
+import { formatCurrency } from '../utils';
 import { CURRENCY_OPTIONS, THEME_OPTIONS } from '../constants/settingsOptions';
 import Icon from './Icon';
-import CurrencyInput from './CurrencyInput';
+import InitialValuationFields from './InitialValuationFields';
+import {
+    evaluateInitialValuation,
+    newInitialValuation,
+    type InitialValuationDraft,
+} from '../utils/initialValuation';
 import ValuationFrequencyField from './ValuationFrequencyField';
 import styles from './Onboarding.module.css';
 
@@ -17,7 +22,7 @@ interface Props {
     onComplete: () => void | Promise<void>;
     persons: Person[];
     addPerson: (name: string) => Promise<Person | undefined>;
-    addAsset: (asset: Omit<Asset, 'id' | 'valueHistory'>) => Promise<Asset | undefined>;
+    addAsset: (asset: CreateAssetInput) => Promise<Asset | undefined>;
     updateAsset?: (
         id: string,
         updates: Partial<Omit<Asset, 'id' | 'valueHistory'>>
@@ -34,7 +39,7 @@ const titles = {
     value: 'Record its first valuation',
 };
 const progressKey = 'onboardingProgress';
-interface Progress {
+interface Progress extends InitialValuationDraft {
     step: Step;
     personName: string;
     createdAsset: Asset | null;
@@ -42,10 +47,6 @@ interface Progress {
     assetName: string;
     category: AssetCategory;
     valuationFrequency: ValuationFrequency;
-    value: string;
-    invested: string;
-    date: string;
-    flowKind: 'opening' | 'external';
 }
 
 function loadProgress(): Partial<Progress> {
@@ -83,12 +84,12 @@ export default function OnboardingWizard({
     const [valuationFrequency, setValuationFrequency] = useState<ValuationFrequency>(
         saved.valuationFrequency ?? 'monthly'
     );
-    const [value, setValue] = useState(saved.value ?? '');
-    const [invested, setInvested] = useState(saved.invested ?? '');
-    const [flowKind, setFlowKind] = useState<'opening' | 'external'>(
-        saved.flowKind === 'external' ? 'external' : 'opening'
-    );
-    const [date, setDate] = useState(saved.date ?? new Date().toISOString().slice(0, 10));
+    const [valuation, setValuation] = useState<InitialValuationDraft>(() => ({
+        value: saved.value ?? '',
+        invested: saved.invested ?? '',
+        date: saved.date ?? newInitialValuation().date,
+        flowKind: saved.flowKind === 'external' ? 'external' : 'opening',
+    }));
     const [createdAsset, setCreatedAsset] = useState(saved.createdAsset ?? null);
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState('');
@@ -96,16 +97,8 @@ export default function OnboardingWizard({
     const heading = useRef<HTMLHeadingElement>(null);
     const owner = persons.find(p => p.id === ownerId) ?? persons[0];
     const selectedCategory = categories.find(c => c.key === category) ?? categories[0];
-    const currentValue = parseValue(value);
-    const hasValidValue = /\d/.test(value) && Number.isFinite(currentValue);
-    const investedCapital = invested.trim()
-        ? parseValue(invested)
-        : flowKind === 'external'
-          ? currentValue
-          : null;
-    const hasValidInvestment =
-        (!invested.trim() || (/\d/.test(invested) && Number.isFinite(parseValue(invested)))) &&
-        (flowKind === 'opening' || (investedCapital ?? 0) > 0);
+    const { currentValue, hasValidValue, investedCapital, hasValidInvestment, snapshot } =
+        evaluateInitialValuation(valuation);
     const { lifetimeGain: rawGain, lifetimeReturn: gainPercent } = calculateLifetimeGain(
         currentValue,
         investedCapital ?? 0,
@@ -138,10 +131,7 @@ export default function OnboardingWizard({
             assetName,
             category,
             valuationFrequency,
-            value,
-            invested,
-            date,
-            flowKind,
+            ...valuation,
         };
         try {
             localStorage.setItem(progressKey, JSON.stringify(progress));
@@ -157,10 +147,7 @@ export default function OnboardingWizard({
         assetName,
         category,
         valuationFrequency,
-        value,
-        invested,
-        date,
-        flowKind,
+        valuation,
     ]);
 
     if (!isOpen) return null;
@@ -202,9 +189,8 @@ export default function OnboardingWizard({
         }
     }
 
-    async function finish(event: React.FormEvent) {
-        event.preventDefault();
-        if (submitting || !hasValidValue || !hasValidInvestment || !date) return;
+    async function finish(skipValuation = false) {
+        if (submitting || (!skipValuation && !snapshot)) return;
         if (!owner) {
             setStep('preferences');
             return;
@@ -222,17 +208,20 @@ export default function OnboardingWizard({
                 valuationFrequency,
                 ownerId: owner.id,
             };
-            let asset =
-                createdAsset && (!assets || assets.some(a => a.id === createdAsset.id))
-                    ? createdAsset
-                    : null;
+            let asset = createdAsset
+                ? assets
+                    ? (assets.find(a => a.id === createdAsset.id) ?? null)
+                    : createdAsset
+                : null;
+            const resumingCreatedAsset = Boolean(asset);
             if (!asset) {
                 asset =
                     (await addAsset({
                         ...details,
-                        purchaseDate: date,
+                        purchaseDate: skipValuation ? newInitialValuation().date : valuation.date,
                         purchaseAmount: 0,
                         currentValue: 0,
+                        ...(!skipValuation && snapshot ? { initialValuation: snapshot } : {}),
                     })) ?? null;
                 if (!asset) {
                     setError('Could not create your asset. Try again.');
@@ -250,10 +239,7 @@ export default function OnboardingWizard({
                             assetName,
                             category,
                             valuationFrequency,
-                            value,
-                            invested,
-                            date,
-                            flowKind,
+                            ...valuation,
                         })
                     );
                 } catch {
@@ -265,22 +251,22 @@ export default function OnboardingWizard({
                     return;
                 }
             }
-            await ApiClient.addSnapshot(asset.id, {
-                value: currentValue,
-                date: new Date(date).toISOString(),
-                investmentChange: flowKind === 'external' ? (investedCapital ?? 0) : 0,
-                flowKind,
-                ...(flowKind === 'opening' ? { openingCapital: investedCapital } : {}),
-                requestId: asset.id,
-                notes: '',
-            });
+            if (resumingCreatedAsset && !asset.valueHistory.length && !skipValuation && snapshot) {
+                await ApiClient.addSnapshot(asset.id, { ...snapshot, requestId: asset.id });
+            }
             toast.dismiss();
             await onComplete();
             localStorage.removeItem(progressKey);
             onClose();
-            toast.success('Your first valuation is saved.');
+            toast.success(
+                skipValuation ? 'Your first asset is saved.' : 'Your first valuation is saved.'
+            );
         } catch {
-            setError('Could not save your valuation. Try again.');
+            setError(
+                skipValuation
+                    ? 'Could not create your asset. Try again.'
+                    : 'Could not save your valuation. Try again.'
+            );
         } finally {
             setSubmitting(false);
         }
@@ -550,93 +536,44 @@ export default function OnboardingWizard({
                         </form>
                     )}
                     {step === 'value' && (
-                        <form onSubmit={finish} className={styles.wizardForm}>
+                        <form
+                            onSubmit={event => {
+                                event.preventDefault();
+                                void finish();
+                            }}
+                            className={styles.wizardForm}
+                        >
                             <p>
                                 Enter the first recorded value and how the asset entered your
-                                portfolio.
+                                portfolio. You can also add a valuation later.
                             </p>
-                            <div className="form-group">
-                                <label className="form-label" htmlFor="onboarding-flow-kind">
-                                    First valuation type
-                                </label>
-                                <select
-                                    id="onboarding-flow-kind"
-                                    className="form-select"
-                                    value={flowKind}
-                                    onChange={event =>
-                                        setFlowKind(event.target.value as 'opening' | 'external')
-                                    }
-                                >
-                                    <option value="opening">Existing holding</option>
-                                    <option value="external">New funding on this date</option>
-                                </select>
-                            </div>
-                            <div className="form-group">
-                                <label className="form-label" htmlFor="onboarding-value">
-                                    Current value
-                                </label>
-                                <CurrencyInput
-                                    id="onboarding-value"
-                                    className="form-input"
-                                    value={value}
-                                    onChange={e => handleNumberInput(e.target.value, setValue)}
-                                    placeholder="0.00"
-                                    required
-                                    data-testid="onboarding-value-input"
-                                />
-                            </div>
-                            <div className="form-group">
-                                <label className="form-label" htmlFor="onboarding-invested">
-                                    {flowKind === 'opening'
-                                        ? 'Invested Capital'
-                                        : 'Investment Change'}
-                                </label>
-                                <CurrencyInput
-                                    id="onboarding-invested"
-                                    className="form-input"
-                                    value={invested}
-                                    onChange={e => handleNumberInput(e.target.value, setInvested)}
-                                    placeholder={
-                                        flowKind === 'opening'
-                                            ? 'Unknown if empty'
-                                            : 'Same as current value'
-                                    }
-                                    data-testid="onboarding-invested-input"
-                                />
-                                <small className="form-hint">
-                                    {flowKind === 'opening'
-                                        ? 'Historical capital may be unknown. It is not a new contribution on the valuation date.'
-                                        : 'Enter actual funding on the valuation date. Leave empty to use the current value.'}
-                                </small>
-                            </div>
-                            <div className="form-group">
-                                <label className="form-label" htmlFor="onboarding-date">
-                                    Valuation date
-                                </label>
-                                <input
-                                    id="onboarding-date"
-                                    type="date"
-                                    className="form-input"
-                                    value={date}
-                                    onChange={e => setDate(e.target.value)}
-                                    required
-                                    data-testid="onboarding-value-date"
-                                />
-                            </div>
+                            <InitialValuationFields
+                                draft={valuation}
+                                onChange={setValuation}
+                                prefix="onboarding"
+                                disabled={submitting}
+                            />
                             {feedback}
                             <div className={styles.actions}>
                                 {back}
                                 <button
                                     type="submit"
                                     className="btn-primary"
-                                    disabled={
-                                        submitting || !hasValidValue || !hasValidInvestment || !date
-                                    }
+                                    disabled={submitting || !snapshot}
                                     data-testid="onboarding-value-submit"
                                 >
                                     {submitting ? 'Saving…' : 'Create portfolio'}
                                 </button>
                             </div>
+                            <button
+                                type="button"
+                                className={styles.textButton}
+                                disabled={submitting}
+                                onClick={() => void finish(true)}
+                                data-testid="onboarding-skip-valuation"
+                            >
+                                Skip valuation
+                            </button>
                         </form>
                     )}
                 </div>
