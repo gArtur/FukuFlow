@@ -43,11 +43,11 @@ Download the portable `fukuflow.exe` from the [latest release](https://github.co
 
 ### Portfolio overview
 
-Explore Total Worth, Invested Capital, asset allocation and lifetime or period performance. All portfolio views share a daily-weighted Modified Dietz return estimate. View Annualized Return when the measured period supports it, Monthly Max Drawdown and Monthly Volatility, with valuation and risk coverage indicating when figures are estimated or unavailable. Switch between asset cards and a sortable table.
+Explore Total Worth, Invested Capital, asset allocation and lifetime or period performance. All portfolio views share a daily-weighted Modified Dietz return estimate. View Annualized Return (with a labeled Trailing 12M estimate when appropriate), Monthly Max Drawdown and Monthly Volatility. Expand Metric details for definitions, data coverage and calculation methodology. Switch between asset cards and a sortable table.
 
 ### Investment insights
 
-Understand what drove changes in your wealth. Compare monthly, quarterly or yearly results, inspect the waterfall, rank assets by gain or return, and explore coordinated chart, table and heatmap views with consistent date ranges.
+Understand what drove changes in your wealth. Compare monthly, quarterly or yearly results, including estimated differences when valuations are carried forward. Inspect per-asset valuation dates, the waterfall, asset rankings and coordinated chart, table and heatmap views with consistent date ranges.
 
 <a href="assets/readme/insights.png"><img src="assets/readme/insights.png" alt="FukuFlow Insights with period summary, asset rankings, and monthly trends" width="100%" /></a>
 
@@ -59,9 +59,9 @@ Explore comparable monthly returns for your portfolio and individual investments
 
 ### Household and asset management
 
-Track investments across household members, record opening balances and dated valuations, set valuation schedules, and import existing snapshot history from CSV. Record linked transfers between assets, including different departure and arrival dates, so internal movements are accounted for consistently across portfolio scopes.
+Track investments across household members, record opening balances and dated valuations, set valuation schedules, and import existing snapshot history from CSV. Preview Gain/Loss when recording or editing a Snapshot. Record linked transfers between assets with calculated post-transfer values, editable estimates and separate departure and arrival dates.
 
-<a href="assets/readme/transfer.png"><img src="assets/readme/transfer.png" alt="Linked asset transfer with departure and arrival dates and post-transfer valuations" width="100%" /></a>
+<a href="assets/readme/transfer.png"><img src="assets/readme/transfer.png" alt="Linked asset transfer with calculated balances and editable post-transfer values" width="100%" /></a>
 
 ### Guided setup
 
@@ -83,6 +83,18 @@ Mask monetary amounts with Privacy mode, keep trends visible, export and restore
 
 <details>
 <summary>More screenshots</summary>
+
+**Snapshot preview**
+
+![Snapshot preview showing the estimated Gain/Loss of a recorded valuation](assets/readme/snapshot.png)
+
+**Metric details and Trailing 12M**
+
+![Metric details with definitions and data coverage](assets/readme/metric-details.png)
+
+**Period comparison**
+
+![Insights period comparison](assets/readme/compare.png)
 
 **Waterfall analysis**
 
