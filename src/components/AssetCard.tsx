@@ -19,6 +19,7 @@ import { usePrivacy } from '../contexts/PrivacyContext';
 import { useSettings } from '../contexts/SettingsContext';
 import { usePortfolioPerformanceContext } from '../contexts/PortfolioPerformanceContext';
 import PersonBadge from './PersonBadge';
+import { copyText } from '../utils/clipboard';
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Filler);
 
@@ -38,7 +39,7 @@ export default function AssetCard({ asset, persons, onCardClick, onAddSnapshot }
         event.stopPropagation();
         if (isHidden) return;
         try {
-            await navigator.clipboard.writeText(asset.currentValue.toString());
+            await copyText(asset.currentValue.toString());
             setCopyStatus('Copied!');
         } catch {
             setCopyStatus('Copy failed');
