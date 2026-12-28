@@ -6,6 +6,16 @@ import { Chart } from 'chart.js';
 Chart.defaults.font.family = 'Inter, sans-serif';
 Chart.defaults.font.size = 12;
 
+Chart.register({
+    id: 'restoreCanvasScale',
+    beforeDraw(chart) {
+        // A reset of the canvas context can erase its transform while retaining
+        // the backing bitmap size. Restore the scale before each redraw.
+        const ratio = chart.currentDevicePixelRatio;
+        chart.ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    },
+});
+
 // Simple telemetry to catch errors early
 const sendLog = (level: string, message: string, details?: unknown) => {
     try {
