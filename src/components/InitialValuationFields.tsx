@@ -8,9 +8,16 @@ interface Props {
     onChange: (draft: InitialValuationDraft) => void;
     prefix: string;
     disabled?: boolean;
+    optional?: boolean;
 }
 
-export default function InitialValuationFields({ draft, onChange, prefix, disabled }: Props) {
+export default function InitialValuationFields({
+    draft,
+    onChange,
+    prefix,
+    disabled,
+    optional = false,
+}: Props) {
     const { value, invested, date, flowKind } = draft;
     return (
         <fieldset className={styles.fields} disabled={disabled} aria-label="First valuation">
@@ -45,7 +52,7 @@ export default function InitialValuationFields({ draft, onChange, prefix, disabl
                         handleNumberInput(e.target.value, value => onChange({ ...draft, value }))
                     }
                     placeholder="0.00"
-                    required
+                    required={!optional}
                     data-testid={`${prefix}-value-input`}
                 />
             </div>
@@ -83,7 +90,7 @@ export default function InitialValuationFields({ draft, onChange, prefix, disabl
                     className="form-input"
                     value={date}
                     onChange={e => onChange({ ...draft, date: e.target.value })}
-                    required
+                    required={!optional}
                     data-testid={`${prefix}-value-date`}
                 />
             </div>

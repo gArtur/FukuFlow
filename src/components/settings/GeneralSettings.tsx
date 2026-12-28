@@ -20,6 +20,7 @@ interface GeneralSettingsProps {
     defaultDateRange: TimeRange;
     setDefaultDateRange: (range: TimeRange) => Promise<void>;
     persons: Person[];
+    onContinueSetup?: () => void;
 }
 
 export default function GeneralSettings({
@@ -36,6 +37,7 @@ export default function GeneralSettings({
     defaultDateRange,
     setDefaultDateRange,
     persons,
+    onContinueSetup,
 }: GeneralSettingsProps) {
     const filterOptions = [
         { value: 'all', label: 'All' },
@@ -47,6 +49,14 @@ export default function GeneralSettings({
             <div className={styles.sectionHeader}>
                 <h2 className={styles.sectionTitle}>General</h2>
             </div>
+            {onContinueSetup && (
+                <div className={styles.settingsGroupCard}>
+                    <h3 className={styles.groupTitle}>Portfolio setup</h3>
+                    <button className="btn-secondary" onClick={onContinueSetup}>
+                        Continue setup
+                    </button>
+                </div>
+            )}
             <div className={styles.settingsGroupCard}>
                 <h3 className={styles.groupTitle}>Appearance</h3>
                 <div className={styles.settingsRow}>

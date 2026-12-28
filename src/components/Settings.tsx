@@ -24,6 +24,7 @@ interface SettingsProps {
     onDeletePerson: (id: string) => Promise<unknown>;
     assets: Asset[];
     onRefreshAssets: () => void;
+    onContinueSetup?: () => void;
 }
 
 interface ConfirmConfig {
@@ -42,6 +43,7 @@ export default function Settings({
     onDeletePerson,
     assets,
     onRefreshAssets,
+    onContinueSetup,
 }: SettingsProps) {
     const {
         currency,
@@ -220,6 +222,7 @@ export default function Settings({
                         assetsFollowGeneral={assetsFollowGeneral}
                         setAssetsFollowGeneral={setAssetsFollowGeneral}
                         persons={persons}
+                        onContinueSetup={onContinueSetup}
                     />
 
                     <div className={styles.sectionDivider}></div>

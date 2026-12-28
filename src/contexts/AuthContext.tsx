@@ -87,6 +87,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 // account instead of being suppressed by a stale "dismissed" flag.
                 localStorage.removeItem('onboardingDismissed');
                 localStorage.removeItem('onboardingProgress');
+                localStorage.removeItem('onboardingReminderHidden');
                 setIsAuthenticated(true);
                 setNeedsSetup(false);
                 return { success: true };

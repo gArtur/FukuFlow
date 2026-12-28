@@ -62,6 +62,7 @@ export type InitialValuationInput = Omit<SnapshotInput, 'flowKind' | 'transferId
 };
 
 export type CreateAssetInput = Omit<Asset, 'id' | 'valueHistory'> & {
+    id?: string;
     initialValuation?: InitialValuationInput;
 };
 

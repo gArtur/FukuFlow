@@ -38,10 +38,23 @@ export function usePortfolio() {
     const addAsset = useCallback(async (asset: CreateAssetInput): Promise<Asset | undefined> => {
         try {
             const newAsset = await ApiClient.addAsset(asset);
-            setAssets(prev => [...prev, newAsset]);
+            setAssets(prev => [...prev.filter(a => a.id !== newAsset.id), newAsset]);
             toast.success('Asset added successfully');
             return newAsset;
         } catch (error) {
+            if (asset.id) {
+                try {
+                    const existing = ((await ApiClient.getAssets()) as Asset[]).find(
+                        item => item.id === asset.id
+                    );
+                    if (existing) {
+                        setAssets(prev => [...prev.filter(a => a.id !== asset.id), existing]);
+                        return existing;
+                    }
+                } catch {
+                    // The wizard retains the request ID for its next retry.
+                }
+            }
             console.error('Failed to add asset:', error);
             toast.error('Failed to add asset');
             return undefined;
@@ -53,9 +66,11 @@ export function usePortfolio() {
             await ApiClient.deleteAsset(id);
             setAssets(prev => prev.filter(asset => asset.id !== id));
             toast.success('Asset deleted');
+            return true;
         } catch (error) {
             console.error('Failed to delete asset:', error);
             toast.error('Failed to delete asset');
+            return false;
         }
     }, []);
 

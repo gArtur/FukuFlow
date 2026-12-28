@@ -36,7 +36,7 @@ import AddAssetModal from './components/AddAssetModal';
 import AddSnapshotModal from './components/AddSnapshotModal';
 import EditSnapshotModal from './components/EditSnapshotModal';
 import TransferModal from './components/TransferModal';
-import { newTransferId } from './utils/scopeFlows';
+import { newUuid } from './utils/uuid';
 import ImportCSVModal from './components/ImportCSVModal';
 import AssetDetail from './components/AssetDetail';
 import Settings from './components/Settings';
@@ -48,6 +48,8 @@ import SkeletonDashboard from './components/SkeletonDashboard';
 import LoginPage from './components/LoginPage';
 import SetupPage from './components/SetupPage';
 import OnboardingWizard from './components/OnboardingWizard';
+import onboardingStyles from './components/Onboarding.module.css';
+import Icon from './components/Icon';
 import GetStartedHero from './components/GetStartedHero';
 import InitialPortfolioOverview from './components/InitialPortfolioOverview';
 import RestoreDataModal from './components/RestoreDataModal';
@@ -108,6 +110,9 @@ function AppContent() {
         null
     );
     const [showOnboarding, setShowOnboarding] = useState(false);
+    const [setupReminderHidden, setSetupReminderHidden] = useState(
+        () => localStorage.getItem('onboardingReminderHidden') === 'true'
+    );
     const [showRestore, setShowRestore] = useState(false);
 
     const {
@@ -181,11 +186,12 @@ function AppContent() {
     };
 
     // Wrapper for deletePerson that also updates the filter if needed
-    const handleDeletePerson = async (id: string) => {
-        const success = await deletePerson(id);
+    const handleDeletePerson = async (id: string, requireEmpty = false) => {
+        const success = await deletePerson(id, requireEmpty);
         if (success && selectedOwner === id) {
             setSelectedOwner('all');
         }
+        return success;
     };
 
     const hasLocalData =
@@ -211,6 +217,7 @@ function AppContent() {
     const handleCloseOnboarding = () => {
         localStorage.setItem('onboardingDismissed', 'true');
         setShowOnboarding(false);
+        navigate('/');
     };
 
     const handleCompleteOnboarding = async () => {
@@ -230,13 +237,7 @@ function AppContent() {
     const filteredHasValuations = filteredAssets.some(asset => asset.valueHistory.length > 0);
     const filteredHasHistory = filteredAssets.some(hasValuationHistory);
     const hasDraft = localStorage.getItem('onboardingProgress') !== null;
-    const draftAsset = (() => {
-        try {
-            return JSON.parse(localStorage.getItem('onboardingProgress') || '{}').createdAsset?.id;
-        } catch {
-            return undefined;
-        }
-    })();
+
     const openOnboarding = () => {
         if (isHidden) return;
         localStorage.removeItem('onboardingDismissed');
@@ -244,7 +245,7 @@ function AppContent() {
     };
     const startPortfolio = () => {
         if (isHidden) return;
-        if (!hasAssets || allAssets.some(asset => asset.id === draftAsset)) openOnboarding();
+        if (!hasAssets) openOnboarding();
         else if (pathname === '/' && filteredAssets.length === 0) setShowAddModal(true);
         else if (pathname === '/' && filteredAssets.length === 1)
             handleAddSnapshot(filteredAssets[0]);
@@ -267,7 +268,7 @@ function AppContent() {
             hasOwner={persons.length > 0}
             hasAssets={hasAssets}
             hasValuations={hasValuations}
-            hasDraft={hasDraft && !hasAssets}
+            hasDraft={hasDraft && !hasAssets && !setupReminderHidden}
             insights={insights}
             onAddAsset={() => setShowAddModal(true)}
         />
@@ -294,6 +295,42 @@ function AppContent() {
                             <Header {...headerProps} />
 
                             <main className="main-content">
+                                {hasDraft &&
+                                    !setupReminderHidden &&
+                                    !showOnboarding &&
+                                    !isHidden && (
+                                        <section
+                                            className={onboardingStyles.resumeBanner}
+                                            aria-label="Continue portfolio setup"
+                                        >
+                                            <div>
+                                                <strong>Complete your portfolio setup</strong>
+                                                <p>
+                                                    Add more people or assets whenever you are
+                                                    ready.
+                                                </p>
+                                            </div>
+                                            <button
+                                                className="btn-secondary"
+                                                onClick={openOnboarding}
+                                            >
+                                                Continue setup
+                                            </button>
+                                            <button
+                                                className={onboardingStyles.removeButton}
+                                                aria-label="Hide setup reminder"
+                                                onClick={() => {
+                                                    localStorage.setItem(
+                                                        'onboardingReminderHidden',
+                                                        'true'
+                                                    );
+                                                    setSetupReminderHidden(true);
+                                                }}
+                                            >
+                                                <Icon name="close" size={18} />
+                                            </button>
+                                        </section>
+                                    )}
                                 {hasLocalData && (
                                     <MigrationTool onComplete={() => window.location.reload()} />
                                 )}
@@ -501,6 +538,9 @@ function AppContent() {
                                     onDeletePerson={handleDeletePerson}
                                     assets={allAssets}
                                     onRefreshAssets={refreshAssets}
+                                    onContinueSetup={
+                                        hasDraft && !isHidden ? openOnboarding : undefined
+                                    }
                                 />
                             </main>
                         </div>
@@ -521,6 +561,10 @@ function AppContent() {
                     addPerson={addPerson}
                     addAsset={addAsset}
                     updateAsset={updateAsset}
+                    updatePerson={updatePerson}
+                    deletePerson={id => handleDeletePerson(id, true)}
+                    deleteAsset={deleteAsset}
+                    refreshAssets={refreshAssets}
                 />
             )}
             <RestoreDataModal isOpen={showRestore} onClose={() => setShowRestore(false)} />
@@ -533,7 +577,7 @@ function AppContent() {
                 onSubmit={handleSubmitSnapshot}
                 onTransfer={sourceAssetId => {
                     setShowSnapshotModal(false);
-                    setTransfer({ id: newTransferId(), sourceAssetId });
+                    setTransfer({ id: newUuid(), sourceAssetId });
                 }}
             />
             {transfer && !isHidden && (
