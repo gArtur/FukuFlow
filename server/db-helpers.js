@@ -53,31 +53,49 @@ function insertAsset(db, asset) {
     );
 }
 
-function addSnapshots(db, assetId, snapshots) {
-    return db.transaction(() => {
-        if (!db.get('SELECT id FROM assets WHERE id = ?', [assetId])) return false;
-        for (const snapshot of snapshots) {
-            const { date, value, investmentChange = 0, notes = '', flowKind = null,
-                openingCapital = null, transferId = null, requestId = null } = snapshot;
-            validateMetadata({ flowKind, investmentChange, openingCapital, transferId });
-            if (requestId) {
-                const previous = db.get('SELECT * FROM asset_history WHERE assetId = ? AND requestId = ?', [assetId, requestId]);
-                if (previous) {
-                    if (previous.date !== date || previous.value !== value || previous.investmentChange !== investmentChange
-                        || previous.notes !== notes || previous.flowKind !== flowKind || previous.openingCapital !== openingCapital
-                        || previous.transferId !== transferId) throw new SnapshotConflict('Snapshot request already used for different data');
-                    continue;
-                }
+function writeSnapshots(db, assetId, snapshots) {
+    if (!db.get('SELECT id FROM assets WHERE id = ?', [assetId])) return false;
+    for (const snapshot of snapshots) {
+        const { date, value, investmentChange = 0, notes = '', flowKind = null,
+            openingCapital = null, transferId = null, requestId = null } = snapshot;
+        validateMetadata({ flowKind, investmentChange, openingCapital, transferId });
+        if (requestId) {
+            const previous = db.get('SELECT * FROM asset_history WHERE assetId = ? AND requestId = ?', [assetId, requestId]);
+            if (previous) {
+                if (previous.date !== date || previous.value !== value || previous.investmentChange !== investmentChange
+                    || previous.notes !== notes || previous.flowKind !== flowKind || previous.openingCapital !== openingCapital
+                    || previous.transferId !== transferId) throw new SnapshotConflict('Snapshot request already used for different data');
+                continue;
             }
-            if (flowKind === 'opening' && db.get('SELECT id FROM asset_history WHERE assetId = ? AND flowKind = ?', [assetId, 'opening'])) {
-                throw new SnapshotConflict('An asset already has an opening balance');
-            }
-            db.run('INSERT INTO asset_history (assetId, date, value, investmentChange, notes, flowKind, openingCapital, transferId, requestId) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-                [assetId, date, value, investmentChange, notes, flowKind, openingCapital, transferId, requestId]);
         }
-        assertOpeningFirst(db, assetId);
-        reconcileAsset(db, assetId);
-        return true;
+        if (flowKind === 'opening' && db.get('SELECT id FROM asset_history WHERE assetId = ? AND flowKind = ?', [assetId, 'opening'])) {
+            throw new SnapshotConflict('An asset already has an opening balance');
+        }
+        db.run('INSERT INTO asset_history (assetId, date, value, investmentChange, notes, flowKind, openingCapital, transferId, requestId) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [assetId, date, value, investmentChange, notes, flowKind, openingCapital, transferId, requestId]);
+    }
+    assertOpeningFirst(db, assetId);
+    reconcileAsset(db, assetId);
+    return true;
+}
+
+function addSnapshots(db, assetId, snapshots) {
+    return db.transaction(() => writeSnapshots(db, assetId, snapshots));
+}
+
+function createAssetWithValuation(db, asset, valuation) {
+    return db.transaction(() => {
+        insertAsset(db, asset);
+        writeSnapshots(db, asset.id, [valuation]);
+        const derived = db.get('SELECT currentValue, purchaseAmount FROM assets WHERE id = ?', [
+            asset.id,
+        ]);
+        const entry = db.get(
+            'SELECT id, date, value, investmentChange, notes, flowKind, openingCapital FROM asset_history WHERE assetId = ?',
+            [asset.id]
+        );
+        if (entry.flowKind !== 'opening') delete entry.openingCapital;
+        return { ...asset, ...derived, valueHistory: [entry] };
     });
 }
 
@@ -143,4 +161,4 @@ function deletePerson(db, personId) {
     });
 }
 
-module.exports = { insertAsset, reconcileAsset, addSnapshots, updateSnapshot, deleteSnapshot, deletePerson, SnapshotConflict, validateMetadata, assertOpeningFirst };
+module.exports = { insertAsset, createAssetWithValuation, reconcileAsset, addSnapshots, updateSnapshot, deleteSnapshot, deletePerson, SnapshotConflict, validateMetadata, assertOpeningFirst };

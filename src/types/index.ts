@@ -57,6 +57,14 @@ export interface Asset {
     valueHistory: ValueEntry[];
 }
 
+export type InitialValuationInput = Omit<SnapshotInput, 'flowKind' | 'transferId' | 'requestId'> & {
+    flowKind: 'opening' | 'external';
+};
+
+export type CreateAssetInput = Omit<Asset, 'id' | 'valueHistory'> & {
+    initialValuation?: InitialValuationInput;
+};
+
 export interface PortfolioStats {
     totalValue: number;
     totalInvested: number;

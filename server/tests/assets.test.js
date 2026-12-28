@@ -104,6 +104,41 @@ describe('Assets routes', () => {
             expect(res.body.valueHistory).toEqual([]);
         });
 
+        it('atomically creates an asset with an opening valuation and derived balances', async () => {
+            const auth = authHeader(token);
+            const initialValuation = { value: 1200, date: '2024-01-01', flowKind: 'opening', openingCapital: 1000 };
+            const res = await request(app)
+                .post('/api/assets')
+                .set(auth)
+                .send(validAsset({ initialValuation, purchaseDate: '2024-01-02' }))
+                .expect(201);
+            expect(res.body).toMatchObject({
+                currentValue: 1200,
+                purchaseAmount: 1000,
+                purchaseDate: '2024-01-01T00:00:00.000Z',
+                valueHistory: [expect.objectContaining({
+                    value: 1200, openingCapital: 1000, flowKind: 'opening', investmentChange: 0,
+                })],
+            });
+            const stored = (await request(app).get('/api/assets').set(auth)).body.find(
+                asset => asset.id === res.body.id
+            );
+            expect(stored.valueHistory).toEqual(res.body.valueHistory);
+        });
+
+        it('accepts zero and unknown opening capital and rejects invalid external funding', async () => {
+            const auth = authHeader(token);
+            const create = initialValuation => request(app).post('/api/assets').set(auth).send(validAsset({ initialValuation }));
+            const initialValuation = { value: 0, date: '2024-01-01', flowKind: 'opening', openingCapital: null };
+            const opening = await create(initialValuation).expect(201);
+            expect(opening.body).toMatchObject({ currentValue: 0, purchaseAmount: 0, valueHistory: [expect.objectContaining({ openingCapital: null })] });
+            const external = await create({ value: 1200, date: '2024-01-01', flowKind: 'external', investmentChange: 1000 }).expect(201);
+            expect(external.body).toMatchObject({ currentValue: 1200, purchaseAmount: 1000, valueHistory: [expect.objectContaining({ flowKind: 'external', investmentChange: 1000 })] });
+            const before = (await request(app).get('/api/assets').set(auth)).body.length;
+            await create({ value: 1200, date: '2024-01-01', flowKind: 'external', investmentChange: 0 }).expect(400);
+            expect((await request(app).get('/api/assets').set(auth)).body).toHaveLength(before);
+        });
+
         it('rejects missing name with 400', async () => {
             const res = await request(app)
                 .post('/api/assets')

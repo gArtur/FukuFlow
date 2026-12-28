@@ -12,7 +12,14 @@ import { Toaster } from 'react-hot-toast';
 import './index.css';
 import { usePortfolio } from './hooks/usePortfolio';
 import { usePersons } from './hooks/usePersons';
-import type { Asset, Person, ValueEntry, TimeRange, SnapshotInput } from './types';
+import type {
+    Asset,
+    Person,
+    ValueEntry,
+    TimeRange,
+    SnapshotInput,
+    CreateAssetInput,
+} from './types';
 import { PrivacyProvider, usePrivacy } from './contexts/PrivacyContext';
 import { SettingsProvider, useSettings } from './contexts/SettingsContext';
 import { PortfolioPerformanceProvider } from './contexts/PortfolioPerformanceContext';
@@ -564,7 +571,7 @@ interface AssetDetailViewProps {
     ) => Promise<{ success: number; failed: number; errors: string[] }>;
     showAddModal: boolean;
     onCloseAddModal: () => void;
-    onAddAsset: (asset: Omit<Asset, 'id' | 'valueHistory'>) => void;
+    onAddAsset: (asset: CreateAssetInput) => Promise<Asset | undefined>;
     onUpdateAsset: (id: string, updates: Partial<Omit<Asset, 'id' | 'valueHistory'>>) => void;
     editAsset: Asset | null;
     headerProps: HeaderProps;

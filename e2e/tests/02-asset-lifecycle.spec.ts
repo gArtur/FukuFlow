@@ -51,6 +51,26 @@ test.describe('02 - Asset lifecycle', () => {
         await dashboard.expectAssetCard(ASSET_NAME);
     });
 
+    test('creates an asset with an initial valuation from the dashboard', async ({ dashboard, assetDetail }) => {
+        await dashboard.goto();
+        const modal = await dashboard.openAddAsset();
+        await modal.fill({ name: 'Initial valuation ETF', owner: OWNER_NAME });
+        await modal.modal.getByRole('button', { name: /Add initial valuation/ }).click();
+        await modal.modal.getByLabel('Current value').fill('1200');
+        await modal.modal.getByLabel('Invested Capital').fill('1000');
+        await modal.modal.getByLabel('Valuation date').fill('2025-01-15');
+        const viewport = dashboard.page.viewportSize()!;
+        await dashboard.page.setViewportSize({ width: 390, height: 844 });
+        await expect(modal.submitBtn).toBeVisible();
+        await dashboard.page.setViewportSize(viewport);
+        await modal.submit();
+        await dashboard.expectAssetCard('Initial valuation ETF');
+        await dashboard.clickAssetCard('Initial valuation ETF');
+        await expect(assetDetail.page.getByRole('region', { name: 'Latest position' })).toContainText('Total Worth$1,200');
+        await expect(assetDetail.page.getByRole('region', { name: 'Latest position' })).toContainText('Invested Capital$1,000');
+        await expect(assetDetail.page.getByTestId('snapshot-row-edit').first()).toBeVisible();
+    });
+
     test('2.2 - navigate to asset detail page', async ({ dashboard, assetDetail }) => {
         await dashboard.goto();
         await dashboard.clickAssetCard(ASSET_NAME);

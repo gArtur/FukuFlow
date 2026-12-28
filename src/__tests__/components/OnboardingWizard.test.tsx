@@ -111,13 +111,14 @@ describe('OnboardingWizard', () => {
                 currentValue: 0,
             })
         );
-        expect(addSnapshotMock).toHaveBeenCalledWith(
-            'a1',
+        expect(addAssetSpy).toHaveBeenCalledWith(
             expect.objectContaining({
-                value: 5000,
-                investmentChange: 0,
-                flowKind: 'opening',
-                openingCapital: null,
+                initialValuation: expect.objectContaining({
+                    value: 5000,
+                    investmentChange: 0,
+                    flowKind: 'opening',
+                    openingCapital: null,
+                }),
             })
         );
         expect(onCloseSpy).toHaveBeenCalled();
@@ -134,13 +135,14 @@ describe('OnboardingWizard', () => {
         expect(screen.getByTestId('onboarding-profit-preview')).toHaveTextContent('+20.00%');
         fireEvent.click(screen.getByTestId('onboarding-value-submit'));
         await waitFor(() =>
-            expect(addSnapshotMock).toHaveBeenCalledWith(
-                'a1',
+            expect(addAssetSpy).toHaveBeenCalledWith(
                 expect.objectContaining({
-                    value: 1200,
-                    investmentChange: 0,
-                    flowKind: 'opening',
-                    openingCapital: 1000,
+                    initialValuation: expect.objectContaining({
+                        value: 1200,
+                        investmentChange: 0,
+                        flowKind: 'opening',
+                        openingCapital: 1000,
+                    }),
                 })
             )
         );
@@ -159,15 +161,27 @@ describe('OnboardingWizard', () => {
         });
         fireEvent.click(screen.getByTestId('onboarding-value-submit'));
         await waitFor(() =>
-            expect(addSnapshotMock).toHaveBeenCalledWith(
-                'a1',
+            expect(addAssetSpy).toHaveBeenCalledWith(
                 expect.objectContaining({
-                    value: 1200,
-                    investmentChange: 1000,
-                    flowKind: 'external',
+                    initialValuation: expect.objectContaining({
+                        value: 1200,
+                        investmentChange: 1000,
+                        flowKind: 'external',
+                    }),
                 })
             )
         );
+    });
+    it('can skip the first valuation and create an unvalued asset', async () => {
+        render(<Harness />);
+        await gotoValue();
+        fireEvent.click(screen.getByTestId('onboarding-skip-valuation'));
+        await waitFor(() => expect(onCompleteSpy).toHaveBeenCalled());
+        expect(addAssetSpy).toHaveBeenCalledWith(
+            expect.objectContaining({ currentValue: 0, purchaseAmount: 0 })
+        );
+        expect(addAssetSpy.mock.calls[0][0]).not.toHaveProperty('initialValuation');
+        expect(addSnapshotMock).not.toHaveBeenCalled();
     });
     it('can go back to configuration and reuse an existing owner', async () => {
         render(<Harness initialPersons={[{ id: 'p1', name: 'Me' }]} />);
@@ -233,10 +247,19 @@ describe('OnboardingWizard', () => {
             )
         );
     });
-    it('retries a failed valuation without creating another asset', async () => {
+    it('resumes a legacy draft with an already created asset and retries its valuation', async () => {
+        localStorage.setItem(
+            'onboardingProgress',
+            JSON.stringify({
+                step: 'value',
+                assetName: asset.name,
+                createdAsset: asset,
+                ownerId: asset.ownerId,
+                value: '5000',
+            })
+        );
         addSnapshotMock.mockRejectedValueOnce(new Error('offline'));
-        render(<Harness />);
-        await gotoValue();
+        render(<Harness initialPersons={[{ id: 'p1', name: 'Me' }]} />);
         fireEvent.change(screen.getByTestId('onboarding-value-input'), {
             target: { value: '5000' },
         });
@@ -246,7 +269,7 @@ describe('OnboardingWizard', () => {
         );
         fireEvent.click(screen.getByTestId('onboarding-value-submit'));
         await waitFor(() => expect(onCompleteSpy).toHaveBeenCalled());
-        expect(addAssetSpy).toHaveBeenCalledTimes(1);
+        expect(addAssetSpy).not.toHaveBeenCalled();
         expect(addSnapshotMock).toHaveBeenCalledTimes(2);
     });
 });
