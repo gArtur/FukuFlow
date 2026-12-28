@@ -22,6 +22,7 @@ export type PerformanceReason =
     | 'no-exposure'
     | 'non-positive-basis'
     | 'same-day-valuation'
+    | 'same-day-period'
     | 'non-positive-previous-valuation'
     | 'invalid-data';
 
@@ -36,6 +37,7 @@ export const performanceReasonLabels: Record<PerformanceReason, string> = {
     'no-exposure': 'No capital at work during this period',
     'non-positive-basis': 'There is not enough invested capital to calculate a return',
     'same-day-valuation': 'Compared with the previous valuation on this date',
+    'same-day-period': 'Estimated from the first and last valuations on the same day',
     'non-positive-previous-valuation':
         'The previous valuation must be positive to calculate a return',
     'invalid-data': 'Some recorded values are invalid',
@@ -60,6 +62,7 @@ export function describeReturnQuality(
 
 export interface PerformanceDatum {
     date: string;
+    snapshotBoundary?: 'first' | 'last';
     value: number;
     invested: number;
     /** Actual latest and oldest carried valuations contributing to this point. */

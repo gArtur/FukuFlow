@@ -8,6 +8,7 @@ import {
 } from './performance';
 import { hasRecordedCapital } from './scopeFlows';
 import { orderedSnapshots } from './snapshotOrder';
+import { withSameDayPeriodEstimate } from './selectedPerformance';
 
 /** Legacy assets may have an imported current value before their first snapshot. */
 export function hasKnownAssetValue(asset: Asset): boolean {
@@ -75,7 +76,8 @@ export function computeAssetGain(asset: Asset, options: AssetGainOptions = {}): 
         const range =
             options.resolvedRange ??
             portfolioRange([asset], timeRange, customStartDate, customEndDate, options.today);
-        const perf = calculatePerformance([asset], new Date(range.from), new Date(range.to));
+        const calendar = calculatePerformance([asset], new Date(range.from), new Date(range.to));
+        const perf = withSameDayPeriodEstimate([asset], calendar);
         gain = perf.calculatedGain;
         gainPercent = perf.gainPercent;
         quality = perf.quality;
