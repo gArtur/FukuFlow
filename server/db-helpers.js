@@ -152,12 +152,14 @@ function deleteSnapshot(db, snapshotId) {
     });
 }
 
-function deletePerson(db, personId) {
-    db.transaction(() => {
+function deletePerson(db, personId, requireEmpty = false) {
+    return db.transaction(() => {
+        if (requireEmpty && db.get('SELECT id FROM assets WHERE ownerId = ? LIMIT 1', [personId])) return false;
         // Explicit deletion also covers databases created without a cascade constraint.
         db.run('DELETE FROM asset_history WHERE assetId IN (SELECT id FROM assets WHERE ownerId = ?)', [personId]);
         db.run('DELETE FROM assets WHERE ownerId = ?', [personId]);
         db.run('DELETE FROM persons WHERE id = ?', [personId]);
+        return true;
     });
 }
 

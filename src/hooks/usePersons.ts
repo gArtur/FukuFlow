@@ -31,18 +31,34 @@ export function usePersons() {
         fetchPersons();
     }, [fetchPersons]);
 
-    const addPerson = useCallback(async (name: string): Promise<Person | undefined> => {
-        try {
-            const newPerson = await ApiClient.addPerson(name);
-            setPersons(prev => [...prev, newPerson]);
-            toast.success('Person added successfully');
-            return newPerson;
-        } catch (error) {
-            console.error('Failed to add person:', error);
-            toast.error('Failed to add person');
-            return undefined;
-        }
-    }, []);
+    const addPerson = useCallback(
+        async (name: string, id?: string): Promise<Person | undefined> => {
+            try {
+                const newPerson = await ApiClient.addPerson(name, id);
+                setPersons(prev => [...prev.filter(p => p.id !== newPerson.id), newPerson]);
+                toast.success('Person added successfully');
+                return newPerson;
+            } catch (error) {
+                if (id) {
+                    try {
+                        const existing = ((await ApiClient.getPersons()) as Person[]).find(
+                            person => person.id === id
+                        );
+                        if (existing) {
+                            setPersons(prev => [...prev.filter(p => p.id !== id), existing]);
+                            return existing;
+                        }
+                    } catch {
+                        // The wizard retains the request ID for its next retry.
+                    }
+                }
+                console.error('Failed to add person:', error);
+                toast.error('Failed to add person');
+                return undefined;
+            }
+        },
+        []
+    );
 
     const updatePerson = useCallback(
         async (id: string, updates: { name?: string; displayOrder?: number }): Promise<boolean> => {
@@ -60,9 +76,9 @@ export function usePersons() {
         []
     );
 
-    const deletePerson = useCallback(async (id: string): Promise<boolean> => {
+    const deletePerson = useCallback(async (id: string, requireEmpty = false): Promise<boolean> => {
         try {
-            await ApiClient.deletePerson(id);
+            await ApiClient.deletePerson(id, requireEmpty);
             setPersons(prev => prev.filter(p => p.id !== id));
             toast.success('Person deleted');
             return true;

@@ -75,7 +75,9 @@ router.delete('/:id', validateUuidParam, (req, res) => {
     const { id } = req.params;
 
     try {
-        deletePerson(db, id);
+        if (!deletePerson(db, id, req.query.requireEmpty === 'true')) {
+            return res.status(409).json({ error: 'Move or remove this person’s assets first' });
+        }
         res.status(204).send();
     } catch (err) {
         res.status(500).json({ error: 'Failed to delete person' });

@@ -26,14 +26,14 @@ export default function GetStartedHero({
 }: Props) {
     const tasks = [
         { title: 'Secure your portfolio', done: true, description: 'Password created' },
-        { title: 'Set up your portfolio', done: hasOwner, description: 'Currency and asset owner' },
+        { title: 'Set up your portfolio', done: hasOwner, description: 'Currency and people' },
         {
-            title: 'Add your first asset',
+            title: 'Add assets',
             done: hasAssets,
             description: 'Choose what you want to track',
         },
         {
-            title: 'Record its first valuation',
+            title: 'Record first valuations',
             done: hasValuations,
             description: 'Set your starting Total Worth',
         },

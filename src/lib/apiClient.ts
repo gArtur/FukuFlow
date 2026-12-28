@@ -215,10 +215,10 @@ export const ApiClient = {
         return request(`${API_URL}/persons`);
     },
 
-    async addPerson(name: string) {
+    async addPerson(name: string, id?: string) {
         return request(`${API_URL}/persons`, {
             method: 'POST',
-            body: JSON.stringify({ name }),
+            body: JSON.stringify({ name, ...(id ? { id } : {}) }),
         });
     },
 
@@ -236,8 +236,10 @@ export const ApiClient = {
         });
     },
 
-    async deletePerson(id: string) {
-        await request(`${API_URL}/persons/${id}`, { method: 'DELETE' });
+    async deletePerson(id: string, requireEmpty = false) {
+        await request(`${API_URL}/persons/${id}${requireEmpty ? '?requireEmpty=true' : ''}`, {
+            method: 'DELETE',
+        });
     },
 
     // ============================================

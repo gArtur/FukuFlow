@@ -110,6 +110,11 @@ describe('Persons routes', () => {
                 .set(authHeader(token))
                 .send({ value: 600, date: '2024-06-01' });
 
+            const protectedDeletion = await request(app).delete(`/api/persons/${person.id}?requireEmpty=true`).set(authHeader(token));
+            expect(protectedDeletion.status).toBe(409);
+            const protectedAssets = await request(app).get('/api/assets').set(authHeader(token));
+            expect(protectedAssets.body.find(a => a.id === assetId)).toBeDefined();
+
             await request(app).delete(`/api/persons/${person.id}`).set(authHeader(token));
 
             const assetsRes = await request(app).get('/api/assets').set(authHeader(token));
