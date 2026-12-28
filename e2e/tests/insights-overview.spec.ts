@@ -62,7 +62,7 @@ for (const theme of ['dark', 'light', 'high-contrast']) {
                 await expect(ranking).toContainText('South fund');
                 await owner.click();
                 await expect(ranking).not.toContainText('South fund');
-                await expect(summary).toContainText('Estimated');
+                await expect(summary).toContainText('Return unavailable');
                 await page.getByRole('button', { name: 'Compare', exact: true }).click();
                 await expect(page.getByLabel('Comparison period')).toHaveValue('previous');
                 for (const width of [1440, 1024, 768, 390, 320]) {

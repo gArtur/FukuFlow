@@ -101,9 +101,13 @@ function TooltipContent({
                     )}
                 </div>
             )}
-            {tooltip.quality === 'unavailable' && (
+            {tooltip.quality && tooltip.quality !== 'measured' && (
                 <div className={styles.valuationDates}>
-                    <span>Return unavailable</span>
+                    <span>
+                        {tooltip.quality === 'unavailable'
+                            ? 'Return unavailable'
+                            : 'Estimated return'}
+                    </span>
                     {tooltip.reasons?.map(reason => (
                         <span key={reason}>{performanceReasonLabels[reason]}</span>
                     ))}

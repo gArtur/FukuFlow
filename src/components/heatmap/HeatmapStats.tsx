@@ -24,7 +24,7 @@ export default function HeatmapStats({ portfolioRow }: HeatmapStatsProps) {
                 <div className="chart-metric">
                     <span
                         className="chart-metric-label"
-                        title="Full-period Modified Dietz estimate"
+                        title="Estimated return for the selected period, accounting for investment changes"
                     >
                         Total Return
                     </span>

@@ -41,7 +41,21 @@ async function authFetch(url: string, options: RequestInit = {}): Promise<Respon
         ...(options.headers || {}),
     };
 
-    const response = await fetch(url, { ...options, headers });
+    let response: Response;
+    try {
+        response = await fetch(url, { ...options, headers });
+    } catch (error) {
+        if (
+            typeof error === 'object' &&
+            error !== null &&
+            'name' in error &&
+            error.name === 'AbortError'
+        )
+            throw error;
+        throw new Error('Could not connect to FukuFlow. Check your connection and try again.', {
+            cause: error,
+        });
+    }
 
     // Handle 401 by clearing token (will trigger re-auth)
     if (response.status === 401) {
@@ -56,7 +70,12 @@ async function authFetch(url: string, options: RequestInit = {}): Promise<Respon
  * message, falling back to the status text or a generic status message.
  */
 async function toApiError(response: Response): Promise<ApiError> {
-    let message = response.statusText || `Request failed with status ${response.status}`;
+    let message =
+        response.status >= 500
+            ? 'FukuFlow could not complete the request. Try again.'
+            : response.status === 401
+              ? 'Your session has ended. Sign in again.'
+              : 'Could not complete the request. Check the information and try again.';
     try {
         const body = await response.json();
         if (body && typeof body.error === 'string') {

@@ -24,16 +24,16 @@ export type PerformanceReason =
     | 'invalid-data';
 
 export const performanceReasonLabels: Record<PerformanceReason, string> = {
-    'no-valuation': 'No valuation by the selected closing day',
+    'no-valuation': 'No valuation recorded by the end date',
     'no-observations': 'No new valuation during this period',
-    'missing-opening': 'Opening valuation is unavailable',
-    'incomplete-scope': 'Some assets have no recorded valuation',
-    'carried-valuation': 'Valuation carried forward from an earlier date',
-    'estimated-flow': 'Opening or movement classification is estimated',
-    'shortened-period': 'Measurement begins with the first recorded opening valuation',
+    'missing-opening': 'No valuation at the start of this period',
+    'incomplete-scope': 'Some assets are missing a valuation',
+    'carried-valuation': 'Using the last recorded valuations',
+    'estimated-flow': 'Some opening balances or investment changes are estimated',
+    'shortened-period': 'Return is calculated from the first recorded valuation',
     'no-exposure': 'No capital at work during this period',
-    'non-positive-basis': 'Weighted capital is non-positive',
-    'invalid-data': 'Financial inputs are not finite',
+    'non-positive-basis': 'There is not enough invested capital to calculate a return',
+    'invalid-data': 'Some recorded values are invalid',
 };
 
 export function describeReturnQuality(
@@ -86,6 +86,8 @@ export interface PerformanceStats {
         closingValuationDate?: string;
         closingValue?: number;
         observedInPeriod: boolean;
+        /** Known zero value for the entire measured interval, with no capital movement. */
+        inactive: boolean;
     }[];
     flows: ScopeFlow[];
     weightedCapital: number | null;
@@ -102,6 +104,7 @@ interface Valuation {
     value: number;
     invested: number;
     capitalKnown: boolean;
+    hasMovement: boolean;
 }
 
 interface Boundary extends PerformanceDatum {
@@ -188,13 +191,15 @@ export function calculatePerformance(
         let capitalKnown = true;
         const snapshots = orderedSnapshots(asset.valueHistory);
         const history = snapshots.map((snapshot, index) => {
-            invested += capitalChangeForSnapshot(snapshot);
+            const change = capitalChangeForSnapshot(snapshot);
+            invested += change;
             if (index === 0) capitalKnown = hasRecordedCapital(snapshot);
             return {
                 date: snapshot.date.slice(0, 10),
                 value: snapshot.value,
                 invested,
                 capitalKnown,
+                hasMovement: change !== 0 || (snapshot.investmentChange ?? 0) !== 0,
             };
         });
         const first = snapshots[0];
@@ -252,6 +257,49 @@ export function calculatePerformance(
     };
     const opening = boundary(openingDate);
     const flows = scope.flows.filter(flow => openingDate < flow.date && flow.date <= end);
+    // Identify exposure once for each holding; repeated confirmations of zero do not create exposure.
+    const openingEvidence = histories.map(({ assetId, history, valuationFrequency }) => ({
+        assetId,
+        history,
+        valuationFrequency,
+        opening: latestBefore(history, openingDate),
+        firstObservation: history.find(point => point.date > openingDate)?.date,
+        firstExposure: history.find(
+            point => point.date > openingDate && (point.value !== 0 || point.hasMovement)
+        )?.date,
+        firstMovement: flows.find(flow => flow.assetId === assetId)?.date,
+    }));
+
+    function coverageAt(date: string): PerformanceStats['coverage'] {
+        return openingEvidence.map(
+            ({
+                assetId,
+                history,
+                valuationFrequency,
+                opening,
+                firstObservation,
+                firstExposure,
+                firstMovement,
+            }) => {
+                const closing = latestBefore(history, date);
+                return {
+                    assetId,
+                    valuationFrequency,
+                    openingValuationDate: opening?.date,
+                    openingValue: opening?.value,
+                    closingValuationDate: closing?.date,
+                    closingValue: closing?.value,
+                    observedInPeriod: Boolean(firstObservation && firstObservation <= date),
+                    inactive:
+                        openingDate === openingBoundary &&
+                        opening?.value === 0 &&
+                        closing?.value === 0 &&
+                        (!firstExposure || firstExposure > date) &&
+                        (!firstMovement || firstMovement > date),
+                };
+            }
+        );
+    }
     const startingBalances = scope.openingBalances.filter(balance => balance.date === openingDate);
     const startingEstimated = startingBalances.some(balance => balance.estimated);
     const shortened = openingDate > openingBoundary;
@@ -264,7 +312,19 @@ export function calculatePerformance(
         const prefixFlows = flows.filter(flow => flow.date <= point.date);
         const reasons: PerformanceReason[] = [];
         const isBaseline = point.date === openingDate;
-        const hasObservation = dates.some(date => date > openingDate && date <= point.date);
+        const coverage = coverageAt(point.date);
+        const valuedAssets = coverage.filter(
+            asset => asset.openingValuationDate || asset.closingValuationDate
+        );
+        const allInactive =
+            opening.value === 0 &&
+            point.value === 0 &&
+            valuedAssets.length > 0 &&
+            valuedAssets.every(asset => asset.inactive) &&
+            !opening.missing &&
+            !point.missing;
+        const hasObservation =
+            allInactive || coverage.some(asset => asset.observedInPeriod && !asset.inactive);
         const knownFunding = prefixFlows.some(
             flow => flow.kind === 'external' && !flow.estimated && flow.amount > 0
         );
@@ -276,8 +336,12 @@ export function calculatePerformance(
         if (!opening.valuationDate && !knownFunding && !isBaseline) reasons.push('missing-opening');
         if (opening.missing || point.missing) reasons.push('incomplete-scope');
         if (
-            (opening.earliestValuationDate && opening.earliestValuationDate < openingDate) ||
-            (point.earliestValuationDate && point.earliestValuationDate < point.date)
+            coverage.some(
+                asset =>
+                    !asset.inactive &&
+                    ((asset.openingValuationDate && asset.openingValuationDate < openingDate) ||
+                        (asset.closingValuationDate && asset.closingValuationDate < point.date))
+            )
         )
             reasons.push('carried-valuation');
         if (startingEstimated || prefixFlows.some(flow => flow.estimated))
@@ -385,15 +449,7 @@ export function calculatePerformance(
         startInvested: opening.invested,
         currentValue: closing.value,
         currentInvested: closing.invested,
-        coverage: histories.map(({ assetId, history, valuationFrequency }) => ({
-            assetId,
-            valuationFrequency,
-            openingValuationDate: latestBefore(history, openingDate)?.date,
-            openingValue: latestBefore(history, openingDate)?.value,
-            closingValuationDate: latestBefore(history, end)?.date,
-            closingValue: latestBefore(history, end)?.value,
-            observedInPeriod: history.some(point => openingDate < point.date && point.date <= end),
-        })),
+        coverage: coverageAt(end),
         flows,
         ...result,
     };
@@ -439,7 +495,7 @@ export function annualizedReturnDetails(performance: PerformanceStats): {
         currentValue,
     } = performance;
     if (!isDateOnly(openingDate) || !isDateOnly(closingDate) || closingDate < openingDate)
-        return { value: null, reason: 'Invalid measurement dates' };
+        return { value: null, reason: 'Check the start and end dates' };
     const years = calendarYears(openingDate, closingDate);
     if (!Number.isFinite(years) || years < 1) return { value: null, reason: '1 year required' };
     if (
@@ -466,29 +522,31 @@ export function annualizedReturnDetails(performance: PerformanceStats): {
                 flow.amount > 0
         )
     )
-        return { value: null, reason: 'Opening valuation unavailable' };
+        return { value: null, reason: 'Missing opening valuation' };
     if (
         reasons.some(
             reason => !['estimated-flow', 'shortened-period', 'carried-valuation'].includes(reason)
         )
     )
-        return { value: null, reason: 'Incomplete valuation or movement data' };
-    const overdue = coverage.some(
-        asset =>
-            (asset.openingValuationDate &&
-                !isValuationCurrent(
-                    asset.openingValuationDate,
-                    openingDate.slice(0, 7),
-                    asset.valuationFrequency
-                )) ||
-            (asset.closingValuationDate &&
-                !isValuationCurrent(
-                    asset.closingValuationDate,
-                    closingDate.slice(0, 7),
-                    asset.valuationFrequency
-                ))
-    );
-    if (overdue) return { value: null, reason: 'Valuation overdue' };
+        return { value: null, reason: 'Missing valuations or investment changes' };
+    const overdue = coverage
+        .filter(asset => !asset.inactive)
+        .some(
+            asset =>
+                (asset.openingValuationDate &&
+                    !isValuationCurrent(
+                        asset.openingValuationDate,
+                        openingDate.slice(0, 7),
+                        asset.valuationFrequency
+                    )) ||
+                (asset.closingValuationDate &&
+                    !isValuationCurrent(
+                        asset.closingValuationDate,
+                        closingDate.slice(0, 7),
+                        asset.valuationFrequency
+                    ))
+        );
+    if (overdue) return { value: null, reason: 'Update overdue valuations' };
     if (years === 1 || gainPercent === -100) return { value: gainPercent };
     const annualized = Math.expm1(Math.log1p(gainPercent / 100) / years) * 100;
     return Number.isFinite(annualized)

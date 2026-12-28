@@ -34,13 +34,13 @@ test('Compare flags stale valuations separately and permits another distinct mon
         expect(bounds.width).toBeGreaterThan(assets.width);
         expect(bounds.y + bounds.height).toBeLessThanOrEqual((await trends.boundingBox())!.y);
         const march = table.getByRole('columnheader', { name: /March 2025/ });
-        await expect(march).toContainText('Provisional');
+        await expect(march).toContainText('Estimated');
         await expect(march).toContainText('No Snapshot');
         const gains = table.getByRole('row', { name: /Gain\/Loss/ }).getByRole('cell');
         await expect(gains.first()).toHaveText('—');
         await expect(gains.last()).toHaveText('—');
         await expect(table.getByRole('columnheader', { name: /February 2025/ })).not.toContainText(
-            'Provisional'
+            'Estimated'
         );
         await expect(table).toContainText('20.00%');
         await comparison.selectOption('2025-01');

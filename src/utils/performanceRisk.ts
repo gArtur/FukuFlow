@@ -1,14 +1,16 @@
 import type { Asset } from '../types';
-import { generateMonthRange, getNextMonth, getPreviousMonth } from './dateUtils';
+import {
+    formatFullMonthYear,
+    generateMonthRange,
+    getNextMonth,
+    getPreviousMonth,
+} from './dateUtils';
 import { periodEnd } from './dateRange';
 import {
     calculatePerformance,
     type PerformanceQuality,
     type PerformanceStats,
 } from './performance';
-
-export const monthlyRiskMethod =
-    'Monthly Modified Dietz estimates, geometrically linked (estimated TWR)';
 
 export interface MonthlyObservation {
     month: string;
@@ -57,18 +59,18 @@ function observeMonth(assets: Asset[], month: string): MonthlyObservation {
         currentValue < 0 ||
         reasons.includes('invalid-data')
     )
-        return unavailable('No valid compounding basis or return');
+        return unavailable('Unable to calculate a return from the recorded values');
     if (
         reasons.includes('shortened-period') ||
         reasons.includes('incomplete-scope') ||
         reasons.includes('missing-opening')
     )
-        return unavailable('Incomplete opening or closing exposure');
+        return unavailable('Missing opening or closing valuation');
     const covered = coverage.every(asset => {
         const assetFlows = flows.filter(flow => flow.assetId === asset.assetId);
         if (!asset.openingValuationDate && !asset.closingValuationDate) return true;
         // A previously liquidated holding with no movement contributes zero exposure.
-        if (asset.openingValue === 0 && asset.closingValue === 0 && !assetFlows.length) return true;
+        if (asset.inactive) return true;
         const knownFunding =
             !asset.openingValuationDate &&
             assetFlows.some(flow => flow.kind === 'external' && !flow.estimated && flow.amount > 0);
@@ -162,11 +164,12 @@ export function calculateMonthlyRisk(assets: Asset[], performance: PerformanceSt
 }
 
 export function monthlyRiskCoverageLabel(risk: MonthlyRisk) {
-    return `${risk.observationCount}/${risk.expectedMonths} full months · ${risk.coverage} coverage${risk.segments.length > 1 ? ` · ${risk.segments.length} separate segments` : ''}`;
+    if (risk.expectedMonths === 0) return 'No complete months in this period';
+    return `${risk.observationCount} of ${risk.expectedMonths} full months have enough valuation data`;
 }
 
 export function volatilityCoverageLabel(risk: MonthlyRisk) {
     return risk.volatilityObservationCount >= 2
-        ? `${risk.volatilityObservationCount} linked monthly observations (${risk.volatilityFrom} – ${risk.volatilityTo}) · sample SD`
-        : 'At least two contiguous monthly observations required';
+        ? `Based on ${risk.volatilityObservationCount} consecutive months (${formatFullMonthYear(risk.volatilityFrom!)} – ${formatFullMonthYear(risk.volatilityTo!)})`
+        : 'Requires at least two consecutive months with valuations';
 }

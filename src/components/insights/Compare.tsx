@@ -1,6 +1,7 @@
 import { ChartCard } from '../ChartControls';
 
 import { periodLabel, shiftPeriod, type Report } from '../../utils/insights';
+import { formatFullMonthYear } from '../../utils/dateUtils';
 import { useReportFormat } from './useReportFormat';
 import styles from './Compare.module.css';
 
@@ -38,23 +39,45 @@ export default function Compare({
         ['Period Return', 'periodReturn'],
         ['Change in Total Worth', 'change'],
     ] as const;
-    // An estimate with adequate exposure can still be compared. A missing
-    // holding or shortened measurement interval cannot establish a like-for-like delta.
+    const samePeriodType = report.ongoing === comparison.ongoing;
+    const hasMissingData = columns.some(
+        r =>
+            r.missingAssets.length > 0 ||
+            r.reasons.some(reason =>
+                ['incomplete-scope', 'invalid-data', 'missing-opening'].includes(reason)
+            )
+    );
+    const shortened = columns.some(r => r.reasons.includes('shortened-period'));
     const comparable =
-        columns.every(
-            r =>
-                r.measured &&
-                r.openingStatus.updated === r.openingStatus.expected &&
-                r.closingStatus.updated === r.closingStatus.expected &&
-                !r.reasons.some(reason =>
-                    [
-                        'incomplete-scope',
-                        'shortened-period',
-                        'invalid-data',
-                        'missing-opening',
-                    ].includes(reason)
-                )
-        ) && report.ongoing === comparison.ongoing;
+        samePeriodType && !hasMissingData && !shortened && columns.every(r => r.measured);
+    const estimated = comparable && columns.some(r => r.provisional);
+    const valuationNotices = columns.flatMap(r => [
+        ...r.missingAssets.flatMap(asset => {
+            const months = [
+                ...(asset.purchaseDate.slice(0, 7) < r.period ? [shiftPeriod(r.period, -1)] : []),
+                r.closingDate.slice(0, 7),
+            ];
+            return months.map(month => ({
+                key: `${asset.id}-${month}`,
+                message: `${asset.name} — no valuation recorded for ${formatFullMonthYear(month)}.`,
+            }));
+        }),
+        ...r.assets
+            .filter(row => row.valuationOverdue)
+            .flatMap(row => {
+                const months = [
+                    ...(row.openingValuationOverdue ? [shiftPeriod(r.period, -1)] : []),
+                    ...(row.closingValuationOverdue ? [r.closingDate.slice(0, 7)] : []),
+                ];
+                return months.map(month => ({
+                    key: `${row.asset.id}-${month}`,
+                    message: `${row.asset.name} — missing up-to-date valuation for ${formatFullMonthYear(month)}.`,
+                }));
+            }),
+    ]);
+    const missingValuations = [
+        ...new Map(valuationNotices.map(notice => [notice.key, notice])).values(),
+    ];
     function difference(key: (typeof rows)[number][1]) {
         const a = report[key],
             b = comparison[key];
@@ -92,11 +115,57 @@ export default function Compare({
                         : 'No history for the comparison period.'}
                 </p>
             )}
-            {!comparable && report.measured && comparison.measured && (
-                <p>
-                    Differences unavailable because the valuation coverage or measurement intervals
-                    are not comparable.
+            {estimated && (
+                <p className={styles.notice}>
+                    Estimated comparison. Differences may change when valuations or investment
+                    changes are updated.
                 </p>
+            )}
+            {comparable && columns.some(r => r.periodReturn === null) && (
+                <p className={styles.notice}>
+                    Period Return is unavailable for one or both periods. Other differences are
+                    shown when their values are available.
+                </p>
+            )}
+            {!samePeriodType && (
+                <p className={styles.notice}>
+                    One period is still in progress. Choose two completed periods to compare
+                    differences.
+                </p>
+            )}
+            {samePeriodType && hasMissingData && (
+                <p className={styles.notice}>
+                    Some assets have missing or invalid values. Add the opening or missing
+                    valuations to compare these periods.
+                </p>
+            )}
+            {samePeriodType && !hasMissingData && shortened && (
+                <p className={styles.notice}>
+                    One period starts after its first day. Choose periods with a full history to
+                    compare differences.
+                </p>
+            )}
+            {samePeriodType &&
+                !hasMissingData &&
+                !shortened &&
+                columns.some(r => !r.measured && r.assets.length > 0) && (
+                    <p className={styles.notice}>
+                        At least one period has no new valuations. Add a valuation to compare
+                        performance.
+                    </p>
+                )}
+            {missingValuations.length === 1 && (
+                <p className={styles.notice}>{missingValuations[0].message}</p>
+            )}
+            {missingValuations.length > 1 && (
+                <details className={styles.valuationDetails}>
+                    <summary>Missing or outdated valuations ({missingValuations.length})</summary>
+                    <ul>
+                        {missingValuations.map(({ key, message }) => (
+                            <li key={key}>{message}</li>
+                        ))}
+                    </ul>
+                </details>
             )}
             <table aria-label="Period comparison">
                 <thead>
@@ -123,12 +192,16 @@ export default function Compare({
                                     <>
                                         {' '}
                                         {!r.measured && <small>No Snapshot</small>}
-                                        {r.provisional && <small>Provisional</small>}
+                                        {r.ongoing ? (
+                                            <small>In progress</small>
+                                        ) : (
+                                            r.provisional && <small>Estimated</small>
+                                        )}
                                     </>
                                 )}
                             </th>
                         ))}
-                        <th scope="col">Difference</th>
+                        <th scope="col">Difference{estimated && <small>Estimated</small>}</th>
                     </tr>
                 </thead>
                 <tbody>

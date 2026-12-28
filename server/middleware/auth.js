@@ -71,7 +71,7 @@ function authMiddleware(req, res, next) {
     const decoded = verifyToken(token);
 
     if (!decoded) {
-        return res.status(401).json({ error: 'Invalid or expired token' });
+        return res.status(401).json({ error: 'Your session has ended. Sign in again.' });
     }
 
     // Verify tokenVersion matches current database version
@@ -85,7 +85,7 @@ function authMiddleware(req, res, next) {
         const tokenVersion = decoded.tokenVersion || 1;
 
         if (tokenVersion !== dbTokenVersion) {
-            return res.status(401).json({ error: 'Token has been invalidated. Please log in again.' });
+            return res.status(401).json({ error: 'Your session has ended. Sign in again.' });
         }
 
         // Attach decoded token to request

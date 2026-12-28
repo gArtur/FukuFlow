@@ -114,7 +114,9 @@ describe('Dashboard and My Assets financial agreement', () => {
         const chart = screen.getByTestId('total-worth-chart');
         expect(within(chart).getByText('+$50')).toBeInTheDocument();
         expect(
-            within(chart).getByText(/Weighted capital is non-positive/, { selector: 'p' })
+            within(chart).getByText(/There is not enough invested capital to calculate a return/, {
+                selector: 'li',
+            })
         ).not.toBeVisible();
         await userEvent.click(within(chart).getByRole('button', { name: 'Performance' }));
         expect(within(chart).getByTestId('plot-last')).toHaveTextContent('null');
@@ -122,7 +124,7 @@ describe('Dashboard and My Assets financial agreement', () => {
             'Period Gain/Loss: +$50 (—)'
         );
         expect(within(chart).getByTestId('plot-tooltip')).not.toHaveTextContent(
-            'Weighted capital is non-positive'
+            'There is not enough invested capital to calculate a return'
         );
         expect(within(chart).getByTestId('plot-tooltip')).not.toHaveTextContent(
             'Valuations as of Jun 1, 2025'
@@ -182,9 +184,9 @@ describe('Dashboard annualized return and monthly risk', () => {
         expect(screen.getByText('1 year required')).toBeVisible();
         expect(metric('Monthly Volatility').getByText('—')).toBeInTheDocument();
         expect(screen.getByTestId('risk-coverage')).not.toBeVisible();
-        await userEvent.click(screen.getByLabelText('Performance and risk information'));
+        await userEvent.click(screen.getByRole('button', { name: 'Metric details' }));
         expect(screen.getByTestId('risk-coverage')).toBeVisible();
-        expect(screen.getByTestId('risk-coverage')).toHaveTextContent('1/1 full months');
+        expect(screen.getByTestId('risk-coverage')).toHaveTextContent('1 of 1 full months');
     });
     it('shows a complete leap-year annual equivalent and partial observed risk with gaps', () => {
         renderPortfolio(
@@ -202,7 +204,7 @@ describe('Dashboard annualized return and monthly risk', () => {
         expect(metric('Monthly Volatility').getByText('31.8%')).toBeInTheDocument();
         expect(screen.getByTestId('chart-metrics-row')).toHaveTextContent('-25.0%');
         expect(screen.getByTestId('risk-coverage')).toHaveTextContent(
-            '2/12 full months · partial coverage'
+            '2 of 12 full months have enough valuation data'
         );
     });
     it('keeps a flat measured monthly series distinct from missing data', () => {
@@ -218,7 +220,7 @@ describe('Dashboard annualized return and monthly risk', () => {
         );
         expect(metric('Monthly Volatility').getByText('0.0%')).toBeInTheDocument();
         expect(screen.getByTestId('risk-coverage')).toHaveTextContent(
-            '2/2 full months · complete coverage'
+            '2 of 2 full months have enough valuation data'
         );
     });
 });

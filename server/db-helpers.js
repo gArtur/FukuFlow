@@ -88,18 +88,18 @@ function assertOpeningFirst(db, assetId) {
     if (openings.length === 0) return;
     if (openings.length !== 1) throw new SnapshotConflict('An asset can have only one opening valuation');
     const first = db.get('SELECT id FROM asset_history WHERE assetId = ? ORDER BY substr(date, 1, 10), id LIMIT 1', [assetId]);
-    if (openings[0].id !== first.id) throw new SnapshotConflict('An opening valuation must be the first Snapshot. Adjust its classification before adding earlier history.');
+    if (openings[0].id !== first.id) throw new SnapshotConflict('The opening valuation must be the first Snapshot. Change its type before adding an earlier Snapshot.');
 }
 
 function validateMetadata({ flowKind, investmentChange, openingCapital, transferId }) {
     if (flowKind === 'opening' && investmentChange !== 0) {
-        throw new SnapshotConflict('Opening capital is separate from dated Investment Change');
+        throw new SnapshotConflict('Enter the opening capital separately from Investment Changes');
     }
     if (flowKind !== 'opening' && openingCapital != null) {
         throw new SnapshotConflict('Opening capital belongs to an opening valuation');
     }
     if ((flowKind === 'transfer') !== Boolean(transferId) || (transferId && !investmentChange)) {
-        throw new SnapshotConflict('Transfer records require a linkage and a signed amount');
+        throw new SnapshotConflict('A transfer needs both assets and an amount');
     }
 }
 

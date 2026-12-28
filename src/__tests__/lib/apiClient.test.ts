@@ -61,7 +61,24 @@ describe('ApiClient unified contract', () => {
     it('falls back to a status-based message when the body has no error field', async () => {
         fetchMock.mockResolvedValueOnce(fakeResponse('', { status: 503 }));
 
-        await expect(ApiClient.getAssets()).rejects.toThrow('Request failed with status 503');
+        await expect(ApiClient.getAssets()).rejects.toThrow(
+            'FukuFlow could not complete the request. Try again.'
+        );
+    });
+
+    it('explains connection failures without exposing a technical fetch error', async () => {
+        const cause = new TypeError('Failed to fetch');
+        fetchMock.mockRejectedValueOnce(cause);
+        await expect(ApiClient.getAssets()).rejects.toMatchObject({
+            message: 'Could not connect to FukuFlow. Check your connection and try again.',
+            cause,
+        });
+    });
+
+    it('preserves an aborted request so callers can distinguish cancellation', async () => {
+        const abort = new DOMException('Aborted', 'AbortError');
+        fetchMock.mockRejectedValueOnce(abort);
+        await expect(ApiClient.getAssets()).rejects.toBe(abort);
     });
 
     it('clears the stored auth token on a 401 response', async () => {

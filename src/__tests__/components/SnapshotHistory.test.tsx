@@ -101,9 +101,11 @@ describe('Asset Detail snapshot results', () => {
         const latest = within(screen.getByRole('table')).getAllByRole('row')[1];
         expect(latest).toHaveTextContent('+20.00%');
         expect(latest).not.toHaveTextContent('Estimated');
-        expect(within(latest).getAllByTitle(/classification is estimated/).length).toBeGreaterThan(
-            0
-        );
+        expect(
+            within(latest).getAllByTitle(
+                /Some opening balances or investment changes are estimated/
+            ).length
+        ).toBeGreaterThan(0);
         await userEvent.click(screen.getByRole('button', { name: /Jun 30, 2025.*20.00%/ }));
         expect(
             screen.getByText('Year to date', { selector: 'dt' }).nextElementSibling

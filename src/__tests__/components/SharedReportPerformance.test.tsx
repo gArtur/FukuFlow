@@ -171,7 +171,7 @@ it('renders identical sample monthly volatility and coverage for the same Dashbo
             'Monthly Volatility31.8%'
         );
         expect(screen.getByTestId('risk-coverage')).toHaveTextContent(
-            '2/2 full months · complete coverage'
+            '2 of 2 full months have enough valuation data'
         );
         cleanup();
         render(
@@ -180,7 +180,7 @@ it('renders identical sample monthly volatility and coverage for the same Dashbo
             </MemoryRouter>
         );
         expect(document.body).toHaveTextContent('Monthly Volatility31.8%');
-        expect(document.body).toHaveTextContent('2/2 full months · complete coverage');
+        expect(document.body).toHaveTextContent('2 of 2 full months have enough valuation data');
     } finally {
         vi.useRealTimers();
     }

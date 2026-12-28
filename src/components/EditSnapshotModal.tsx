@@ -164,7 +164,7 @@ export default function EditSnapshotModal({
                                         )
                                     }
                                 >
-                                    <option value="legacy">Legacy / unknown classification</option>
+                                    <option value="legacy">Unknown (older record)</option>
                                     <option value="opening">Existing holding</option>
                                     <option value="external">New funding on this date</option>
                                 </select>

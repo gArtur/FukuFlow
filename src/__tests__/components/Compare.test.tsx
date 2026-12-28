@@ -112,3 +112,100 @@ it('withholds differences when one period has incomplete valuation coverage', as
             .at(-1)
     ).toHaveTextContent('—');
 });
+
+it('compares months after a fully withdrawn asset is inactive', async () => {
+    const user = userEvent.setup();
+    const closed: Asset = {
+        ...fund,
+        id: 'closed',
+        name: 'Sold asset',
+        purchaseDate: '2023-12-01',
+        valueHistory: [
+            { date: '2023-12-01', value: 100, openingCapital: 100, flowKind: 'opening' },
+            { date: '2024-01-15', value: 0, investmentChange: -100, flowKind: 'external' },
+        ],
+    };
+    const active: Asset = {
+        ...fund,
+        valueHistory: fund.valueHistory.map((entry, index) => ({
+            ...entry,
+            flowKind: index === 0 ? 'opening' : 'external',
+            ...(index === 0 ? { openingCapital: 100, investmentChange: 0 } : {}),
+        })),
+    };
+    render(
+        <MemoryRouter>
+            <Insights assets={[active, closed]} persons={[]} />
+        </MemoryRouter>
+    );
+    await user.selectOptions(screen.getByLabelText('Period'), '2024-03');
+    await user.click(screen.getByRole('button', { name: 'Compare' }));
+    const table = within(screen.getByRole('table', { name: 'Period comparison' }));
+    expect(
+        within(table.getByRole('row', { name: /Period Return/ }))
+            .getAllByRole('cell')
+            .at(-1)
+    ).toHaveTextContent('-40.00 pp');
+    expect(screen.queryByText(/Estimated comparison/)).not.toBeInTheDocument();
+});
+
+it('shows estimated differences when one active asset misses a monthly valuation', async () => {
+    const user = userEvent.setup();
+    const bonds: Asset = {
+        ...fund,
+        id: 'bonds',
+        name: 'Bonds',
+        valueHistory: [
+            { date: '2024-01-31', value: 100, openingCapital: 100, flowKind: 'opening' },
+            { date: '2024-03-31', value: 110, flowKind: 'external' },
+        ],
+    };
+    render(
+        <MemoryRouter>
+            <Insights assets={[fund, bonds]} persons={[]} />
+        </MemoryRouter>
+    );
+    await user.selectOptions(screen.getByLabelText('Period'), '2024-03');
+    await user.click(screen.getByRole('button', { name: 'Compare' }));
+    const table = within(screen.getByRole('table', { name: 'Period comparison' }));
+    expect(
+        within(table.getByRole('row', { name: /Period Return/ }))
+            .getAllByRole('cell')
+            .at(-1)
+    ).toHaveTextContent('pp');
+    expect(screen.getByText(/Estimated comparison/)).toBeVisible();
+    expect(screen.getByText(/Bonds.*February 2024/)).toBeVisible();
+    expect(screen.queryByText(/Bonds.*March 2024/)).not.toBeInTheDocument();
+});
+
+it('shows known zero differences without requesting valuations for a fully sold portfolio', async () => {
+    const user = userEvent.setup();
+    const closed: Asset = {
+        ...fund,
+        purchaseDate: '2023-12-01',
+        valueHistory: [
+            { date: '2023-12-01', value: 100, openingCapital: 100, flowKind: 'opening' },
+            { date: '2024-01-15', value: 0, investmentChange: -100, flowKind: 'external' },
+            { date: '2024-03-05', value: 0, flowKind: 'external' },
+        ],
+    };
+    render(
+        <MemoryRouter>
+            <Insights assets={[closed]} persons={[]} />
+        </MemoryRouter>
+    );
+    await user.selectOptions(screen.getByLabelText('Period'), '2024-03');
+    await user.click(screen.getByRole('button', { name: 'Compare' }));
+    const table = within(screen.getByRole('table', { name: 'Period comparison' }));
+    expect(
+        within(table.getByRole('row', { name: /Gain\/Loss/ }))
+            .getAllByRole('cell')
+            .map(cell => cell.textContent)
+    ).toEqual(['0', '0', '0']);
+    expect(
+        within(table.getByRole('row', { name: /Period Return/ }))
+            .getAllByRole('cell')
+            .at(-1)
+    ).toHaveTextContent('—');
+    expect(screen.queryByText(/Add a valuation to compare performance/)).not.toBeInTheDocument();
+});

@@ -1,7 +1,7 @@
 import RiskCoverage from './RiskCoverage';
 import { cx } from '../utils/cx';
 import styles from './TotalWorthChart.module.css';
-import { chartDate } from '../utils/dateUtils';
+import { chartDate, formatFullMonthYear } from '../utils/dateUtils';
 import { lossColor, tooltipColor } from './chartTooltip';
 import { ChartCard, MetricRow, ViewTabs } from './ChartControls';
 import { usePrivacy } from '../contexts/PrivacyContext';
@@ -125,13 +125,18 @@ export default function TotalWorthChart() {
         return period + '\n' + line('Lifetime Gain/Loss', item.lifetimeGain, item.lifetimeReturn);
     }
     const closingValuationDetails = [];
-    if (
-        closingPoint?.earliestValuationDate &&
-        closingPoint.valuationDate &&
-        closingPoint.earliestValuationDate < closingPoint.date
-    ) {
-        const first = chartDate.format(new Date(closingPoint.earliestValuationDate));
-        const last = chartDate.format(new Date(closingPoint.valuationDate));
+    const missingRiskMonths = risk.observations.filter(
+        observation => observation.returnPercent === null
+    );
+    const closingDates = portfolio.coverage
+        .filter(asset => !asset.inactive)
+        .flatMap(asset => (asset.closingValuationDate ? [asset.closingValuationDate] : []))
+        .sort();
+    const oldestClosing = closingDates[0] ?? closingPoint?.earliestValuationDate;
+    const latestClosing = closingDates.at(-1) ?? closingPoint?.valuationDate;
+    if (closingPoint && oldestClosing && latestClosing && oldestClosing < closingPoint.date) {
+        const first = chartDate.format(new Date(oldestClosing));
+        const last = chartDate.format(new Date(latestClosing));
         closingValuationDetails.push(
             'Valuations as of ' + (first === last ? first : first + ' – ' + last)
         );
@@ -404,7 +409,7 @@ export default function TotalWorthChart() {
                 <div className="chart-metric">
                     <span
                         className="chart-metric-label"
-                        title="Annual equivalent of full-period Modified Dietz; requires at least one full measured calendar year"
+                        title="Estimated yearly return, accounting for investment changes"
                     >
                         Annualized Return
                     </span>
@@ -428,7 +433,7 @@ export default function TotalWorthChart() {
                 <div className="chart-metric">
                     <span
                         className="chart-metric-label"
-                        title="Largest observed monthly peak-to-trough decline in linked estimated TWR wealth"
+                        title="Largest decline based on monthly returns"
                     >
                         <span className="metric-label-full">Monthly Max Drawdown</span>
                         <span className="metric-label-short">Monthly Max DD</span>
@@ -438,61 +443,96 @@ export default function TotalWorthChart() {
                     </span>
                 </div>
                 <div className="chart-metric">
-                    <span
-                        className={cx('chart-metric-label', styles.metricLabelWithInfo)}
-                        title={volatilityCoverageLabel(risk)}
-                    >
+                    <span className="chart-metric-label" title={volatilityCoverageLabel(risk)}>
                         Monthly Volatility
-                        <button
-                            type="button"
-                            className={styles.metricInfoButton}
-                            aria-label="Performance and risk information"
-                            aria-expanded={showMetricInformation}
-                            aria-controls={metricInformationId}
-                            title="Performance and risk information"
-                            onClick={() => setShowMetricInformation(show => !show)}
-                        >
-                            <svg
-                                aria-hidden="true"
-                                viewBox="0 0 20 20"
-                                width="14"
-                                height="14"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="1.6"
-                                strokeLinecap="round"
-                            >
-                                <circle cx="10" cy="10" r="8" />
-                                <path d="M10 9v5m0-8h.01" />
-                            </svg>
-                        </button>
                     </span>
                     <span className="chart-metric-value risk">
                         {risk.volatility === null ? '—' : risk.volatility.toFixed(1) + '%'}
                     </span>
                 </div>
             </MetricRow>
+            <button
+                type="button"
+                className={styles.metricInfoButton}
+                aria-expanded={showMetricInformation}
+                aria-controls={metricInformationId}
+                onClick={() => setShowMetricInformation(show => !show)}
+            >
+                <svg
+                    aria-hidden="true"
+                    viewBox="0 0 20 20"
+                    width="12"
+                    height="12"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                >
+                    <circle cx="10" cy="10" r="8" />
+                    <path d="M10 9v5m0-8h.01" />
+                </svg>
+                Metric details
+            </button>
             <div
                 className={styles.metricInformation}
                 id={metricInformationId}
                 hidden={!showMetricInformation}
             >
-                <p className={styles.metricDetail}>
-                    Annualized Return uses the full-period Modified Dietz estimate and requires at
-                    least one full year with current opening and closing valuations. When the
-                    selected period is unavailable, the trailing 12-month return is used if
-                    available.
-                </p>
-                {annualized.trailing && (
-                    <p className={styles.metricDetail}>
-                        Annualized Return: {chartDate.format(new Date(annualized.openingDate))} –{' '}
-                        {chartDate.format(new Date(annualized.closingDate))}
+                <dl className={styles.metricExplanations}>
+                    <div>
+                        <dt>Annualized Return</dt>
+                        <dd>
+                            Estimated yearly return, accounting for investment changes. Requires at
+                            least one year with up-to-date opening and closing valuations.
+                        </dd>
+                        {annualized.trailing && (
+                            <dd>
+                                Using the last 12 months (
+                                {chartDate.format(new Date(annualized.openingDate))} –{' '}
+                                {chartDate.format(new Date(annualized.closingDate))}).
+                            </dd>
+                        )}
+                    </div>
+                    <div>
+                        <dt>Monthly Max Drawdown</dt>
+                        <dd>Largest decline observed in monthly investment performance.</dd>
+                    </div>
+                    <div>
+                        <dt>Monthly Volatility</dt>
+                        <dd>
+                            How much monthly returns fluctuate. {volatilityCoverageLabel(risk)}.
+                        </dd>
+                    </div>
+                </dl>
+                <h3>Data coverage</h3>
+                <RiskCoverage risk={risk} showVolatilityExplanation={false} />
+                {(missingRiskMonths.length > 0 || closingValuationDetails.length > 0) && (
+                    <ul className={styles.coverageList}>
+                        {missingRiskMonths.map(observation => (
+                            <li key={observation.month}>
+                                {formatFullMonthYear(observation.month)} —{' '}
+                                {observation.reason ?? 'Return unavailable'}
+                            </li>
+                        ))}
+                        {closingValuationDetails.map(detail => (
+                            <li key={detail}>{detail}</li>
+                        ))}
+                    </ul>
+                )}
+                <details className={styles.methodology}>
+                    <summary>Calculation methodology</summary>
+                    <p>
+                        Annualized Return converts the full-period Modified Dietz estimate into a
+                        yearly rate. If the selected period is unavailable, the last 12 months are
+                        used when possible.
                     </p>
-                )}
-                <RiskCoverage risk={risk} showDrawdownExplanation />
-                {closingValuationDetails.length > 0 && (
-                    <p className={styles.metricDetail}>{closingValuationDetails.join(' · ')}</p>
-                )}
+                    <p>
+                        Monthly returns use Modified Dietz and are linked to estimate time-weighted
+                        performance (TWR). Drawdown measures monthly peaks and troughs. Volatility
+                        is the sample standard deviation of the longest uninterrupted monthly
+                        series.
+                    </p>
+                </details>
             </div>
         </ChartCard>
     );

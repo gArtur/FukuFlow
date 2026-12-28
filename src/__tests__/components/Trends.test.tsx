@@ -167,7 +167,9 @@ it('separates signed flows from results and lets the user inspect returns', () =
     fireEvent.mouseEnter(january);
     expect(trends.getByRole('tooltip')).toHaveTextContent('2024-12-31 – 2025-01-31');
     expect(trends.getByRole('tooltip')).toHaveTextContent('Period Return');
-    expect(trends.getByRole('tooltip')).not.toHaveTextContent('classification is estimated');
+    expect(trends.getByRole('tooltip')).not.toHaveTextContent(
+        'Some opening balances or investment changes are estimated'
+    );
     fireEvent.change(screen.getByLabelText('Period'), { target: { value: '2025-03' } });
     const march = trends.getByRole('button', { name: /March 2025.*No Snapshot/ });
     expect(march).toBeVisible();
