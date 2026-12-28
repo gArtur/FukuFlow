@@ -40,17 +40,43 @@ async function run() {
         await onboarding.addInitScript(auth => localStorage.setItem('auth_token', auth), token);
         await onboarding.goto(origin);
         await onboarding.waitForLoadState('networkidle');
-        await onboarding.getByTestId('onboarding-person-input').fill('Alex');
-        await onboarding.getByTestId('onboarding-person-submit').click();
-        await onboarding.getByTestId('onboarding-asset-name-input').fill('Global Equity ETF');
-        await onboarding.getByTestId('onboarding-asset-category-select').selectOption('etf');
-        await onboarding.getByTestId('onboarding-asset-submit').click();
-        await onboarding.getByTestId('onboarding-value-input').fill('47000');
-        await onboarding.getByTestId('onboarding-invested-input').fill('40000');
+        const wizard = onboarding.getByTestId('onboarding-wizard');
+        await wizard.getByTestId('onboarding-preferences-submit').click();
+        for (const name of ['Alex', 'Jamie', 'Morgan']) {
+            await wizard.getByTestId('onboarding-person-input').fill(name);
+            await wizard.getByTestId('onboarding-add-person').click();
+            await wizard.getByTestId('onboarding-person-input').waitFor();
+            await onboarding.waitForFunction(() => document.querySelector('[data-testid="onboarding-person-input"]').value === '');
+        }
+        await wizard.getByTestId('onboarding-person-submit').click();
+        const setupAssets = [
+            ['Alex', 'Global Equity ETF', 'etf', '47000', '40000'],
+            ['Jamie', 'High-yield Savings', 'cash', '24000', '24000'],
+            ['Morgan', 'Rental Property', 'real_estate', '74000', '65000'],
+            ['Morgan', 'Gold Reserve', 'other', '', ''],
+        ];
+        for (const [owner, name, category, value, capital] of setupAssets) {
+            await wizard.getByTestId('onboarding-asset-owner-select').selectOption({ label: owner });
+            await wizard.getByTestId('onboarding-asset-name-input').fill(name);
+            await wizard.locator('#onboarding-category').selectOption(category);
+            await wizard.getByTestId('onboarding-value-input').fill(value);
+            await wizard.getByTestId('onboarding-invested-input').fill(capital);
+            if (name === 'Rental Property') await save(onboarding, 'onboarding-assets.png');
+            await wizard.getByTestId('onboarding-asset-submit').click();
+            await onboarding.waitForFunction(() => document.querySelector('[data-testid="onboarding-asset-name-input"]').value === '');
+        }
+        await wizard.getByTestId('onboarding-review-submit').click();
+        await wizard.getByRole('heading', { name: 'Your portfolio is ready' }).waitFor();
         await save(onboarding, 'onboarding.png');
+        await wizard.getByTestId('onboarding-finish').click();
+        await wizard.waitFor({ state: 'hidden' });
         await onboarding.close();
-        const people = { Alex: db.get('SELECT id FROM persons WHERE name = ?', ['Alex']).id };
-        for (const name of ['Jamie', 'Morgan']) people[name] = (await post('persons', { name })).id;
+        // Clear only the assets created in this isolated demo database before seeding history.
+        for (const { id } of db.all('SELECT id FROM assets')) {
+            const response = await fetch(origin + '/api/assets/' + id, { method: 'DELETE', headers: { Authorization: 'Bearer ' + token } });
+            if (!response.ok) throw new Error('Demo asset cleanup failed: ' + response.status);
+        }
+        const people = Object.fromEntries(db.all('SELECT id, name FROM persons').map(person => [person.name, person.id]));
         const assetIds = {};
         const latestValues = {};
         const now = new Date();
@@ -120,6 +146,16 @@ async function run() {
         await page.getByTestId('snapshot-value').fill(String(latestValues['Global Equity ETF'] + 1800));
         await page.locator('#snapshot-investment').fill('1000');
         await save(page, 'snapshot.png');
+        await page.close();
+        page = await pageFor('');
+        await page.getByRole('button', { name: 'Add Asset', exact: true }).click();
+        await page.getByTestId('asset-name-input').fill('International Equity ETF');
+        await page.getByTestId('asset-category-select').selectOption('etf');
+        await page.getByTestId('asset-owner-select').selectOption(people.Alex);
+        await page.getByText('Add initial valuation (optional)', { exact: true }).click();
+        await page.getByTestId('asset-initial-value-input').fill('12500');
+        await page.getByTestId('asset-initial-invested-input').fill('10000');
+        await save(page, 'add-asset.png');
         await page.close();
         page = await pageFor('', 1440, 1300);
         await page.getByRole('button', { name: '6M', exact: true }).click();
