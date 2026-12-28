@@ -73,6 +73,7 @@ export default function TotalWorthChart() {
     const displayGainPercent = calculatedGainPercent;
 
     const unavailable = displayGainPercent === null;
+    const sameDayEstimate = portfolio.reasons.includes('same-day-period');
     const formatPercent = (value: number | null) => {
         if (value === null) return '—';
         const sign = value >= 0 ? '+' : '';
@@ -144,8 +145,16 @@ export default function TotalWorthChart() {
     closingValuationDetails.push(
         ...(closingPoint?.reasons ?? []).map(reason => performanceReasonLabels[reason])
     );
+    const pointLabel = (index: number) => {
+        const point = history[index];
+        const date = chartDate.format(new Date(point.date));
+        return point.snapshotBoundary
+            ? date +
+                  (point.snapshotBoundary === 'first' ? ' · First valuation' : ' · Last valuation')
+            : date;
+    };
     const data = {
-        labels: history.map(h => chartDate.format(new Date(h.date))),
+        labels: history.map((_, index) => pointLabel(index)),
         datasets: [
             {
                 label: seriesLabel,
@@ -236,7 +245,7 @@ export default function TotalWorthChart() {
                     // eslint-disable-next-line @typescript-eslint/no-explicit-any
                     title: (tooltipItems: any) => {
                         if (!tooltipItems || !tooltipItems.length) return '';
-                        return chartDate.format(new Date(history[tooltipItems[0].dataIndex].date));
+                        return pointLabel(tooltipItems[0].dataIndex);
                     },
                     // eslint-disable-next-line @typescript-eslint/no-explicit-any
                     label: (context: any) => {
@@ -356,6 +365,9 @@ export default function TotalWorthChart() {
                     <dt>Period Return</dt>
                     <dd className={tone}>
                         {unavailable ? '—' : formatPercent(displayGainPercent)}
+                        {sameDayEstimate && !unavailable && (
+                            <small className={styles.metricDetail}>Estimated return</small>
+                        )}
                     </dd>
                 </div>
             </dl>

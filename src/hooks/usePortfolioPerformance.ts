@@ -9,6 +9,7 @@ import {
     type PerformanceStats,
 } from '../utils/performance';
 import { calculateMonthlyRisk, type MonthlyRisk } from '../utils/performanceRisk';
+import { withSameDayPeriodEstimate } from '../utils/selectedPerformance';
 
 /** The active range (and follow-general flag) that performance is computed over. */
 export interface PerformanceWindow {
@@ -72,15 +73,19 @@ export function usePortfolioPerformance(
 
         const startDate = new Date(range.from);
         const endDate = new Date(range.to);
-        const portfolio = calculatePerformance(assets, startDate, endDate);
-        const selectedAnnualized = annualizedReturnDetails(portfolio);
+        const calendar = calculatePerformance(assets, startDate, endDate);
+        const portfolio = withSameDayPeriodEstimate(assets, calendar);
+        const sameDayPeriod = portfolio.reasons.includes('same-day-period');
+        const selectedAnnualized = sameDayPeriod
+            ? { value: null, reason: '1 year required' }
+            : annualizedReturnDetails(calendar);
         let annualized = {
             ...selectedAnnualized,
             trailing: false,
             openingDate: portfolio.openingDate,
             closingDate: portfolio.closingDate,
         };
-        if (selectedAnnualized.value === null) {
+        if (!sameDayPeriod && selectedAnnualized.value === null) {
             const trailingRange = portfolioRange(assets, '1Y', undefined, undefined, range.to);
             if (trailingRange.from !== range.from) {
                 const trailing = calculatePerformance(
@@ -106,7 +111,7 @@ export function usePortfolioPerformance(
             getAssetGain: (asset: Asset) => gains.get(asset.id) ?? computeAssetGain(asset, options),
             portfolio,
             annualized,
-            risk: calculateMonthlyRisk(assets, portfolio),
+            risk: calculateMonthlyRisk(assets, calendar),
         };
     }, [assets, assetsFollowGeneral, timeRange, customStartDate, customEndDate, today]);
 }

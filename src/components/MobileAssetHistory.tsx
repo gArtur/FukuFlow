@@ -40,16 +40,20 @@ export default function MobileAssetHistory({
                         >
                             <span>
                                 {chartDate.format(new Date(entry.date))}
-                                {entry.earlierSameDay && <small>Earlier same-day valuation</small>}
+                                {entry.earlierSameDay && (
+                                    <small className={styles.snapshotMeta}>
+                                        Earlier same-day valuation
+                                    </small>
+                                )}
                                 {entry.flowKind === 'opening' && (
-                                    <small>
+                                    <small className={styles.snapshotMeta}>
                                         {entry.openingCapital == null
                                             ? 'Opening balance · capital unknown'
                                             : 'Opening balance'}
                                     </small>
                                 )}
                                 {entry.flowKind === 'transfer' && (
-                                    <small>
+                                    <small className={styles.snapshotMeta}>
                                         {entry.transferComplete
                                             ? 'Linked transfer'
                                             : 'Incomplete transfer'}

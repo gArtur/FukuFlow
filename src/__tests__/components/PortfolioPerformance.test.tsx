@@ -106,6 +106,63 @@ describe('Dashboard and My Assets financial agreement', () => {
         expect(within(screen.getByTestId('asset-row')).getByText('+20.0%')).toBeInTheDocument();
     });
 
+    it('shows an estimated selected-period return and chart endpoint when the only observations are on one day', async () => {
+        renderPortfolio([
+            { id: 1, date: '2025-06-30', value: 24000, openingCapital: 23000, flowKind: 'opening' },
+            { id: 2, date: '2025-06-30', value: 24050, investmentChange: 5, flowKind: 'external' },
+        ]);
+        const chart = screen.getByTestId('total-worth-chart');
+        expect(within(chart).getByText('+$45', { selector: 'dd' })).toBeVisible();
+        expect(within(chart).getByText('+0.19%', { selector: 'dd' })).toBeVisible();
+        expect(within(chart).getByText('Estimated return')).toBeVisible();
+        await userEvent.click(within(chart).getByRole('button', { name: 'Performance' }));
+        expect(Number(within(chart).getByTestId('plot-last').textContent)).toBeCloseTo(0.1875, 6);
+        expect(within(chart).getByTestId('plot-tooltip')).toHaveTextContent(
+            'Period Gain/Loss: +$45 (+0.19%)'
+        );
+        expect(within(chart).getByRole('img')).toHaveAccessibleName(
+            /first and last valuations on the same day/i
+        );
+        expect(screen.getByTestId('asset-card')).toHaveTextContent('+0.2%');
+        expect(screen.getByText('1 year required')).toBeVisible();
+    });
+
+    it('retains the first-to-last same-day estimate with multiple signed changes and a carried closing date', async () => {
+        renderPortfolio([
+            { id: 1, date: '2025-06-29', value: 24000, openingCapital: 23000, flowKind: 'opening' },
+            { id: 2, date: '2025-06-29', value: 24050, investmentChange: 5, flowKind: 'external' },
+            {
+                id: 3,
+                date: '2025-06-29',
+                value: 24100,
+                investmentChange: -25,
+                flowKind: 'external',
+            },
+        ]);
+        const chart = screen.getByTestId('total-worth-chart');
+        expect(within(chart).getByText('+$120', { selector: 'dd' })).toBeVisible();
+        expect(within(chart).getByText('+0.50%', { selector: 'dd' })).toBeVisible();
+        await userEvent.click(within(chart).getByRole('button', { name: 'Performance' }));
+        expect(Number(within(chart).getByTestId('plot-last').textContent)).toBeCloseTo(0.5, 6);
+        expect(within(chart).getByRole('img')).toHaveAccessibleName(
+            /Using the last recorded valuations/
+        );
+    });
+
+    it('keeps a monetary same-day gain without a return when the first valuation is zero', () => {
+        renderPortfolio([
+            { id: 1, date: '2025-06-30', value: 0, openingCapital: 0, flowKind: 'opening' },
+            { id: 2, date: '2025-06-30', value: 100, investmentChange: 75, flowKind: 'external' },
+        ]);
+        const chart = screen.getByTestId('total-worth-chart');
+        expect(within(chart).getByText('+$25', { selector: 'dd' })).toBeVisible();
+        const result = within(chart).getByText('Period Return', { selector: 'dt' }).parentElement!;
+        expect(within(result).getByText('—', { selector: 'dd' })).toBeVisible();
+        expect(within(chart).getByRole('img')).toHaveAccessibleName(
+            /previous valuation must be positive/i
+        );
+    });
+
     it('keeps an absolute gain when the rate is unavailable, also on the Performance tooltip', async () => {
         renderPortfolio([
             opening,

@@ -99,17 +99,19 @@ export default function AssetHistoryTable({
                                         {chartDate.format(new Date(entry.date))}
                                     </div>
                                     {entry.earlierSameDay && (
-                                        <small>Earlier same-day valuation</small>
+                                        <small className={styles.snapshotMeta}>
+                                            Earlier same-day valuation
+                                        </small>
                                     )}
                                     {entry.flowKind === 'opening' && (
-                                        <small>
+                                        <small className={styles.snapshotMeta}>
                                             {entry.openingCapital == null
                                                 ? 'Opening balance · capital unknown'
                                                 : 'Opening balance'}
                                         </small>
                                     )}
                                     {entry.flowKind === 'transfer' && (
-                                        <small>
+                                        <small className={styles.snapshotMeta}>
                                             {entry.transferComplete
                                                 ? 'Linked transfer'
                                                 : 'Incomplete transfer'}

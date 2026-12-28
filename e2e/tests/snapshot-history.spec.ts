@@ -41,3 +41,63 @@ test('Snapshot History expands a signed change inline and keeps page size indepe
         await deletePerson(request, token, ownerId);
     }
 });
+
+test('shows the estimated same-day selected-period return and separates the opening row labels', async ({
+    dashboard,
+    request,
+}) => {
+    const token = await getToken(request);
+    const ownerId = await seedPerson(request, token, 'Same-day owner');
+    try {
+        const id = await seedAsset(request, token, { ownerId, name: 'Same-day holding' });
+        const today = new Date();
+        const date = [
+            today.getFullYear(),
+            String(today.getMonth() + 1).padStart(2, '0'),
+            String(today.getDate()).padStart(2, '0'),
+        ].join('-');
+        await seedSnapshot(request, token, id, {
+            date,
+            value: 24000,
+            flowKind: 'opening',
+            openingCapital: 23000,
+        });
+        await seedSnapshot(request, token, id, {
+            date,
+            value: 24050,
+            flowKind: 'external',
+            investmentChange: 5,
+        });
+        const { page } = dashboard;
+        await page.setViewportSize({ width: 1440, height: 940 });
+        await dashboard.goto();
+        await dashboard.clickAssetCard('Same-day holding');
+        const period = page.getByRole('region', { name: 'Selected period' });
+        await period.getByRole('button', { name: 'MAX', exact: true }).click();
+        const chart = period.getByTestId('total-worth-chart');
+        await expect(chart.getByRole('definition').filter({ hasText: '+0.19%' })).toBeVisible();
+        await expect(chart.getByText('Estimated return', { exact: true })).toBeVisible();
+        await expect(chart.getByRole('img')).toHaveAccessibleName(
+            /first and last valuations on the same day/i
+        );
+        const history = page.getByRole('region', { name: 'Snapshot History' });
+        const openingRow = history.getByRole('row').filter({ hasText: 'Opening balance' });
+        async function expectSeparateLabels(container: typeof openingRow) {
+            const earlier = await container
+                .getByText('Earlier same-day valuation', { exact: true })
+                .boundingBox();
+            const opening = await container
+                .getByText('Opening balance', { exact: true })
+                .boundingBox();
+            expect(earlier).not.toBeNull();
+            expect(opening).not.toBeNull();
+            expect(opening!.y).toBeGreaterThanOrEqual(earlier!.y + earlier!.height - 1);
+        }
+        await expectSeparateLabels(openingRow);
+        await page.setViewportSize({ width: 390, height: 844 });
+        const openingItem = history.getByRole('button').filter({ hasText: 'Opening balance' });
+        await expectSeparateLabels(openingItem);
+    } finally {
+        await deletePerson(request, token, ownerId);
+    }
+});
