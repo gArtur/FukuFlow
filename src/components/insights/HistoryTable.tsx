@@ -123,9 +123,14 @@ export default function HistoryTable({
                                         <td className={chart.secondary}>{money(r.change, true)}</td>
                                     </>
                                 ) : (
-                                    <td colSpan={4}>
-                                        {r.assets.length ? 'No Snapshot' : 'No history'}
-                                    </td>
+                                    <>
+                                        <td className={chart.secondary} colSpan={4}>
+                                            {r.assets.length ? 'No Snapshot' : 'No history'}
+                                        </td>
+                                        <td className={chart.mobile} colSpan={2}>
+                                            {r.assets.length ? 'No Snapshot' : 'No history'}
+                                        </td>
+                                    </>
                                 )}
                             </tr>
                             {expanded === r.period && r.measured && (

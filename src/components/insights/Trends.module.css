@@ -348,6 +348,9 @@
     .tableWrap tr.mobile {
         display: table-row;
     }
+    .tableWrap td.mobile {
+        display: table-cell;
+    }
     .tableWrap button.mobile {
         display: inline-block;
         width: 24px;
