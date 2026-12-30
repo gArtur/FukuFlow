@@ -20,9 +20,17 @@ interface RankingProps {
     persons: Person[];
     ranking: RankingUnit;
     setRanking: (unit: RankingUnit) => void;
+    onAssetInsights: (id: string) => void;
 }
 
-export default function Ranking({ showOwner, report, persons, ranking, setRanking }: RankingProps) {
+export default function Ranking({
+    showOwner,
+    report,
+    persons,
+    ranking,
+    setRanking,
+    onAssetInsights,
+}: RankingProps) {
     const { categories = [] } = useSettings();
     const { money, percent, currency, tone } = useReportFormat();
     const [expanded, setExpanded] = useState(false);
@@ -188,6 +196,12 @@ export default function Ranking({ showOwner, report, persons, ranking, setRankin
                                 View asset details
                             </Link>
                         )}
+                        <button
+                            className={shared.action}
+                            onClick={() => onAssetInsights(selected.id)}
+                        >
+                            View asset insights
+                        </button>
                         <div>
                             <button
                                 className={shared.action}

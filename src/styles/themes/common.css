@@ -11,6 +11,7 @@
 
     /* Control sizes */
     --segment-height: 28px;
+    --segment-inset: 3px;
     --field-height: 48px;
 
     /* Border radius */

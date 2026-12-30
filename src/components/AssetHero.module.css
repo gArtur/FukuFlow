@@ -93,6 +93,22 @@
 .periodHeader {
     align-items: center;
 }
+.insightsButton {
+    color: var(--text-primary);
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    padding: 0 12px;
+    min-height: var(--segment-height);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.insightsButton:hover {
+    background: var(--bg-card-hover);
+}
 @media (max-width: 640px) {
     .hero {
         flex-wrap: wrap;

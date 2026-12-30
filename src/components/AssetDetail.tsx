@@ -16,6 +16,7 @@ interface AssetDetailProps {
     asset: Asset;
     persons: Person[];
     onEdit: () => void;
+    onInsights: () => void;
     onDelete: () => void;
     onEditSnapshot: (snapshot: ValueEntry & { id: number }) => void;
     onDeleteSnapshot: (id: number) => void;
@@ -26,6 +27,7 @@ export default function AssetDetail({
     asset,
     persons,
     onEdit,
+    onInsights,
     onDelete,
     onEditSnapshot,
     onDeleteSnapshot,
@@ -61,6 +63,9 @@ export default function AssetDetail({
             <section className="mb-8" aria-label="Selected period">
                 <div className={cx(dateStyles.filterRow, styles.periodHeader)}>
                     <h2 className={styles.heading}>Selected period</h2>
+                    <button className={styles.insightsButton} onClick={onInsights}>
+                        View Insights
+                    </button>
                     <PortfolioDateRange
                         assets={chartAssets}
                         {...{

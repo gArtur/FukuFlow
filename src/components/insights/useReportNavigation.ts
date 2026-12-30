@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import { useReportingDate } from '../../hooks/useReportingDate';
 import type { Asset } from '../../types';
 import {
@@ -22,8 +22,16 @@ function includesPeriod(range: DateRange, period: string) {
     return date >= range.from && date <= range.to;
 }
 
-export function useReportNavigation(assets: Asset[], owner: string) {
-    const [preferences, setPreferences] = useState(loadPreferences);
+export type ReportPreferencesState = [Preferences, Dispatch<SetStateAction<Preferences>>];
+
+export function useReportNavigation(
+    assets: Asset[],
+    scopedAssets: Asset[],
+    singleAsset: boolean,
+    preferencesState?: ReportPreferencesState
+) {
+    const localPreferences = useState(loadPreferences);
+    const [preferences, setPreferences] = preferencesState ?? localPreferences;
     const { unit, range, customRange, offset } = preferences;
     const today = useReportingDate();
     const current = currentPeriod(unit, today);
@@ -64,23 +72,22 @@ export function useReportNavigation(assets: Asset[], owner: string) {
         range === 'Custom' && customRange
             ? normalizeRange(customRange, fullBounds, unit)
             : undefined;
-    const scopedAssets = useMemo(
-        () => assets.filter(asset => owner === 'all' || asset.ownerId === owner),
-        [assets, owner]
-    );
     const historyFrom = periodStart(historyStart(scopedAssets, today), unit);
+    const preferredPeriod =
+        custom && preferences.customPeriod
+            ? preferences.customPeriod
+            : (periods[offset] ?? periods[1] ?? current);
     const maxBounds = {
-        from: historyFrom,
+        from:
+            singleAsset && preferredPeriod + '-01' < historyFrom
+                ? preferredPeriod + '-01'
+                : historyFrom,
         to: fullBounds.to,
     };
     const fixedRange = custom ?? (range === 'MAX' ? maxBounds : undefined);
     const reportingPeriods = fixedRange
         ? periods.filter(p => includesPeriod(fixedRange, p))
         : periods;
-    const preferredPeriod =
-        custom && preferences.customPeriod
-            ? preferences.customPeriod
-            : (periods[offset] ?? periods[1] ?? current);
     const period = reportingPeriods.includes(preferredPeriod)
         ? preferredPeriod
         : reportingPeriods[0];
