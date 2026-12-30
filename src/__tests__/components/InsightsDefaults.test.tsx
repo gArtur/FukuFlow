@@ -189,3 +189,25 @@ it.each(['1Y', 'Custom'])(
         );
     }
 );
+
+it('keeps the current period selected when switching period types in December', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 30));
+    const first = open();
+    click('Report settings');
+    fireEvent.change(screen.getByLabelText('Opening period'), { target: { value: '0' } });
+    click('Save as default');
+    first.unmount();
+    open();
+    click('Report settings');
+    expect(screen.getByLabelText('Period')).toHaveValue('2026-12');
+    click('Quarter');
+    expect(screen.getByLabelText('Period')).toHaveValue('2026-10');
+    expect(screen.getByLabelText('Opening period')).toHaveValue('0');
+    click('Year');
+    expect(screen.getByLabelText('Period')).toHaveValue('2026-01');
+    expect(screen.getByLabelText('Opening period')).toHaveValue('0');
+    click('Month');
+    expect(screen.getByLabelText('Period')).toHaveValue('2026-12');
+    expect(screen.getByLabelText('Opening period')).toHaveValue('0');
+});

@@ -134,12 +134,12 @@ export function useReportNavigation(assets: Asset[], owner: string) {
             custom && normalizeRange(custom, { from: fullBounds.from, to: today }, value);
         update({
             unit: value,
-            offset: 1,
+            offset: period === current ? 0 : 1,
             pinned: null,
             anchorOffset: undefined,
             customRange: normalized,
-            // New units start at their last completed period when available in Custom;
-            // the derived reporting period falls back to the latest valid choice otherwise.
+            // Preserve a current selection across units. For completed periods, use the
+            // last completed period or the latest valid choice within a Custom range.
             customPeriod: undefined,
             range: value === 'Year' && range === '6M' ? '1Y' : range,
         });
