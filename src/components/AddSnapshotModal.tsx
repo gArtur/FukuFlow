@@ -1,3 +1,4 @@
+import Select from './Select';
 import ModalBase from './ModalBase';
 import CurrencyInput from './CurrencyInput';
 import SnapshotPreview from './SnapshotPreview';
@@ -377,9 +378,9 @@ export default function AddSnapshotModal({
                     {isFirst && (
                         <div className="form-group">
                             <label htmlFor="snapshot-first-kind">First valuation type</label>
-                            <select
+                            <Select
                                 id="snapshot-first-kind"
-                                className="form-select"
+                                variant="field"
                                 value={firstKind}
                                 onChange={event =>
                                     setFirstKind(event.target.value as 'opening' | 'external')
@@ -387,7 +388,7 @@ export default function AddSnapshotModal({
                             >
                                 <option value="opening">Existing holding</option>
                                 <option value="external">New funding on this date</option>
-                            </select>
+                            </Select>
                         </div>
                     )}
 

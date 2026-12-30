@@ -1,3 +1,4 @@
+import Select from './Select';
 import styles from './SnapshotHistory.module.css';
 import { useMemo, useState } from 'react';
 import type { ValueEntry, Asset, Person } from '../types';
@@ -87,7 +88,7 @@ export default function SnapshotHistory({
                 </div>
                 <label className={styles.size}>
                     Rows per page
-                    <select
+                    <Select
                         value={size}
                         onChange={event => {
                             setSize(Number(event.target.value));
@@ -99,7 +100,7 @@ export default function SnapshotHistory({
                                 {value || 'All'}
                             </option>
                         ))}
-                    </select>
+                    </Select>
                 </label>
                 <div className="movers-header-right">
                     <div className="history-actions-group">

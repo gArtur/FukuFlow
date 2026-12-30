@@ -1,3 +1,4 @@
+import Select from './Select';
 import { useState, useEffect, useRef, useLayoutEffect } from 'react';
 import { toast } from 'react-hot-toast';
 import type { Asset, AssetCategory, ValuationFrequency, Person, CreateAssetInput } from '../types';
@@ -688,9 +689,9 @@ export default function OnboardingWizard({
                                 <label className="form-label" htmlFor="onboarding-currency">
                                     Portfolio currency
                                 </label>
-                                <select
+                                <Select
                                     id="onboarding-currency"
-                                    className="form-select"
+                                    variant="field"
                                     value={currency}
                                     disabled={submitting}
                                     onChange={event => {
@@ -704,15 +705,15 @@ export default function OnboardingWizard({
                                             {option.label}
                                         </option>
                                     ))}
-                                </select>
+                                </Select>
                             </div>
                             <div className="form-group">
                                 <label className="form-label" htmlFor="onboarding-theme">
                                     Appearance
                                 </label>
-                                <select
+                                <Select
                                     id="onboarding-theme"
-                                    className="form-select"
+                                    variant="field"
                                     value={theme}
                                     disabled={submitting}
                                     onChange={event => {
@@ -726,7 +727,7 @@ export default function OnboardingWizard({
                                             {option.label}
                                         </option>
                                     ))}
-                                </select>
+                                </Select>
                             </div>
                         </div>
                     )}
@@ -829,9 +830,9 @@ export default function OnboardingWizard({
                                 <label className="form-label" htmlFor="onboarding-asset-owner">
                                     Owner
                                 </label>
-                                <select
+                                <Select
                                     id="onboarding-asset-owner"
-                                    className="form-select"
+                                    variant="field"
                                     value={owner?.id ?? ''}
                                     disabled={submitting}
                                     onChange={event => patch({ ownerId: event.target.value })}
@@ -842,7 +843,7 @@ export default function OnboardingWizard({
                                             {person.name}
                                         </option>
                                     ))}
-                                </select>
+                                </Select>
                             </div>
                             <div className="form-group">
                                 <label className="form-label" htmlFor="onboarding-asset-name">
@@ -863,9 +864,9 @@ export default function OnboardingWizard({
                                 <label className="form-label" htmlFor="onboarding-category">
                                     Category
                                 </label>
-                                <select
+                                <Select
                                     id="onboarding-category"
-                                    className="form-select"
+                                    variant="field"
                                     value={selectedCategory?.key ?? ''}
                                     disabled={submitting}
                                     onChange={event => patch({ category: event.target.value })}
@@ -875,7 +876,7 @@ export default function OnboardingWizard({
                                             {category.label}
                                         </option>
                                     ))}
-                                </select>
+                                </Select>
                             </div>
                             {canEditValuation && (
                                 <div className={styles.valuationSection}>

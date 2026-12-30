@@ -1,3 +1,4 @@
+import Select from './Select';
 import CurrencyInput from './CurrencyInput';
 import { handleNumberInput } from '../utils';
 import type { InitialValuationDraft } from '../utils/initialValuation';
@@ -25,9 +26,9 @@ export default function InitialValuationFields({
                 <label className="form-label" htmlFor={`${prefix}-flow-kind`}>
                     First valuation type
                 </label>
-                <select
+                <Select
                     id={`${prefix}-flow-kind`}
-                    className="form-select"
+                    variant="field"
                     value={flowKind}
                     onChange={event =>
                         onChange({
@@ -38,7 +39,7 @@ export default function InitialValuationFields({
                 >
                     <option value="opening">Existing holding</option>
                     <option value="external">New funding on this date</option>
-                </select>
+                </Select>
             </div>
             <div className="form-group">
                 <label className="form-label" htmlFor={`${prefix}-value`}>

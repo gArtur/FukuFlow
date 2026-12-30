@@ -1,3 +1,4 @@
+import Select from './Select';
 import type { ValuationFrequency } from '../types';
 
 interface Props {
@@ -18,10 +19,10 @@ export default function ValuationFrequencyField({
             <label className="form-label" htmlFor="valuation-frequency">
                 Valuation frequency
             </label>
-            <select
+            <Select
                 id="valuation-frequency"
                 name="valuationFrequency"
-                className="form-select"
+                variant="field"
                 defaultValue={value === undefined ? initial : undefined}
                 value={value}
                 disabled={disabled}
@@ -31,7 +32,7 @@ export default function ValuationFrequencyField({
                 <option value="quarterly">Quarterly</option>
                 <option value="semiannual">Semiannual</option>
                 <option value="annual">Annual</option>
-            </select>
+            </Select>
         </div>
     );
 }
