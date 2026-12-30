@@ -579,20 +579,25 @@
     font-size: 14px;
 }
 .resumeBanner {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     align-items: center;
-    gap: 16px;
-    padding: 14px 18px;
-    margin: 0 auto 20px;
-    max-width: 1200px;
+    gap: 12px;
+    padding: 10px 12px 10px 16px;
+    margin: var(--space-md) 0 0;
     background: var(--bg-card);
     border: 1px solid var(--border-color);
     border-left: 3px solid var(--accent-primary);
     border-radius: 8px;
 }
 .resumeBanner div {
-    flex: 1;
     min-width: 0;
+}
+.resumeBanner > :global(.btn-secondary) {
+    min-height: 44px;
+    padding: 8px 16px;
+    font-size: 14px;
+    white-space: nowrap;
 }
 .resumeBanner p {
     color: var(--text-secondary);
@@ -678,8 +683,7 @@
         margin-left: 0;
     }
     .resumeBanner {
-        display: grid;
-        grid-template-columns: 1fr auto;
+        grid-template-columns: minmax(0, 1fr) auto;
         gap: 8px;
     }
     .resumeBanner div {
@@ -688,6 +692,7 @@
     .resumeBanner > .removeButton {
         grid-column: 2;
         grid-row: 1;
+        align-self: start;
     }
     .resumeBanner > :global(.btn-secondary) {
         grid-row: 2;
