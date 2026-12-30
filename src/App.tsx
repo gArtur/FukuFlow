@@ -198,12 +198,13 @@ function AppContent() {
         localStorage.getItem('wealth-persons') || localStorage.getItem('wealth-portfolio');
     const isInitialLoad =
         (assetsLoading && allAssets.length === 0) || personsLoading || settingsLoading;
+    const hasHistory = allAssets.some(hasValuationHistory);
 
     // Auto-launch the guided onboarding for a fresh install (no people, no assets)
-    // or resume it if the user closed the browser mid-onboarding - unless they
-    // already dismissed or completed it.
+    // or resume a draft until the portfolio has valuation history. A dismissed
+    // or completed wizard can only be opened manually.
     useEffect(() => {
-        if (isInitialLoad || isHidden || pathname !== '/') return;
+        if (isInitialLoad || hasHistory || isHidden || pathname !== '/') return;
         if (localStorage.getItem('onboardingDismissed') === 'true') return;
         const hasProgress = localStorage.getItem('onboardingProgress') !== null;
         if (hasProgress || (persons.length === 0 && allAssets.length === 0)) {
@@ -212,7 +213,7 @@ function AppContent() {
             // eslint-disable-next-line react-hooks/set-state-in-effect
             setShowOnboarding(true);
         }
-    }, [isInitialLoad, isHidden, pathname, persons.length, allAssets.length]);
+    }, [isInitialLoad, hasHistory, isHidden, pathname, persons.length, allAssets.length]);
 
     const handleCloseOnboarding = () => {
         localStorage.setItem('onboardingDismissed', 'true');
@@ -231,7 +232,6 @@ function AppContent() {
 
     const hasAssets = allAssets.length > 0;
     const hasValuations = allAssets.some(asset => asset.valueHistory.length > 0);
-    const hasHistory = allAssets.some(hasValuationHistory);
     const hasKnownValue = allAssets.some(hasKnownAssetValue);
     const filteredHasKnownValue = filteredAssets.some(hasKnownAssetValue);
     const filteredHasValuations = filteredAssets.some(asset => asset.valueHistory.length > 0);
@@ -296,6 +296,7 @@ function AppContent() {
 
                             <main className="main-content">
                                 {hasDraft &&
+                                    !hasHistory &&
                                     !setupReminderHidden &&
                                     !showOnboarding &&
                                     !isHidden && (
@@ -304,7 +305,7 @@ function AppContent() {
                                             aria-label="Continue portfolio setup"
                                         >
                                             <div>
-                                                <strong>Complete your portfolio setup</strong>
+                                                <strong>Continue your portfolio setup</strong>
                                                 <p>
                                                     Add more people or assets whenever you are
                                                     ready.

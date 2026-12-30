@@ -1,8 +1,40 @@
 import { test, expect } from '../fixtures/auth.fixture';
 import { apiOrigin } from '../environment';
-import { getToken, deletePerson } from '../helpers/seed';
+import { getToken, deletePerson, seedPerson, seedAsset, seedSnapshot } from '../helpers/seed';
 
 const ownerNames = ['Onboarding Alex', 'Onboarding Sam'];
+
+test('does not interrupt an established portfolio with stale setup progress', async ({
+    authedPage: page,
+    request,
+}) => {
+    const token = await getToken(request);
+    const ownerId = await seedPerson(request, token, 'Existing owner');
+    try {
+        const assetId = await seedAsset(request, token, { name: 'Existing savings', ownerId });
+        await seedSnapshot(request, token, assetId, { date: '2024-02-01', value: 1100 });
+        await seedSnapshot(request, token, assetId, { date: '2024-03-01', value: 1200 });
+
+        await page.goto('/');
+        const ownerFilter = page.getByTestId(`filter-person-${ownerId}`);
+        await expect(ownerFilter).toBeVisible();
+        for (const dismissed of [false, true]) {
+            await page.evaluate(dismissed => {
+                localStorage.setItem('onboardingProgress', '{"step":"preferences"}');
+                if (dismissed) localStorage.setItem('onboardingDismissed', 'true');
+                else localStorage.removeItem('onboardingDismissed');
+            }, dismissed);
+            await page.reload();
+            await expect(ownerFilter).toBeVisible();
+            await expect(page.getByTestId('onboarding-wizard')).toHaveCount(0);
+            await expect(
+                page.getByRole('region', { name: 'Continue portfolio setup' })
+            ).toHaveCount(0);
+        }
+    } finally {
+        await deletePerson(request, token, ownerId);
+    }
+});
 
 test('creates and resumes a multi-person portfolio across desktop and mobile', async ({
     authedPage: page,
@@ -52,7 +84,14 @@ test('creates and resumes a multi-person portfolio across desktop and mobile', a
             .selectOption({ label: ownerNames[1] });
         await wizard.getByTestId('onboarding-asset-name-input').fill('Onboarding Bonds');
         await wizard.getByTestId('onboarding-close').click();
-        await expect(page.getByRole('button', { name: 'Continue setup' })).toBeVisible();
+        const reminder = page.getByRole('region', { name: 'Continue portfolio setup' });
+        const continueButton = reminder.getByRole('button', { name: 'Continue setup' });
+        await expect(continueButton).toBeVisible();
+        expect((await continueButton.boundingBox())!.width).toBeLessThan(200);
+        await page.setViewportSize({ width: 320, height: 640 });
+        await expect(continueButton).toBeVisible();
+        expect(await reminder.evaluate(element => element.scrollWidth)).toBeLessThanOrEqual(320);
+        await page.setViewportSize({ width: 1440, height: 900 });
         await page.getByRole('button', { name: 'Hide setup reminder' }).click();
         await page.reload();
         await expect(page.getByRole('button', { name: 'Hide setup reminder' })).toHaveCount(0);
