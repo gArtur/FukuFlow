@@ -218,3 +218,65 @@ test.describe('Heatmap on touch', () => {
         }
     });
 });
+
+test('Annual Trends table fills the mobile width when history is missing', async ({
+    authedPage: page,
+    request,
+}) => {
+    const token = await getToken(request);
+    const ownerId = await seedPerson(request, token, 'Mobile table owner');
+    const id = await seedAsset(request, token, { ownerId, name: 'Mobile table fund' });
+    try {
+        await seedSnapshot(request, token, id, { date: '2024-12-31', value: 100000 });
+        await seedSnapshot(request, token, id, { date: '2025-12-31', value: 138932 });
+        await page.route('**/api/settings', async route => {
+            const response = await route.fetch();
+            await route.fulfill({ response, json: { ...(await response.json()), currency: 'PLN' } });
+        });
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto('/insights');
+        await page.getByTestId('filter-person-' + ownerId).click();
+        await page.getByRole('button', { name: 'Year', exact: true }).click();
+        await page.getByLabel('Period', { exact: true }).selectOption('2025');
+        const trends = page.getByRole('region', { name: 'Trends' });
+        await trends.getByRole('button', { name: '5Y' }).click();
+        await trends.getByRole('button', { name: 'Table' }).click();
+        const table = trends.getByRole('table');
+        const measured = table.getByRole('row').filter({
+            has: page.getByRole('button', { name: '2025', exact: true }),
+        });
+        const missing = table.getByRole('row').filter({ hasText: 'No history' }).first();
+        await expect(missing).toBeVisible();
+        const lastCell = measured.getByRole('cell').last();
+        await expect(lastCell).toContainText('38.93%');
+        const right = async (locator: typeof table) => {
+            const box = await locator.boundingBox();
+            if (!box) throw new Error('Expected visible table element');
+            return box.x + box.width;
+        };
+        for (const width of [390, 320]) {
+            await page.setViewportSize({ width, height: 844 });
+            await expect(measured.getByRole('cell')).toHaveCount(2);
+            expect(await right(lastCell)).toBeCloseTo(await right(table), 0);
+            expect(await right(missing.getByRole('cell'))).toBeCloseTo(await right(table), 0);
+            await expect(measured.getByRole('cell').first()).toContainText('zł');
+            for (const cell of await measured.getByRole('cell').all()) {
+                expect(await cell.evaluate(element => {
+                    const range = document.createRange();
+                    range.selectNodeContents(element);
+                    return range.getClientRects().length;
+                })).toBe(1);
+            }
+        }
+        await measured.getByRole('button', { name: 'More metrics' }).click();
+        const details = table.getByRole('row').filter({ hasText: 'Investment Changes' }).last();
+        expect(await right(details.getByRole('cell'))).toBeCloseTo(await right(table), 0);
+        await page.setViewportSize({ width: 1440, height: 844 });
+        await expect(measured.getByRole('cell')).toHaveCount(4);
+        expect(await right(lastCell)).toBeCloseTo(await right(table), 0);
+        expect(await right(missing.getByRole('cell'))).toBeCloseTo(await right(table), 0);
+    } finally {
+        await deleteAsset(request, token, id);
+        await deletePerson(request, token, ownerId);
+    }
+});
