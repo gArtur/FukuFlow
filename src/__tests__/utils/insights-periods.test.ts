@@ -41,3 +41,47 @@ it('uses full calendar intervals for signed changes and Dashboard Period Return'
     expect(periodLabel('2024-10', 'Quarter')).toBe('Q4 2024');
     expect(periodLabel('2024-01', 'Year')).toBe('2024');
 });
+
+it('treats a linked Transfer as an Investment Change only when the other asset is outside the report', () => {
+    const makeAsset = (id: string, value: number, investmentChange: number): Asset => ({
+        ...asset,
+        id,
+        currentValue: value,
+        valueHistory: [
+            { date: '2024-12-31', value: 100, flowKind: 'opening', openingCapital: 100 },
+            {
+                date: '2025-01-15',
+                value,
+                investmentChange,
+                flowKind: 'transfer',
+                transferId: 'pair',
+                transferComplete: true,
+            },
+            { date: '2025-01-31', value },
+        ],
+    });
+    const source = makeAsset('source', 75, -25);
+    const destination = makeAsset('destination', 125, 25);
+    const report = (assets: Asset[]) => buildReport(assets, '2025-01', 'Month', '2025-02-01');
+    expect(report([source])).toMatchObject({
+        opening: 100,
+        closing: 75,
+        net: -25,
+        result: 0,
+        periodReturn: 0,
+    });
+    expect(report([destination])).toMatchObject({
+        opening: 100,
+        closing: 125,
+        net: 25,
+        result: 0,
+        periodReturn: 0,
+    });
+    expect(report([source, destination])).toMatchObject({
+        opening: 200,
+        closing: 200,
+        net: 0,
+        result: 0,
+        periodReturn: 0,
+    });
+});

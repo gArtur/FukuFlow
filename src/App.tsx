@@ -41,6 +41,7 @@ import ImportCSVModal from './components/ImportCSVModal';
 import AssetDetail from './components/AssetDetail';
 import Settings from './components/Settings';
 import Insights from './components/insights/Insights';
+import { loadPreferences } from './components/insights/preferences';
 import PortfolioHeatmap from './components/PortfolioHeatmap';
 import { useSnapshotActions } from './hooks/useSnapshotActions';
 import MigrationTool from './components/MigrationTool';
@@ -93,6 +94,15 @@ function AppContent() {
 
     const navigate = useNavigate();
     const { pathname } = useLocation();
+    const [insightsAssetId, setInsightsAssetId] = useState('all');
+    const insightsPreferences = useState(loadPreferences);
+    if (
+        !assetsLoading &&
+        insightsAssetId !== 'all' &&
+        !filteredAssets.some(asset => asset.id === insightsAssetId)
+    ) {
+        setInsightsAssetId('all');
+    }
 
     // Modal states
     const [showAddModal, setShowAddModal] = useState(false);
@@ -157,6 +167,14 @@ function AppContent() {
 
     const handleBackToDashboard = () => {
         navigate('/');
+    };
+
+    const handleAssetInsights = (asset: Asset) => {
+        if (selectedOwner !== 'all' && selectedOwner !== asset.ownerId) {
+            setSelectedOwner(asset.ownerId);
+        }
+        setInsightsAssetId(asset.id);
+        navigate('/insights');
     };
 
     // Snapshot handlers
@@ -455,6 +473,7 @@ function AppContent() {
                             allAssets={allAssets}
                             persons={persons}
                             onAddSnapshot={handleAddSnapshot}
+                            onInsights={handleAssetInsights}
                             onEdit={(asset: Asset) => {
                                 setEditAsset(asset);
                                 setShowAddModal(true);
@@ -490,7 +509,7 @@ function AppContent() {
                         <div className="app">
                             <Header {...headerProps} />
                             <main className="main-content">
-                                {!hasHistory ? (
+                                {!hasAssets ? (
                                     emptyPortfolio(true)
                                 ) : (
                                     <Insights
@@ -498,6 +517,14 @@ function AppContent() {
                                         persons={persons}
                                         owner={selectedOwner}
                                         onOwner={setSelectedOwner}
+                                        assetId={insightsAssetId}
+                                        onAsset={setInsightsAssetId}
+                                        preferencesState={insightsPreferences}
+                                        emptyState={
+                                            !hasHistory && insightsAssetId === 'all'
+                                                ? emptyPortfolio(true)
+                                                : undefined
+                                        }
                                     />
                                 )}
                             </main>
@@ -600,6 +627,7 @@ interface AssetDetailViewProps {
     allAssets: Asset[];
     persons: Person[];
     onAddSnapshot: (asset: Asset) => void;
+    onInsights: (asset: Asset) => void;
     onEdit: (asset: Asset) => void;
     onDelete: (id: string) => void;
     onEditSnapshot: (snapshot: ValueEntry & { id: number }) => void;
@@ -629,6 +657,7 @@ function AssetDetailView({
     allAssets,
     persons,
     onAddSnapshot,
+    onInsights,
     onEdit,
     onDelete,
     onEditSnapshot,
@@ -667,6 +696,7 @@ function AssetDetailView({
                 <AssetDetail
                     asset={asset}
                     persons={persons}
+                    onInsights={() => onInsights(asset)}
                     onEdit={() => onEdit(asset)}
                     onDelete={() => onDelete(asset.id)}
                     onEditSnapshot={onEditSnapshot}

@@ -82,7 +82,7 @@ export default function ReportSettings({ preferences, update, openingOffsets }: 
             <small role="status">
                 {feedback?.preferences === preferences
                     ? feedback.message
-                    : 'Save the current report settings and filters for your next visit.'}
+                    : 'Save report settings for your next visit. Asset selection is kept for this session.'}
             </small>
         </section>
     );
