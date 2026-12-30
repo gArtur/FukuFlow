@@ -63,6 +63,56 @@ test.describe('04 - Dashboard display', () => {
         expect(valueText).not.toBe('$0');
     });
 
+    test('Dashboard keeps consistent filter, chart and asset spacing across screen sizes', async ({
+        dashboard,
+    }) => {
+        const { page } = dashboard;
+        await dashboard.goto();
+        const people = dashboard.familyFilter;
+        const range = dashboard.timeRangeTabs;
+        const worth = dashboard.totalWorthChart;
+        const allocation = dashboard.allocationChart;
+        const assets = page.getByRole('region', { name: 'My Assets' });
+        await expect(dashboard.assetCards.first()).toBeVisible();
+
+        for (const width of [1440, 768, 640, 390, 320]) {
+            await page.setViewportSize({ width, height: 900 });
+            const personBox = (await people.boundingBox())!;
+            const rangeBox = (await range.boundingBox())!;
+            const worthBox = (await worth.boundingBox())!;
+            const allocationBox = (await allocation.boundingBox())!;
+            const assetsBox = (await assets.boundingBox())!;
+            const mainBox = (await page.getByRole('main').boundingBox())!;
+            const firstCard = (await dashboard.assetCards.nth(0).boundingBox())!;
+            const secondCard = (await dashboard.assetCards.nth(1).boundingBox())!;
+
+            expect(
+                worthBox.y - Math.max(personBox.y + personBox.height, rangeBox.y + rangeBox.height)
+            ).toBeCloseTo(16);
+            expect(
+                assetsBox.y - Math.max(worthBox.y + worthBox.height, allocationBox.y + allocationBox.height)
+            ).toBeCloseTo(16);
+            expect(mainBox.y + mainBox.height - assetsBox.y - assetsBox.height).toBeCloseTo(24);
+            if (width >= 1024) {
+                expect(rangeBox.y).toBeCloseTo(personBox.y);
+                expect(allocationBox.y).toBeCloseTo(worthBox.y);
+                expect(allocationBox.x - worthBox.x - worthBox.width).toBeCloseTo(24);
+            } else {
+                expect(allocationBox.y - worthBox.y - worthBox.height).toBeCloseTo(
+                    width <= 640 ? 8 : 16
+                );
+            }
+            if (width <= 640) {
+                expect(rangeBox.y - personBox.y - personBox.height).toBeCloseTo(8);
+            }
+            const cardGap =
+                secondCard.y === firstCard.y
+                    ? secondCard.x - firstCard.x - firstCard.width
+                    : secondCard.y - firstCard.y - firstCard.height;
+            expect(cardGap).toBeCloseTo(width <= 640 ? 8 : 16);
+        }
+    });
+
     test('4.2 - time range buttons toggle', async ({ dashboard }) => {
         await dashboard.goto();
 

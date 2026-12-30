@@ -48,21 +48,21 @@
 @media (max-width: 900px) {
     .filters {
         grid-template-columns: minmax(0, 1fr);
-        row-gap: 0;
+        padding-block: var(--space-md);
     }
     .toolbar {
         grid-row: 2;
         grid-column: 1/-1;
-        margin-bottom: var(--space-md);
         justify-content: space-between;
     }
-    .scopeFilters {
-        margin-bottom: var(--space-sm);
+    .scopeFilters > :global(.filter-tabs) {
+        margin-block: 0;
     }
 }
 @media (max-width: 640px) {
     .scopeFilters {
-        flex-wrap: wrap;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
     }
     .scopeFilters .assetSelect {
         width: 100%;
