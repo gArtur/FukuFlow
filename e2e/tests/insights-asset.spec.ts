@@ -183,7 +183,11 @@ test('Asset insights entry points, owner scope and session selection work togeth
         ]);
         const people = page.getByTestId('family-filter');
         const periodType = page.getByRole('group', { name: 'Period type' });
-        for (const width of [1440, 1024, 768, 390, 320]) {
+        const periodNavigation = page
+            .getByRole('button', { name: 'Previous period' })
+            .locator('..');
+        const summary = page.getByRole('region', { name: 'Summary', exact: true });
+        for (const width of [1440, 1024, 768, 640, 390, 320]) {
             await page.setViewportSize({ width, height: 900 });
             const height = (element: Element) => element.getBoundingClientRect().height;
             expect(await scope.evaluate(height)).toBe(await people.evaluate(height));
@@ -192,6 +196,19 @@ test('Asset insights entry points, owner scope and session selection work togeth
             expect(
                 await page.evaluate(() => document.documentElement.scrollWidth)
             ).toBeLessThanOrEqual(width);
+            if (width <= 640) {
+                const personBox = (await people.boundingBox())!;
+                const assetBox = (await scope.boundingBox())!;
+                const navigationBox = (await periodNavigation.boundingBox())!;
+                const typeBox = (await periodType.boundingBox())!;
+                const summaryBox = (await summary.boundingBox())!;
+                expect(assetBox.y - personBox.y - personBox.height).toBeCloseTo(8);
+                expect(navigationBox.y - assetBox.y - assetBox.height).toBeCloseTo(8);
+                expect(
+                    summaryBox.y -
+                        Math.max(navigationBox.y + navigationBox.height, typeBox.y + typeBox.height)
+                ).toBeCloseTo(16);
+            }
         }
         await page.getByTestId(`filter-person-${owners[4]}`).click();
         await expect(scope.getByRole('option')).toHaveCount(2);

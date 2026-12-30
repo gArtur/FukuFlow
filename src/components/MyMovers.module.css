@@ -1,7 +1,7 @@
 .grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 246px), 1fr));
-    gap: 16px;
+    gap: var(--space-md);
 }
 .card {
     display: flex;
@@ -46,6 +46,11 @@
     white-space: normal;
     overflow-wrap: anywhere;
 }
+@media (max-width: 640px) {
+    .grid {
+        gap: var(--space-sm);
+    }
+}
 @media (max-width: 600px) {
     .header {
         flex-direction: column;
@@ -55,9 +60,6 @@
     .header .actions {
         justify-content: space-between;
         align-items: center;
-    }
-    .grid {
-        gap: 12px;
     }
     .table tbody td,
     .table thead th {

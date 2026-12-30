@@ -12,7 +12,7 @@
     max-width: 1400px;
     margin: 0 auto;
     padding: 0 var(--space-lg) var(--space-lg) var(--space-lg);
-    padding-bottom: 100px;
+    padding-bottom: calc(var(--space-lg) + env(safe-area-inset-bottom, 0px));
 }
 
 /* Phones: a single comfortable side inset shared by the filter tabs, hero, mover
@@ -30,20 +30,31 @@
     }
 }
 
+.charts-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-md);
+}
+
+.charts-row > .chart-card {
+    min-width: 0;
+    margin-bottom: 0;
+}
+
+@media (max-width: 640px) {
+    .charts-row {
+        gap: var(--space-sm);
+    }
+}
+
 @media (min-width: 1024px) {
     .main-content {
         padding: 0 var(--space-lg) var(--space-lg) var(--space-lg);
     }
 
     .charts-row {
-        display: grid;
-        grid-template-columns: 2fr 1fr;
+        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
         gap: var(--space-lg);
-    }
-
-    /* Prevent grid blowout */
-    .charts-row > * {
-        min-width: 0;
     }
 }
 
