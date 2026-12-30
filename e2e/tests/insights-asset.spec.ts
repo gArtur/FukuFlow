@@ -150,6 +150,9 @@ test('Asset insights entry points, owner scope and session selection work togeth
     const owners = [
         await seedPerson(request, token, 'Insight Alice'),
         await seedPerson(request, token, 'Insight Bob'),
+        await seedPerson(request, token, 'Insight Charlotte'),
+        await seedPerson(request, token, 'Insight Daniel'),
+        await seedPerson(request, token, 'Insight Eleanor'),
     ];
     const assets: string[] = [];
     try {
@@ -168,6 +171,23 @@ test('Asset insights entry points, owner scope and session selection work togeth
         await expect(
             scope.getByRole('option', { name: 'Shared fund (Insight Bob)' })
         ).toBeAttached();
+        const people = page.getByTestId('family-filter');
+        const periodType = page.getByRole('group', { name: 'Period type' });
+        for (const width of [1440, 1024, 768, 390, 320]) {
+            await page.setViewportSize({ width, height: 900 });
+            const height = (element: Element) => element.getBoundingClientRect().height;
+            expect(await scope.evaluate(height)).toBe(await people.evaluate(height));
+            expect(await scope.evaluate(height)).toBe(await periodType.evaluate(height));
+            await expect(scope).toBeInViewport();
+            expect(
+                await page.evaluate(() => document.documentElement.scrollWidth)
+            ).toBeLessThanOrEqual(width);
+        }
+        await page.getByTestId(`filter-person-${owners[4]}`).click();
+        await expect(scope.getByRole('option')).toHaveCount(2);
+        await scope.selectOption(assets[4]);
+        await expect(scope).toHaveValue(assets[4]);
+        await page.setViewportSize({ width: 1440, height: 900 });
         await page.getByTestId(`filter-person-${owners[0]}`).click();
         await expect(scope.locator(`option[value="${assets[1]}"]`)).toHaveCount(0);
         const period = page.getByLabel('Period', { exact: true });

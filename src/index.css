@@ -238,7 +238,7 @@
     display: flex;
     gap: 2px;
     background: var(--bg-secondary);
-    padding: 3px;
+    padding: var(--segment-inset);
     border-radius: var(--radius-md);
 }
 
