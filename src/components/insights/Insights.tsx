@@ -42,6 +42,18 @@ export default function Insights({
         () => assets.filter(asset => personId === 'all' || asset.ownerId === personId),
         [assets, personId]
     );
+    const assetOptions = useMemo(() => {
+        const owners = new Map(
+            persons.map((person, index) => [person.id, { name: person.name, index }])
+        );
+        return eligibleAssets
+            .map(asset => ({ asset, owner: owners.get(asset.ownerId) }))
+            .sort(
+                (a, b) =>
+                    (a.owner?.index ?? persons.length) - (b.owner?.index ?? persons.length) ||
+                    a.asset.name.localeCompare(b.asset.name)
+            );
+    }, [eligibleAssets, persons]);
     const requestedAsset = assetId ?? localAsset;
     const selectedAsset = eligibleAssets.find(asset => asset.id === requestedAsset);
     const scopedAssets = useMemo(
@@ -92,17 +104,12 @@ export default function Insights({
                         onChange={event => selectAsset(event.target.value)}
                     >
                         <option value="all">All assets</option>
-                        {eligibleAssets.map(asset => {
-                            const ownerName = persons.find(
-                                person => person.id === asset.ownerId
-                            )?.name;
-                            return (
-                                <option key={asset.id} value={asset.id}>
-                                    {asset.name}
-                                    {personId === 'all' && ownerName ? ` (${ownerName})` : ''}
-                                </option>
-                            );
-                        })}
+                        {assetOptions.map(({ asset, owner }) => (
+                            <option key={asset.id} value={asset.id}>
+                                {asset.name}
+                                {personId === 'all' && owner ? ` (${owner.name})` : ''}
+                            </option>
+                        ))}
                     </select>
                 </div>
                 {!emptyState && (

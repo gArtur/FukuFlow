@@ -148,29 +148,39 @@ test('Asset insights entry points, owner scope and session selection work togeth
 }) => {
     const token = await getToken(request);
     const owners = [
-        await seedPerson(request, token, 'Insight Alice'),
-        await seedPerson(request, token, 'Insight Bob'),
-        await seedPerson(request, token, 'Insight Charlotte'),
-        await seedPerson(request, token, 'Insight Daniel'),
-        await seedPerson(request, token, 'Insight Eleanor'),
+        await seedPerson(request, token, 'Alice'),
+        await seedPerson(request, token, 'Bob'),
+        await seedPerson(request, token, 'Charlotte'),
+        await seedPerson(request, token, 'Daniel'),
+        await seedPerson(request, token, 'Eleanor'),
     ];
     const assets: string[] = [];
     try {
         for (const ownerId of owners) {
-            const id = await seedAsset(request, token, { ownerId, name: 'Shared fund' });
+            const id = await seedAsset(request, token, { ownerId, name: 'Global ETF' });
             assets.push(id);
             await seedSnapshot(request, token, id, { date: '2024-12-31', value: 100 });
             await seedSnapshot(request, token, id, { date: '2025-01-31', value: 120 });
         }
+        const bondId = await seedAsset(request, token, { ownerId: owners[0], name: 'Bond ETF' });
+        assets.push(bondId);
+        await seedSnapshot(request, token, bondId, { date: '2024-12-31', value: 500 });
+        await seedSnapshot(request, token, bondId, { date: '2025-01-31', value: 510 });
         await page.goto('/insights');
         const scope = page.getByRole('combobox', { name: 'Asset', exact: true });
         await expect(scope).toHaveValue('all');
         await expect(
-            scope.getByRole('option', { name: 'Shared fund (Insight Alice)' })
-        ).toBeAttached();
-        await expect(
-            scope.getByRole('option', { name: 'Shared fund (Insight Bob)' })
-        ).toBeAttached();
+            scope.getByRole('option', {
+                name: /^(Bond ETF|Global ETF) \((Alice|Bob|Charlotte|Daniel|Eleanor)\)$/,
+            })
+        ).toHaveText([
+            'Bond ETF (Alice)',
+            'Global ETF (Alice)',
+            'Global ETF (Bob)',
+            'Global ETF (Charlotte)',
+            'Global ETF (Daniel)',
+            'Global ETF (Eleanor)',
+        ]);
         const people = page.getByTestId('family-filter');
         const periodType = page.getByRole('group', { name: 'Period type' });
         for (const width of [1440, 1024, 768, 390, 320]) {
@@ -193,14 +203,14 @@ test('Asset insights entry points, owner scope and session selection work togeth
         const period = page.getByLabel('Period', { exact: true });
         await period.selectOption('2025-01');
         const ranking = page.getByRole('region', { name: 'Performance by Asset' });
-        await ranking.getByRole('button', { name: /Shared fund/ }).click();
+        await ranking.getByRole('button', { name: /Global ETF/ }).click();
         const heatmap = page.getByRole('region', { name: 'Asset heatmap' });
         await heatmap.getByRole('button', { name: 'View asset insights' }).click();
         await expect(scope).toHaveValue(assets[0]);
         await expect(period).toHaveValue('2025-01');
         await page.getByTestId(`filter-person-${owners[1]}`).click();
         await expect(scope).toHaveValue('all');
-        await ranking.getByRole('button', { name: /Shared fund/ }).click();
+        await ranking.getByRole('button', { name: /Global ETF/ }).click();
         await heatmap.getByRole('link', { name: 'View asset details' }).click();
         await page.getByRole('button', { name: 'View Insights', exact: true }).click();
         await expect(scope).toHaveValue(assets[1]);
