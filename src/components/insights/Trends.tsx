@@ -1,3 +1,4 @@
+import Select from '../Select';
 import DateRangePicker from '../DateRangePicker';
 import type { TrendsNavigation } from './useReportNavigation';
 import HistoryTable from './HistoryTable';
@@ -65,7 +66,7 @@ export default function Trends({
                                 onSelect={v => setPair(v === 'Flows + Gain/Loss')}
                             />
                             {!pair && (
-                                <select
+                                <Select
                                     aria-label="Metric"
                                     value={metric}
                                     onChange={e => setMetric(e.target.value as Metric)}
@@ -75,7 +76,7 @@ export default function Trends({
                                             {label}
                                         </option>
                                     ))}
-                                </select>
+                                </Select>
                             )}
                         </>
                     )}

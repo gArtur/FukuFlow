@@ -1,3 +1,4 @@
+import Select from './Select';
 import { useRef, useState } from 'react';
 import ModalBase from './ModalBase';
 import CurrencyInput from './CurrencyInput';
@@ -154,9 +155,9 @@ export default function EditSnapshotModal({
                         {(isFirst || isOpening) && (
                             <div className="form-group">
                                 <label htmlFor="edit-snapshot-kind">First valuation type</label>
-                                <select
+                                <Select
                                     id="edit-snapshot-kind"
-                                    className="form-select"
+                                    variant="field"
                                     value={flowKind}
                                     onChange={event =>
                                         setFlowKind(
@@ -167,7 +168,7 @@ export default function EditSnapshotModal({
                                     <option value="legacy">Unknown (older record)</option>
                                     <option value="opening">Existing holding</option>
                                     <option value="external">New funding on this date</option>
-                                </select>
+                                </Select>
                             </div>
                         )}
 

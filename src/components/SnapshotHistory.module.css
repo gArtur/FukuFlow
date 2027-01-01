@@ -16,11 +16,7 @@
     font-size: 13px;
 }
 .size select {
-    border: 1px solid var(--border-color-light);
-    border-radius: 8px;
-    background: var(--bg-card);
-    color: var(--text-primary);
-    padding: 7px;
+    margin-inline-start: var(--space-xs);
 }
 .table tbody td:not(:first-child),
 .table thead th:not(:first-child) {

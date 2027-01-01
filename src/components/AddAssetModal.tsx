@@ -1,3 +1,4 @@
+import Select from './Select';
 import ModalBase from './ModalBase';
 import Icon from './Icon';
 import ValuationFrequencyField from './ValuationFrequencyField';
@@ -172,9 +173,9 @@ export default function AddAssetModal({
                                 <label className="form-label" htmlFor="asset-category">
                                     Category
                                 </label>
-                                <select
+                                <Select
                                     id="asset-category"
-                                    className="form-select"
+                                    variant="field"
                                     value={category}
                                     onChange={e => setCategory(e.target.value as AssetCategory)}
                                     data-testid="asset-category-select"
@@ -184,15 +185,15 @@ export default function AddAssetModal({
                                             {cat.label}
                                         </option>
                                     ))}
-                                </select>
+                                </Select>
                             </div>
                             <div className="form-group">
                                 <label className="form-label" htmlFor="asset-owner">
                                     Owner
                                 </label>
-                                <select
+                                <Select
                                     id="asset-owner"
-                                    className="form-select"
+                                    variant="field"
                                     value={ownerId}
                                     onChange={e => setOwnerId(e.target.value)}
                                     data-testid="asset-owner-select"
@@ -202,7 +203,7 @@ export default function AddAssetModal({
                                             {person.name}
                                         </option>
                                     ))}
-                                </select>
+                                </Select>
                             </div>
                         </div>
 

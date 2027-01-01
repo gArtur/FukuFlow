@@ -1,3 +1,4 @@
+import Select from './Select';
 import { useState } from 'react';
 import type { Asset, Person, TransferInput } from '../types';
 import { chartDate, reportDate } from '../utils/dateUtils';
@@ -173,9 +174,9 @@ export default function TransferModal({
                         <div className={`form-row ${styles.assetSelectors}`}>
                             <div className="form-group">
                                 <label htmlFor="transfer-source">Source asset</label>
-                                <select
+                                <Select
                                     id="transfer-source"
-                                    className="form-select"
+                                    variant="field"
                                     value={from}
                                     required
                                     disabled={saving}
@@ -192,13 +193,13 @@ export default function TransferModal({
                                                 {assetLabel(asset)}
                                             </option>
                                         ))}
-                                </select>
+                                </Select>
                             </div>
                             <div className="form-group">
                                 <label htmlFor="transfer-destination">Destination asset</label>
-                                <select
+                                <Select
                                     id="transfer-destination"
-                                    className="form-select"
+                                    variant="field"
                                     value={to}
                                     required
                                     disabled={saving}
@@ -215,7 +216,7 @@ export default function TransferModal({
                                                 {assetLabel(asset)}
                                             </option>
                                         ))}
-                                </select>
+                                </Select>
                             </div>
                         </div>
                         <div className="form-group">

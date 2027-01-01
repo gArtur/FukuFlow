@@ -74,14 +74,7 @@ export class SettingsPage {
     // --- Currency ---
 
     async setCurrency(currency: string) {
-        // CustomSelect exposes stable test ids (class names are hashed by CSS Modules):
-        // trigger = testId, each option = `${testId}-option`.
-        await this.page.getByTestId('setting-currency').click();
-        await this.page
-            .getByTestId('setting-currency-option')
-            .filter({ hasText: currency })
-            .first()
-            .click();
+        await this.page.getByTestId('setting-currency').selectOption(currency);
         await this.page.waitForLoadState('networkidle');
         return this;
     }

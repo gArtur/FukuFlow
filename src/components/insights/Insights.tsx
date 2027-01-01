@@ -1,3 +1,4 @@
+import Select from '../Select';
 import { cx } from '../../utils/cx';
 import { ChartCard, SegmentedControl, ViewTabs } from '../ChartControls';
 import ValuationStatus from './ValuationStatus';
@@ -97,7 +98,7 @@ export default function Insights({
             <div className={styles.filters}>
                 <div className={styles.scopeFilters}>
                     <FamilyFilter persons={persons} selected={personId} onSelect={selectOwner} />
-                    <select
+                    <Select
                         className={styles.assetSelect}
                         aria-label="Asset"
                         value={selectedAsset?.id ?? 'all'}
@@ -110,7 +111,7 @@ export default function Insights({
                                 {personId === 'all' && owner ? ` (${owner.name})` : ''}
                             </option>
                         ))}
-                    </select>
+                    </Select>
                 </div>
                 {!emptyState && (
                     <div className={styles.toolbar}>
@@ -122,7 +123,7 @@ export default function Insights({
                             >
                                 ‹
                             </button>
-                            <select
+                            <Select
                                 aria-label="Period"
                                 value={period}
                                 onChange={event => selectPeriod(event.target.value)}
@@ -132,7 +133,7 @@ export default function Insights({
                                         {periodLabel(p, unit)}
                                     </option>
                                 ))}
-                            </select>
+                            </Select>
                             <button
                                 aria-label="Next period"
                                 disabled={!nextPeriod}

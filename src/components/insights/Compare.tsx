@@ -1,3 +1,4 @@
+import Select from '../Select';
 import { ChartCard } from '../ChartControls';
 
 import { periodLabel, shiftPeriod, type Report } from '../../utils/insights';
@@ -90,7 +91,7 @@ export default function Compare({
                 <h2>Compare periods</h2>
                 <label>
                     Compare with{' '}
-                    <select
+                    <Select
                         aria-label="Comparison period"
                         value={customPeriod ?? 'previous'}
                         onChange={event =>
@@ -105,7 +106,7 @@ export default function Compare({
                                 {periodLabel(p, unit)}
                             </option>
                         ))}
-                    </select>
+                    </Select>
                 </label>
             </div>
             {!comparison.assets.length && (

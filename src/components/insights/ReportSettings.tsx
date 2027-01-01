@@ -1,3 +1,4 @@
+import Select from '../Select';
 import { cx } from '../../utils/cx';
 import { useState } from 'react';
 import { defaults, savePreferences, type Preferences } from './preferences';
@@ -34,7 +35,7 @@ export default function ReportSettings({ preferences, update, openingOffsets }: 
             <div className={styles.row}>
                 <label className={styles.row}>
                     Opening period
-                    <select
+                    <Select
                         value={offset}
                         onChange={event =>
                             update({ ...preferences, offset: Number(event.target.value) })
@@ -49,11 +50,11 @@ export default function ReportSettings({ preferences, update, openingOffsets }: 
                                       : `${value} ${unit.toLowerCase()}s ago`}
                             </option>
                         ))}
-                    </select>
+                    </Select>
                 </label>
                 <label className={styles.row}>
                     Insight limit
-                    <select
+                    <Select
                         value={limit}
                         onChange={event =>
                             update({ ...preferences, limit: Number(event.target.value) })
@@ -62,7 +63,7 @@ export default function ReportSettings({ preferences, update, openingOffsets }: 
                         {[1, 2, 3].map(n => (
                             <option key={n}>{n}</option>
                         ))}
-                    </select>
+                    </Select>
                 </label>
                 <div className={cx(styles.push, styles.row)}>
                     <button
