@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { Asset, ValueEntry } from '../../types';
 import { calculateMonthlyRisk } from '../../utils/performanceRisk';
-import { calculatePerformance, annualizedModifiedDietz } from '../../utils/performance';
+import {
+    calculatePerformance,
+    annualizedModifiedDietz,
+    annualizedReturnDetails,
+} from '../../utils/performance';
 
 const opening = (date: string, value: number): ValueEntry => ({
     date,
@@ -29,6 +33,105 @@ const measure = (a: Asset, from: string, to: string) =>
     calculatePerformance([a], new Date(from), new Date(to));
 
 describe('annualized Modified Dietz estimate', () => {
+    it('keeps December valuations eligible on January 1 while excluding the unobserved January risk month', () => {
+        const a = asset([opening('2025-12-31', 100), close('2026-12-30', 125)]);
+        const result = measure(a, '2026-01-01', '2027-01-01');
+        expect(annualizedModifiedDietz(result)).not.toBeNull();
+        expect(
+            calculateMonthlyRisk([a], result).observations.some(month => month.month === '2027-01')
+        ).toBe(false);
+    });
+
+    it.each([
+        ['monthly', '2025-01-18', '2025-12-18', '2026-01-18', '2026-01-19'],
+        ['monthly', '2026-02-28', '2027-01-31', '2027-02-28', '2027-03-01'],
+        ['monthly', '2027-02-28', '2028-01-31', '2028-02-29', '2028-03-01'],
+        ['monthly', '2026-03-31', '2027-02-28', '2027-03-31', '2027-04-01'],
+        ['quarterly', '2025-01-15', '2025-10-15', '2026-01-15', '2026-01-16'],
+        ['semiannual', '2026-03-31', '2026-09-30', '2027-03-31', '2027-04-01'],
+        ['annual', '2027-02-28', '2028-02-29', '2029-02-28', '2029-03-01'],
+    ] as const)(
+        'uses an inclusive %s rolling deadline for %s / %s',
+        (frequency, first, last, deadline, expired) => {
+            const a = {
+                ...asset([opening(first, 100), close(last, 125)]),
+                valuationFrequency: frequency,
+            };
+            const start = new Date(Date.parse(first) + 86400000).toISOString().slice(0, 10);
+            expect(annualizedReturnDetails(measure(a, start, deadline))).toMatchObject({
+                quality: 'estimated',
+                issues: [],
+            });
+            expect(annualizedReturnDetails(measure(a, start, expired))).toMatchObject({
+                value: null,
+                issues: [
+                    {
+                        boundary: 'closing',
+                        reason: 'overdue',
+                        valuationDate: last,
+                        validThrough: deadline,
+                        frequency,
+                    },
+                ],
+            });
+        }
+    );
+
+    it('reports the stale opening of a mixed portfolio and the missing valuation of an existing asset', () => {
+        const good = asset([opening('2025-12-31', 100), close('2026-12-31', 125)]);
+        const stale = {
+            ...asset([opening('2025-11-29', 100), close('2026-12-31', 120)]),
+            id: 'stale',
+        };
+        const missing = { ...asset([]), id: 'missing', purchaseDate: '2025-01-01' };
+        const result = annualizedReturnDetails(
+            calculatePerformance(
+                [good, stale, missing],
+                new Date('2026-01-01'),
+                new Date('2026-12-31')
+            )
+        );
+        expect(result.value).toBeNull();
+        expect(result.issues).toEqual(
+            expect.arrayContaining([
+                expect.objectContaining({
+                    assetId: 'stale',
+                    boundary: 'opening',
+                    reason: 'overdue',
+                    validThrough: '2025-12-29',
+                }),
+                expect.objectContaining({
+                    assetId: 'missing',
+                    boundary: 'closing',
+                    reason: 'missing',
+                }),
+            ])
+        );
+        expect(annualizedModifiedDietz(measure(good, '2026-01-01', '2026-12-31'))).toBe(25);
+    });
+
+    it('uses only valuations on or before the closing boundary and accepts documented first funding', () => {
+        const funded = asset([
+            close('2026-01-01', 100, 100),
+            close('2026-12-31', 120),
+            close('2027-01-02', 900),
+        ]);
+        const result = measure(funded, '2026-01-01', '2026-12-31');
+        expect(result.coverage[0].closingValuationDate).toBe('2026-12-31');
+        expect(annualizedModifiedDietz(result)).toBeCloseTo(20.054945, 5);
+    });
+
+    it('requires the full anniversary and handles both directions across leap February', () => {
+        const a = asset([
+            opening('2027-02-28', 100),
+            close('2028-02-28', 110),
+            close('2028-02-29', 110),
+        ]);
+        expect(annualizedModifiedDietz(measure(a, '2027-03-01', '2028-02-29'))).toBe(10);
+        // A closing date one day before the January anniversary is too short.
+        const b = asset([opening('2026-01-01', 100), close('2026-12-31', 110)]);
+        expect(annualizedModifiedDietz(measure(b, '2026-01-02', '2026-12-31'))).toBeNull();
+    });
     it('requires a complete measured calendar year and preserves the exact leap-year rate', () => {
         const a = asset([
             opening('2023-12-31', 100),
@@ -93,6 +196,15 @@ describe('annualized Modified Dietz estimate', () => {
         );
         expect(result.coverage.find(item => item.assetId === 'reopened')?.inactive).toBe(false);
         expect(annualizedModifiedDietz(result)).toBeNull();
+    });
+
+    it('does not infer permanent liquidation from a zero valuation reached within the period', () => {
+        const a = asset([opening('2025-12-31', 100), close('2026-06-30', 0)]);
+        const result = annualizedReturnDetails(measure(a, '2026-01-01', '2026-12-31'));
+        expect(result).toMatchObject({
+            value: null,
+            issues: [{ boundary: 'closing', reason: 'overdue', valuationDate: '2026-06-30' }],
+        });
     });
 
     it('requires both boundaries to be current for every asset in a mixed-frequency portfolio', () => {
@@ -241,10 +353,10 @@ it('annualizes loss, gain, flat and leap-day anniversaries without non-finite nu
 });
 
 it('uses actual anniversary-year days for a remaining partial year', () => {
-    // 2023-12-31 → 2024-12-31 is exactly one year; through 2025-06-30 adds 181/365 years.
+    // From 2025-06-30 back to 2024-06-30 is one year; the preceding 182/366 days are fractional.
     const a = asset([opening('2023-12-31', 100), close('2025-06-30', 121)]);
     expect(annualizedModifiedDietz(measure(a, '2024-01-01', '2025-06-30'))).toBeCloseTo(
-        13.590462655466396,
+        13.577147988125915,
         8
     );
 });

@@ -1,6 +1,6 @@
-import { previousDay, isDateOnly } from './dateUtils';
+import { previousDay, isDateOnly, calendarMonthAnniversary } from './dateUtils';
 import type { Asset, ValuationFrequency } from '../types';
-import { isValuationCurrent } from './valuationFreshness';
+import { valuationValidThrough } from './valuationFreshness';
 import { orderedSnapshots } from './snapshotOrder';
 import {
     capitalChangeForSnapshot,
@@ -90,8 +90,10 @@ export interface PerformanceStats {
         assetId: string;
         valuationFrequency?: ValuationFrequency;
         openingValuationDate?: string;
+        openingValuationRequired: boolean;
         openingValue?: number;
         closingValuationDate?: string;
+        closingValuationRequired: boolean;
         closingValue?: number;
         observedInPeriod: boolean;
         /** Known zero value for the entire measured interval, with no capital movement. */
@@ -266,17 +268,21 @@ export function calculatePerformance(
     const opening = boundary(openingDate);
     const flows = scope.flows.filter(flow => openingDate < flow.date && flow.date <= end);
     // Identify exposure once for each holding; repeated confirmations of zero do not create exposure.
-    const openingEvidence = histories.map(({ assetId, history, valuationFrequency }) => ({
-        assetId,
-        history,
-        valuationFrequency,
-        opening: latestBefore(history, openingDate),
-        firstObservation: history.find(point => point.date > openingDate)?.date,
-        firstExposure: history.find(
-            point => point.date > openingDate && (point.value !== 0 || point.hasMovement)
-        )?.date,
-        firstMovement: flows.find(flow => flow.assetId === assetId)?.date,
-    }));
+    const openingEvidence = histories.map(
+        ({ assetId, history, valuationFrequency, purchaseDate, knownInception }) => ({
+            assetId,
+            history,
+            valuationFrequency,
+            purchaseDate,
+            knownInception,
+            opening: latestBefore(history, openingDate),
+            firstObservation: history.find(point => point.date > openingDate)?.date,
+            firstExposure: history.find(
+                point => point.date > openingDate && (point.value !== 0 || point.hasMovement)
+            )?.date,
+            firstMovement: flows.find(flow => flow.assetId === assetId)?.date,
+        })
+    );
 
     function coverageAt(date: string): PerformanceStats['coverage'] {
         return openingEvidence.map(
@@ -284,6 +290,8 @@ export function calculatePerformance(
                 assetId,
                 history,
                 valuationFrequency,
+                purchaseDate,
+                knownInception,
                 opening,
                 firstObservation,
                 firstExposure,
@@ -294,8 +302,12 @@ export function calculatePerformance(
                     assetId,
                     valuationFrequency,
                     openingValuationDate: opening?.date,
+                    openingValuationRequired:
+                        Boolean(opening) || (!knownInception && purchaseDate <= openingDate),
                     openingValue: opening?.value,
                     closingValuationDate: closing?.date,
+                    closingValuationRequired:
+                        Boolean(closing) || (!knownInception && purchaseDate <= date),
                     closingValue: closing?.value,
                     observedInPeriod: Boolean(firstObservation && firstObservation <= date),
                     inactive:
@@ -467,30 +479,34 @@ export function calculatePerformance(
 export function toPeriodReturnSeries(history: PerformanceDatum[]): (number | null)[] {
     return history.map(point => point.periodReturn ?? null);
 }
-/** Anniversary on the same calendar day, clamped to February 28 when necessary. */
-function anniversary(day: string, years: number) {
-    const [year, month, date] = day.split('-').map(Number);
-    const endOfMonth = new Date(0);
-    endOfMonth.setUTCFullYear(year + years, month, 0);
-    const result = new Date(0);
-    result.setUTCFullYear(year + years, month - 1, Math.min(date, endOfMonth.getUTCDate()));
-    return result.toISOString().slice(0, 10);
-}
-
-/** Full anniversaries count as years; a remaining fraction uses actual days in its anniversary year. */
+/** Count full anniversaries backwards from the closing boundary, then the remaining days. */
 function calendarYears(from: string, to: string) {
     let years = Number(to.slice(0, 4)) - Number(from.slice(0, 4));
-    if (anniversary(from, years) > to) years--;
-    const last = anniversary(from, years);
-    const next = anniversary(from, years + 1);
-    return years + dayDistance(last, to) / dayDistance(last, next);
+    if (calendarMonthAnniversary(to, -12 * years) < from) years--;
+    const last = calendarMonthAnniversary(to, -12 * years);
+    const next = calendarMonthAnniversary(to, -12 * (years + 1));
+    return years + dayDistance(from, last) / dayDistance(next, last);
+}
+
+export interface AnnualizedValuationIssue {
+    assetId: string;
+    boundary: 'opening' | 'closing';
+    boundaryDate: string;
+    frequency: ValuationFrequency;
+    valuationDate?: string;
+    validThrough?: string;
+    reason: 'missing' | 'overdue' | 'invalid';
+}
+
+export interface AnnualizedReturnDetails {
+    value: number | null;
+    quality: PerformanceQuality;
+    reason?: string;
+    issues: AnnualizedValuationIssue[];
 }
 
 /** Annual equivalent of the full-period Modified Dietz estimate with adequate valuation coverage. */
-export function annualizedReturnDetails(performance: PerformanceStats): {
-    value: number | null;
-    reason?: string;
-} {
+export function annualizedReturnDetails(performance: PerformanceStats): AnnualizedReturnDetails {
     const {
         openingDate,
         closingDate,
@@ -502,10 +518,68 @@ export function annualizedReturnDetails(performance: PerformanceStats): {
         startValue,
         currentValue,
     } = performance;
+    const issues: AnnualizedValuationIssue[] = [];
+    function checkBoundary(
+        asset: PerformanceStats['coverage'][number],
+        boundary: 'opening' | 'closing',
+        boundaryDate: string,
+        valuationDate: string | undefined,
+        required: boolean
+    ) {
+        const frequency = asset.valuationFrequency ?? 'monthly';
+        const validThrough = valuationDate && valuationValidThrough(valuationDate, frequency);
+        const reason = !valuationDate
+            ? required
+                ? 'missing'
+                : undefined
+            : !validThrough || valuationDate > boundaryDate
+              ? 'invalid'
+              : validThrough < boundaryDate
+                ? 'overdue'
+                : undefined;
+        if (reason)
+            issues.push({
+                assetId: asset.assetId,
+                boundary,
+                boundaryDate,
+                frequency,
+                valuationDate,
+                validThrough: validThrough || undefined,
+                reason,
+            });
+    }
+    const unavailable = (reason: string): AnnualizedReturnDetails => ({
+        value: null,
+        quality: 'unavailable',
+        reason,
+        issues,
+    });
+    const available = (value: number): AnnualizedReturnDetails => ({
+        value,
+        quality: performance.quality,
+        issues,
+    });
     if (!isDateOnly(openingDate) || !isDateOnly(closingDate) || closingDate < openingDate)
-        return { value: null, reason: 'Check the start and end dates' };
+        return unavailable('Check the start and end dates');
+    for (const asset of coverage) {
+        if (asset.inactive) continue;
+        checkBoundary(
+            asset,
+            'opening',
+            openingDate,
+            asset.openingValuationDate,
+            asset.openingValuationRequired
+        );
+        checkBoundary(
+            asset,
+            'closing',
+            closingDate,
+            asset.closingValuationDate,
+            asset.closingValuationRequired
+        );
+    }
     const years = calendarYears(openingDate, closingDate);
-    if (!Number.isFinite(years) || years < 1) return { value: null, reason: '1 year required' };
+    if (!Number.isFinite(years) || years < 1) return unavailable('1 year required');
     if (
         gainPercent === null ||
         !Number.isFinite(gainPercent) ||
@@ -518,7 +592,7 @@ export function annualizedReturnDetails(performance: PerformanceStats): {
         startValue < 0 ||
         currentValue < 0
     )
-        return { value: null, reason: 'Period return unavailable' };
+        return unavailable('Period return unavailable');
     // An opening close is required, except a documented first funding on the first included day.
     if (
         !coverage.some(c => c.openingValuationDate) &&
@@ -530,36 +604,21 @@ export function annualizedReturnDetails(performance: PerformanceStats): {
                 flow.amount > 0
         )
     )
-        return { value: null, reason: 'Missing opening valuation' };
+        return unavailable('Missing opening valuation');
     if (
         reasons.some(
             reason => !['estimated-flow', 'shortened-period', 'carried-valuation'].includes(reason)
         )
     )
-        return { value: null, reason: 'Missing valuations or investment changes' };
-    const overdue = coverage
-        .filter(asset => !asset.inactive)
-        .some(
-            asset =>
-                (asset.openingValuationDate &&
-                    !isValuationCurrent(
-                        asset.openingValuationDate,
-                        openingDate.slice(0, 7),
-                        asset.valuationFrequency
-                    )) ||
-                (asset.closingValuationDate &&
-                    !isValuationCurrent(
-                        asset.closingValuationDate,
-                        closingDate.slice(0, 7),
-                        asset.valuationFrequency
-                    ))
-        );
-    if (overdue) return { value: null, reason: 'Update overdue valuations' };
-    if (years === 1 || gainPercent === -100) return { value: gainPercent };
+        return unavailable('Missing valuations or investment changes');
+    if (issues.some(issue => issue.reason !== 'overdue'))
+        return unavailable('Missing or invalid valuations');
+    if (issues.length) return unavailable('Update overdue valuations');
+    if (years === 1 || gainPercent === -100) return available(gainPercent);
     const annualized = Math.expm1(Math.log1p(gainPercent / 100) / years) * 100;
     return Number.isFinite(annualized)
-        ? { value: annualized }
-        : { value: null, reason: 'Period return unavailable' };
+        ? available(annualized)
+        : unavailable('Period return unavailable');
 }
 
 export function annualizedModifiedDietz(performance: PerformanceStats): number | null {

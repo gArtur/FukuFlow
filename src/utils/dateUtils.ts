@@ -152,6 +152,21 @@ export function previousDay(day: string) {
     return new Date(Date.parse(day) - 86400000).toISOString().slice(0, 10);
 }
 
+/** Shift a calendar date, keeping month-end dates at month end. */
+export function calendarMonthAnniversary(day: string, months: number): string {
+    const [year, month, date] = day.split('-').map(Number);
+    const lastDay = (year: number, month: number) => {
+        const end = new Date(0);
+        end.setUTCFullYear(year, month, 0);
+        return end.getUTCDate();
+    };
+    const target = new Date(0);
+    target.setUTCFullYear(year, month - 1 + months, 1);
+    const targetLast = lastDay(target.getUTCFullYear(), target.getUTCMonth() + 1);
+    target.setUTCDate(date === lastDay(year, month) ? targetLast : Math.min(date, targetLast));
+    return target.toISOString().slice(0, 10);
+}
+
 /**
  * Calculate the start date and end date for a given TimeRange.
  */
@@ -167,13 +182,8 @@ export function getDateRangeFromTimeRange(
     let endDate = now;
 
     if (timeRange === '6M' || timeRange === '1Y' || timeRange === '2Y' || timeRange === '5Y') {
-        const months = presetMonths[timeRange];
-        const month = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - months, 1));
-        const last = new Date(
-            Date.UTC(month.getUTCFullYear(), month.getUTCMonth() + 1, 0)
-        ).getUTCDate();
-        month.setUTCDate(Math.min(now.getUTCDate(), last));
-        startDate = month;
+        const opening = calendarMonthAnniversary(today, -presetMonths[timeRange]);
+        startDate = new Date(Date.parse(opening) + 86400000);
     } else if (timeRange === 'YTD') {
         startDate = new Date(Date.UTC(now.getUTCFullYear(), 0, 1));
     } else if (timeRange === 'Custom' && isDateOnly(customStartDate)) {

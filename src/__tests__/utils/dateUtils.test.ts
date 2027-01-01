@@ -144,14 +144,26 @@ describe('getDateRangeFromTimeRange', () => {
     });
 
     it.each([
-        ['1Y', '2024-06-15'],
-        ['5Y', '2020-06-15'],
-        ['6M', '2024-12-15'],
-        ['2Y', '2023-06-15'],
+        ['1Y', '2024-06-16'],
+        ['5Y', '2020-06-16'],
+        ['6M', '2024-12-16'],
+        ['2Y', '2023-06-16'],
     ] as const)('%s uses the same calendar days as Custom', (range, from) => {
         expect(getDateRangeFromTimeRange(range)).toEqual(
             getDateRangeFromTimeRange('Custom', from, '2025-06-15')
         );
+    });
+
+    it.each([
+        ['2027-01-01', '2026-01-02'],
+        ['2028-02-29', '2027-03-01'],
+        ['2029-02-28', '2028-03-01'],
+    ])('1Y ending %s includes exactly a calendar year of movements', (end, from) => {
+        expect(
+            getDateRangeFromTimeRange('1Y', undefined, undefined, end)
+                .startDate.toISOString()
+                .slice(0, 10)
+        ).toBe(from);
     });
 
     it('Custom uses the provided start and end dates', () => {

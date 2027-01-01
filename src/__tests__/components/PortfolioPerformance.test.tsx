@@ -214,6 +214,32 @@ describe('Dashboard annualized return and monthly risk', () => {
     beforeEach(() => localStorage.clear());
     const metric = (label: string) =>
         within(screen.getByText(label, { selector: '.chart-metric-label' }).parentElement!);
+    const decemberHistory: ValueEntry[] = [
+        { date: '2024-12-31', value: 100, openingCapital: 100, flowKind: 'opening' },
+        { date: '2025-12-18', value: 125, flowKind: 'external' },
+    ];
+    it('shows the selected annual estimate on January 1', () => {
+        renderPortfolio(decemberHistory, false, '2025-01-02', '2026-01-01');
+        expect(metric('Annualized Return').getByText('+25.00%')).toBeVisible();
+        expect(metric('Annualized Return').getByText('Estimated')).toBeVisible();
+        expect(metric('Annualized Return').queryByText(/Trailing/)).toBeNull();
+    });
+    it('shows a dated prior-month trailing return once the closing valuation becomes overdue', async () => {
+        renderPortfolio(decemberHistory, false, '2025-01-20', '2026-01-19');
+        expect(metric('Annualized Return').getByText('+25.00%')).toBeVisible();
+        expect(
+            metric('Annualized Return').getByText('Trailing 12M · as of 31 Dec 2025')
+        ).toBeVisible();
+        await userEvent.click(screen.getByRole('button', { name: 'Metric details' }));
+        expect(screen.getByText(/Cash · closing · monthly · Overdue valuation/)).toHaveTextContent(
+            'valid through 2026-01-18'
+        );
+    });
+    it('does not search further history when the previous month end is also overdue', () => {
+        renderPortfolio(decemberHistory, false, '2025-02-02', '2026-02-01');
+        expect(metric('Annualized Return').getByText('—')).toBeVisible();
+        expect(metric('Annualized Return').getByText('Update overdue valuations')).toBeVisible();
+    });
     it.each(['2025-07-01', '2023-12-31'])(
         'falls back to the same trailing annual return when the selected range starts at %s',
         from => {
@@ -228,7 +254,7 @@ describe('Dashboard annualized return and monthly risk', () => {
                 from,
                 '2025-12-31'
             );
-            expect(metric('Annualized Return').getByText('+24.92%')).toBeVisible();
+            expect(metric('Annualized Return').getByText('+25.00%')).toBeVisible();
             expect(metric('Annualized Return').getByText('Trailing 12M')).toBeVisible();
         }
     );
