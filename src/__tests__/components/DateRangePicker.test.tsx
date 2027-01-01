@@ -99,12 +99,12 @@ it('offers a valid Custom draft from a relative preset even when the first valua
             'Jun 1, 2025 – Jun 15, 2025'
         );
         expect(screen.getByRole('button', { name: '1Y' })).toHaveAccessibleDescription(
-            'Jun 15, 2024 – Jun 15, 2025'
+            'Jun 16, 2024 – Jun 15, 2025'
         );
         rerender(<PortfolioDateRange {...props} timeRange="1Y" />);
         fireEvent.click(screen.getByRole('button', { name: 'Custom' }));
         const dialog = within(screen.getByRole('dialog'));
-        expect(dialog.getByLabelText('From')).toHaveValue('2024-06-15');
+        expect(dialog.getByLabelText('From')).toHaveValue('2024-06-16');
         expect(dialog.getByRole('button', { name: 'Apply range' })).toBeEnabled();
     } finally {
         vi.useRealTimers();

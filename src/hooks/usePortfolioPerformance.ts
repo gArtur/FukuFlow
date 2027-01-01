@@ -2,11 +2,14 @@ import { useMemo } from 'react';
 import type { Asset, TimeRange } from '../types';
 import { computeAssetGain, type AssetGain } from '../utils/assetGain';
 import { portfolioRange } from '../utils/dateRange';
+import { previousDay } from '../utils/dateUtils';
 import { useReportingDate } from './useReportingDate';
 import {
     annualizedReturnDetails,
     calculatePerformance,
     type PerformanceStats,
+    type AnnualizedReturnDetails,
+    type AnnualizedValuationIssue,
 } from '../utils/performance';
 import { calculateMonthlyRisk, type MonthlyRisk } from '../utils/performanceRisk';
 import { withSameDayPeriodEstimate } from '../utils/selectedPerformance';
@@ -28,12 +31,15 @@ export interface PortfolioPerformance {
     /** Portfolio performance series over the active window, as the Total Worth chart plots it. */
     portfolio: PerformanceStats;
     risk: MonthlyRisk;
-    annualized: ReturnType<typeof annualizedReturnDetails> & {
-        trailing: boolean;
-        openingDate: string;
-        closingDate: string;
-    };
+    annualized: AnnualizedPeriod & { attempts: AnnualizedPeriod[] };
 }
+
+type AnnualizedPeriod = Omit<AnnualizedReturnDetails, 'issues'> & {
+    kind: 'selected' | 'trailing' | 'previous-month-trailing';
+    openingDate: string;
+    closingDate: string;
+    issues: (AnnualizedValuationIssue & { assetName: string })[];
+};
 
 /**
  * Compute portfolio performance once per (assets, window) and share it.
@@ -76,34 +82,59 @@ export function usePortfolioPerformance(
         const calendar = calculatePerformance(assets, startDate, endDate);
         const portfolio = withSameDayPeriodEstimate(assets, calendar);
         const sameDayPeriod = portfolio.reasons.includes('same-day-period');
-        const selectedAnnualized = sameDayPeriod
-            ? { value: null, reason: '1 year required' }
-            : annualizedReturnDetails(calendar);
-        let annualized = {
-            ...selectedAnnualized,
-            trailing: false,
-            openingDate: portfolio.openingDate,
-            closingDate: portfolio.closingDate,
-        };
-        if (!sameDayPeriod && selectedAnnualized.value === null) {
-            const trailingRange = portfolioRange(assets, '1Y', undefined, undefined, range.to);
-            if (trailingRange.from !== range.from) {
-                const trailing = calculatePerformance(
-                    assets,
-                    new Date(trailingRange.from),
-                    new Date(trailingRange.to)
-                );
-                const trailingAnnualized = annualizedReturnDetails(trailing);
-                if (trailingAnnualized.value !== null) {
-                    annualized = {
-                        ...trailingAnnualized,
-                        trailing: true,
-                        openingDate: trailing.openingDate,
-                        closingDate: trailing.closingDate,
-                    };
-                }
+        const names = new Map(assets.map(asset => [asset.id, asset.name]));
+        function measureAnnualized(
+            performance: PerformanceStats,
+            kind: AnnualizedPeriod['kind'],
+            sameDay: boolean
+        ): AnnualizedPeriod {
+            const details = annualizedReturnDetails(performance);
+            return {
+                ...details,
+                ...(sameDay
+                    ? { value: null, quality: 'unavailable' as const, reason: '1 year required' }
+                    : {}),
+                kind,
+                openingDate: performance.openingDate,
+                closingDate: performance.closingDate,
+                issues: details.issues.map(issue => ({
+                    ...issue,
+                    assetName: names.get(issue.assetId) ?? issue.assetId,
+                })),
+            };
+        }
+        const selected = measureAnnualized(calendar, 'selected', sameDayPeriod);
+        const attempts = [selected];
+        function tryTrailing(end: string, kind: AnnualizedPeriod['kind']) {
+            const trailingRange = portfolioRange(assets, '1Y', undefined, undefined, end);
+            if (trailingRange.from === range.from && trailingRange.to === range.to) return;
+            const trailing = calculatePerformance(
+                assets,
+                new Date(trailingRange.from),
+                new Date(trailingRange.to)
+            );
+            const sameDay = withSameDayPeriodEstimate(assets, trailing).reasons.includes(
+                'same-day-period'
+            );
+            attempts.push(measureAnnualized(trailing, kind, sameDay));
+        }
+        if (!sameDayPeriod && selected.value === null) {
+            tryTrailing(range.to, 'trailing');
+            if (
+                attempts.every(attempt => attempt.value === null) &&
+                attempts.some(attempt =>
+                    attempt.issues.some(
+                        issue => issue.boundary === 'closing' && issue.reason === 'overdue'
+                    )
+                )
+            ) {
+                tryTrailing(previousDay(range.to.slice(0, 7) + '-01'), 'previous-month-trailing');
             }
         }
+        const annualized = {
+            ...(attempts.find(attempt => attempt.value !== null) ?? selected),
+            attempts,
+        };
 
         return {
             assetWindow:

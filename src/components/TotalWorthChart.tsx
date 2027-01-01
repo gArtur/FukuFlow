@@ -30,6 +30,12 @@ export default function TotalWorthChart() {
     const { theme } = useSettings();
     const { isHidden, formatAmount } = usePrivacy();
     const { portfolio, risk, annualized } = usePortfolioPerformanceContext();
+    const annualizedAsOf = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'UTC',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+    }).format(new Date(annualized.closingDate));
     const [view, setView] = useChartView();
     const [showMetricInformation, setShowMetricInformation] = useState(false);
     const metricInformationId = useId();
@@ -434,12 +440,19 @@ export default function TotalWorthChart() {
                     >
                         {formatPercent(annualized.value)}
                     </span>
-                    {annualized.trailing ? (
-                        <small className={styles.metricDetail}>Trailing 12M</small>
+                    {annualized.kind !== 'selected' ? (
+                        <small className={styles.metricDetail}>
+                            {annualized.kind === 'previous-month-trailing'
+                                ? `Trailing 12M · as of ${annualizedAsOf}`
+                                : 'Trailing 12M'}
+                        </small>
                     ) : (
                         annualized.reason && (
                             <small className={styles.metricDetail}>{annualized.reason}</small>
                         )
+                    )}
+                    {annualized.quality === 'estimated' && (
+                        <small className={styles.metricDetail}>Estimated</small>
                     )}
                 </div>
                 <div className="chart-metric">
@@ -497,13 +510,49 @@ export default function TotalWorthChart() {
                             Estimated yearly return, accounting for investment changes. Requires at
                             least one year with up-to-date opening and closing valuations.
                         </dd>
-                        {annualized.trailing && (
+                        {annualized.value !== null && (
                             <dd>
-                                Using the last 12 months (
-                                {chartDate.format(new Date(annualized.openingDate))} –{' '}
+                                {annualized.kind === 'selected'
+                                    ? 'Measured period'
+                                    : 'Using the last 12 months'}{' '}
+                                ({chartDate.format(new Date(annualized.openingDate))} –{' '}
                                 {chartDate.format(new Date(annualized.closingDate))}).
                             </dd>
                         )}
+                        {annualized.attempts
+                            .filter(attempt => attempt.value === null)
+                            .map(attempt => (
+                                <dd key={attempt.kind}>
+                                    {attempt.kind === 'selected'
+                                        ? 'Selected period'
+                                        : attempt.kind === 'trailing'
+                                          ? 'Trailing 12M'
+                                          : 'Previous month Trailing 12M'}
+                                    : {attempt.reason} (
+                                    {chartDate.format(new Date(attempt.openingDate))} –{' '}
+                                    {chartDate.format(new Date(attempt.closingDate))}).
+                                    {attempt.issues.length > 0 && (
+                                        <ul className={styles.coverageList}>
+                                            {attempt.issues.map(issue => (
+                                                <li key={`${issue.assetId}-${issue.boundary}`}>
+                                                    {issue.assetName} · {issue.boundary} ·{' '}
+                                                    {issue.frequency} ·{' '}
+                                                    {issue.reason === 'missing'
+                                                        ? 'Missing valuation'
+                                                        : issue.reason === 'invalid'
+                                                          ? 'Invalid valuation'
+                                                          : 'Overdue valuation'}{' '}
+                                                    · boundary {issue.boundaryDate}
+                                                    {issue.valuationDate &&
+                                                        ` · last valuation ${issue.valuationDate}`}
+                                                    {issue.validThrough &&
+                                                        ` · valid through ${issue.validThrough}`}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    )}
+                                </dd>
+                            ))}
                     </div>
                     <div>
                         <dt>Monthly Max Drawdown</dt>
@@ -535,8 +584,10 @@ export default function TotalWorthChart() {
                     <summary>Calculation methodology</summary>
                     <p>
                         Annualized Return converts the full-period Modified Dietz estimate into a
-                        yearly rate. If the selected period is unavailable, the last 12 months are
-                        used when possible.
+                        yearly rate. Each valuation is valid through its configured calendar-month
+                        anniversary. If the selected period is unavailable, the last 12 months are
+                        used when possible, including the previous month end for overdue closing
+                        valuations.
                     </p>
                     <p>
                         Monthly returns use Modified Dietz and are linked to estimate time-weighted
