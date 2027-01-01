@@ -47,7 +47,7 @@ Explore Total Worth, Invested Capital, asset allocation and lifetime or period p
 
 ### Investment insights
 
-Understand what drove changes in your wealth. Compare monthly, quarterly or yearly results, including estimated differences when valuations are carried forward. Inspect per-asset valuation dates, the waterfall, asset rankings and coordinated chart, table and heatmap views with consistent date ranges.
+Understand what drove changes in your wealth. Compare monthly, quarterly or yearly results for your entire portfolio, a household member or an individual asset, including estimated differences when valuations are carried forward. Select an asset in Insights or open its report directly from Asset Detail with **View Insights**. Inspect valuation dates, the waterfall, asset rankings and coordinated chart, table and heatmap views with consistent date ranges.
 
 <a href="assets/readme/insights.png"><img src="assets/readme/insights.png" alt="FukuFlow Insights with period summary, asset rankings, and monthly trends" width="100%" /></a>
 
@@ -65,7 +65,7 @@ Track investments across household members, add assets with optional initial val
 
 ### Guided setup
 
-Build your portfolio in four guided steps: set preferences, add people, add assets, and review the household overview. Record optional initial valuations when adding assets or enter them later. Preview Total Worth, Invested Capital and Gain/Loss, save progress as you go, and resume setup from Dashboard or Settings.
+Build your portfolio in four guided steps: set preferences, add people, add assets, and review the household overview. Record optional initial valuations when adding assets or enter them later. Preview Total Worth, Invested Capital and Gain/Loss, save progress as you go, and resume setup from Dashboard or Settings. Automatic setup reminders stop once your portfolio has valuation history.
 
 <a href="assets/readme/onboarding.png"><img src="assets/readme/onboarding.png" alt="Four-step onboarding wizard with grouped household portfolio review" width="100%" /></a>
 
@@ -83,6 +83,10 @@ Mask monetary amounts with Privacy mode, keep trends visible, export and restore
 
 <details>
 <summary>More screenshots</summary>
+
+**Individual asset Insights**
+
+![Insights filtered to one asset, showing its period summary and monthly trends](assets/readme/insights-asset.png)
 
 **Optional initial valuation**
 

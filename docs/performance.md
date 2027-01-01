@@ -23,7 +23,7 @@ Lifetime Gain/Loss uses known historical Invested Capital. The Dashboard's Metri
 
 ## Reading Insights
 
-Choose All or a household member to scope the portfolio. Dashboard, Insights and Portfolio Heatmap share this choice while navigating. Insights opens on the last completed reporting period by default, with report settings available for opening period, comparison and display preferences.
+Choose All or a household member to scope the portfolio. Dashboard, Insights and Portfolio Heatmap share this choice while navigating. In Insights, choose an individual asset from the asset filter or select **View Insights** on its Asset Detail page. The asset filter follows the selected household member. Insights opens on the last completed reporting period by default, with report settings available for opening period, comparison and display preferences.
 
 Select a month, quarter or year and use the Summary or Waterfall to see the opening valuation, external Investment Changes, Gain/Loss and closing valuation. Performance by Asset ranks results and returns. Monthly Trends offers Chart, Table and Heatmap views and preserves the visible window when selecting a period within it. Choose a shared date-range preset or fixed Custom dates to inspect portfolio history. Privacy masks financial amounts while preserving visible percentages and chart trends.
 
