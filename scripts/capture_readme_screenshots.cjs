@@ -167,6 +167,9 @@ async function run() {
         const showAll = page.getByRole('button', { name: 'Show all 6 assets' });
         if (await showAll.isVisible()) await showAll.click();
         await save(page, 'insights.png');
+        await page.getByLabel('Asset', { exact: true }).selectOption(assetIds['Global Equity ETF']);
+        await save(page, 'insights-asset.png');
+        await page.getByLabel('Asset', { exact: true }).selectOption('all');
         await page.getByRole('button', { name: 'Waterfall', exact: true }).click();
         await save(page, 'waterfall.png');
         await page.getByRole('button', { name: 'Summary', exact: true }).click();
